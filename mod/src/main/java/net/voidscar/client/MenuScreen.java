@@ -188,7 +188,7 @@ final class MenuScreen extends Screen {
 
         // the open tab slides and fades in
         float t = tabIn.value();
-        still = o == 1F && t == 1F && !closing;
+        still = o > 0.999F && t > 0.999F && !closing;
         float ck = k * Math.max(0F, Math.min(1F, t));
         g.pose().pushMatrix();
         g.pose().translate(0, (1 - t) * 6);

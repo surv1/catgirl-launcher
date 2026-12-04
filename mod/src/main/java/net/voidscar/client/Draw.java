@@ -140,6 +140,7 @@ final class Draw {
         private int width = 0;
         Label(boolean bold, boolean menuFont) { this.bold = bold; this.menuFont = menuFont; }
         Label(String s, boolean bold) { this(bold, true); set(s); }
+        Label(String s, boolean bold, boolean menuFont) { this(bold, menuFont); set(s); }
         /** Returns this; the Component is rebuilt (and measured) only if the text is different. */
         Label set(String s) {
             if (s.equals(text)) return this;

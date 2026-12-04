@@ -26,13 +26,13 @@ final class Hud {
     static final int PAD = 4, H = 16;
 
     // ---------------------------------------------------------------- cached text
-    private static final Draw.Label FPS_V = new Draw.Label(false, true), FPS_U = new Draw.Label(" fps", false);
-    private static final Draw.Label PING_V = new Draw.Label(false, true), PING_U = new Draw.Label(" ms", false);
-    private static final Draw.Label CPS_V = new Draw.Label(false, true), CPS_U = new Draw.Label(" cps", false);
-    private static final Draw.Label XYZ = new Draw.Label("XYZ ", false), COORD_V = new Draw.Label(false, true), FACING = new Draw.Label(false, true);
-    private static final Draw.Label SPRINT = new Draw.Label("Sprinting (toggled)", false);
-    private static final Draw.Label LMB = new Draw.Label("LMB", false), RMB = new Draw.Label("RMB", false);
-    private static final Draw.Label LCPS = new Draw.Label(false, true), RCPS = new Draw.Label(false, true);
+    private static final Draw.Label FPS_V = new Draw.Label(false, false), FPS_U = new Draw.Label(" fps", false, false);
+    private static final Draw.Label PING_V = new Draw.Label(false, false), PING_U = new Draw.Label(" ms", false, false);
+    private static final Draw.Label CPS_V = new Draw.Label(false, false), CPS_U = new Draw.Label(" cps", false, false);
+    private static final Draw.Label XYZ = new Draw.Label("XYZ ", false, false), COORD_V = new Draw.Label(false, false), FACING = new Draw.Label(false, false);
+    private static final Draw.Label SPRINT = new Draw.Label("Sprinting (toggled)", false, false);
+    private static final Draw.Label LMB = new Draw.Label("LMB", false, false), RMB = new Draw.Label("RMB", false, false);
+    private static final Draw.Label LCPS = new Draw.Label(false, false), RCPS = new Draw.Label(false, false);
     private static int lastCpsMode = -1, lastFps = -1, lastPing = -2, lastL = -1, lastR = -1, lastBx = Integer.MIN_VALUE, lastBy, lastBz, lastKL = -1, lastKR = -1;
     private static Direction lastDir = null;
     private static final String[] DIRS = new String[6];
@@ -49,14 +49,14 @@ final class Hud {
     private static final Draw.Label[] KEY_LABEL = new Draw.Label[7];
     private static final Spring[] KEY_SPRING = new Spring[7];
     static {
-        for (int i = 0; i < 7; i++) { KEY_LABEL[i] = new Draw.Label(false, true); KEY_SPRING[i] = new Spring(0, 900, 1F); }
+        for (int i = 0; i < 7; i++) { KEY_LABEL[i] = new Draw.Label(false, false); KEY_SPRING[i] = new Spring(0, 900, 1F); }
     }
 
     // armour: up to 6 stacks and their durability text
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
     private static final Draw.Label[] DURA = new Draw.Label[SLOTS.length];
     private static final int[] DURA_LEFT = new int[SLOTS.length], DURA_MAX = new int[SLOTS.length], DURA_MODE = new int[SLOTS.length];
-    static { for (int i = 0; i < SLOTS.length; i++) { DURA[i] = new Draw.Label(false, true); DURA_LEFT[i] = -1; } }
+    static { for (int i = 0; i < SLOTS.length; i++) { DURA[i] = new Draw.Label(false, false); DURA_LEFT[i] = -1; } }
 
     // potions: refreshed once a tick (not per frame) into fixed arrays
     static final int MAX_FX = 12;
@@ -66,8 +66,8 @@ final class Hud {
     private static final Identifier[] FX_SPRITE = new Identifier[MAX_FX];
     private static final Draw.Label[] FX_NAME = new Draw.Label[MAX_FX], FX_TIME = new Draw.Label[MAX_FX];
     private static int fxCount = 0;
-    static { for (int i = 0; i < MAX_FX; i++) { FX_NAME[i] = new Draw.Label(false, true); FX_TIME[i] = new Draw.Label(false, true); FX_SECS[i] = -2; } }
-    private static final Draw.Label[] SAMPLE_FX = {new Draw.Label("Speed II", false), new Draw.Label("1:30", false), new Draw.Label("Strength", false), new Draw.Label("0:45", false)};
+    static { for (int i = 0; i < MAX_FX; i++) { FX_NAME[i] = new Draw.Label(false, false); FX_TIME[i] = new Draw.Label(false, false); FX_SECS[i] = -2; } }
+    private static final Draw.Label[] SAMPLE_FX = {new Draw.Label("Speed II", false, false), new Draw.Label("1:30", false, false), new Draw.Label("Strength", false, false), new Draw.Label("0:45", false, false)};
 
     // ---------------------------------------------------------------- placing
     static int x(Module m, int sw) { return Math.round(m.fx * Math.max(0, sw - m.w * m.scale)); }

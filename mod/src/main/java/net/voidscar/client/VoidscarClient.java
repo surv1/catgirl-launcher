@@ -25,6 +25,8 @@ public class VoidscarClient implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("voidscar");
     static final boolean TESTING = Boolean.getBoolean("voidscar.debugClicks"); // the in-game screenshot tests
     static KeyMapping menuKey, zoomKey, freelookKey;
+    private static final com.sun.management.ThreadMXBean ALLOC = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+    private static long benchNs, benchBytes, benchFrames, benchSince = System.nanoTime();
 
     @Override
     public void onInitializeClient() {
@@ -35,7 +37,20 @@ public class VoidscarClient implements ClientModInitializer {
         freelookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.voidscar.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("voidscar", "hud"), (g, delta) -> {
-            if (!(Minecraft.getInstance().screen instanceof HudEditorScreen)) Hud.render(g, false);
+            if (Minecraft.getInstance().screen instanceof HudEditorScreen) return;
+            if (!TESTING) { Hud.render(g, false); return; }
+            // tests only: what the HUD costs per frame (time, and memory allocated on this thread)
+            long a = ALLOC.getCurrentThreadAllocatedBytes(), t = System.nanoTime();
+            Hud.render(g, false);
+            benchNs += System.nanoTime() - t;
+            benchBytes += ALLOC.getCurrentThreadAllocatedBytes() - a;
+            benchFrames++;
+            if (System.nanoTime() - benchSince > 5_000_000_000L) {
+                LOG.info("[Voidscar] hudbench frames={} us_per_frame={} bytes_per_frame={} fps={}", benchFrames,
+                    String.format(java.util.Locale.ROOT, "%.1f", benchNs / 1000.0 / Math.max(1, benchFrames)), benchBytes / Math.max(1, benchFrames), Minecraft.getInstance().getFps());
+                benchNs = benchBytes = benchFrames = 0;
+                benchSince = System.nanoTime();
+            }
         });
         // Potion Effects replaces the game's own effect icons in the corner
         HudElementRegistry.replaceElement(VanillaHudElements.STATUS_EFFECTS, orig -> (g, d) -> {
