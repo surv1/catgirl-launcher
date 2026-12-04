@@ -16,6 +16,10 @@ on:
       server_mods:
         description: "Run a Fabric server with these Modrinth mods (e.g. carpet for fake players); empty = vanilla server"
         default: ""
+      companion:
+        description: 'With mod=mod, also install Voidscar Cosmetics (yes/no)'
+        required: false
+        default: 'yes'
       mod:
         description: "Which mod to test: mod (classic Voidscar Client) or cosmetics-mod (Voidscar Cosmetics)"
         default: "mod"
@@ -50,7 +54,7 @@ jobs:
           sed -i "s/^minecraft_version=.*/minecraft_version=$MC/; s/^loader_version=.*/loader_version=$LOADER/; s/^fabric_version=.*/fabric_version=$FAPI/; s/^loom_version=.*/loom_version=$LOOM/; s/^mod_version=.*/mod_version=0.0.0-test/" gradle.properties
           gradle build --no-daemon --stacktrace > /tmp/build.log 2>&1 || { grep -A3 -E ': error:|FAILURE|What went wrong' /tmp/build.log | head -c 3500 | tr '\n' '|' | sed 's/^/::error title=build::/'; echo; exit 1; }
       - name: Build Voidscar Cosmetics too (the menu's Cosmetics, Emotes and Themes tabs talk to it)
-        if: ${{ (inputs.mod || 'mod') == 'mod' }}
+        if: ${{ (inputs.mod || 'mod') == 'mod' && inputs.companion != 'no' }}
         working-directory: cosmetics-mod
         run: |
           set -euo pipefail
@@ -68,7 +72,7 @@ jobs:
           G=$PWD/game S=$PWD/server
           mkdir -p $G/mods $G/resourcepacks $S
           cp "$(ls ${{ inputs.mod || 'mod' }}/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/${{ inputs.mod == 'cosmetics-mod' && 'voidscar-cosmetics' || 'voidscar-client' }}.jar
-          if [ "${{ inputs.mod || 'mod' }}" = mod ]; then cp "$(ls cosmetics-mod/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/voidscar-cosmetics.jar; fi
+          if [ "${{ inputs.mod || 'mod' }}" = mod ] && [ "${{ inputs.companion }}" != no ]; then cp "$(ls cosmetics-mod/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/voidscar-cosmetics.jar; fi
           FURL=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].files[0].url')
           curl -fsSL "$FURL" -o $G/mods/fabric-api.jar
           # add-ons and whatever they need (Fabric API is already there)
