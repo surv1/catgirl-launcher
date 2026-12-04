@@ -1,0 +1,10 @@
+[02:11:26] [Render thread/INFO]: [Voidscar] scene time = morning
+[02:11:33] [Render thread/INFO]: [Voidscar] scene time = sunset
+[02:11:40] [Render thread/INFO]: [Voidscar] scene time = night
+[02:11:47] [Render thread/INFO]: [Voidscar] scene time = day
+[02:12:08] [Render thread/INFO]: [Voidscar] scene trees = mixed
+[02:12:16] [Render thread/INFO]: [Voidscar] scene camera = still
+[02:12:16] [Render thread/INFO]: [Voidscar] scene time = sunset
+[02:12:24] [Render thread/INFO]: [Voidscar] scene camera = sway
+[02:12:30] [Render thread/INFO]: [Voidscar] scene camera = orbit
+[02:12:31] [Render thread/INFO]: [Voidscar] scene time = real time

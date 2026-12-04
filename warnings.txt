@@ -1,0 +1,6 @@
+[02:10:24] [Render thread/WARN]: Removed resource pack fabric from options because it doesn't seem to exist anymore
+[02:10:28] [Download-2/ERROR]: Failed to retrieve profile key pair
+[02:11:01] [Render thread/WARN]: Client disconnected with reason: Back to the menu
+[02:11:14] [Render thread/ERROR]: ########## GL ERROR ##########
+[02:11:14] [Render thread/ERROR]: @ Render
+[02:11:14] [Render thread/ERROR]: 65547: X11: Standard cursor shape unavailable
