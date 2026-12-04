@@ -19,7 +19,8 @@
     "@fontsource/inter": "^5.0.0",
     "@fontsource/jetbrains-mono": "^5.0.0",
     "@fontsource/pixelify-sans": "^5.0.0",
-    "@fontsource/space-grotesk": "^5.0.0"
+    "@fontsource/space-grotesk": "^5.0.0",
+    "three": ">=0.170.0 <1.0.0"
   },
   "devDependencies": {
     "electron": "^38.2.0",
