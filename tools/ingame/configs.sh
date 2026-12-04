@@ -34,5 +34,5 @@ shot configs-delete-sure 0.5
 btn "cfg:delete"        # Sure?
 shot configs-deleted 0.8
 key Escape; key Escape; sleep 0.5
-cp "$G/config/catgirl-configs.json" "$OUT/catgirl-configs.json" 2>/dev/null
-cp "$G/config/catgirl-hud.json" "$OUT/catgirl-hud.json" 2>/dev/null
+cp "$G/config/voidscar-configs.json" "$OUT/voidscar-configs.json" 2>/dev/null
+cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null

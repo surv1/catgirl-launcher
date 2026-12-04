@@ -1,4 +1,4 @@
-# Test of Catgirl-style menus: the pause menu (with the cat), options, video settings (sliders and
+# Test of Voidscar-style menus: the pause menu (with the sigil), options, video settings (sliders and
 # the list), the inventory's dim, the server list (the picked-row box), Add Server (text boxes), the
 # title screen, Create World (tabs) and the telemetry screen (a tick box).
 # Buttons are found by their label: the mod logs every screen's buttons while testing.
@@ -6,7 +6,7 @@ P=CatTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 hover() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.5; }
 where() { # x y w h of the button labelled $1 on the newest screen
-  grep -a '\[Catgirl\] widget "' "$G/logs/latest.log" | grep -aF "widget \"$1\"" | tail -1 | sed -E 's/.*" (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+).*/\1 \2 \3 \4/'
+  grep -a '\[Voidscar\] widget "' "$G/logs/latest.log" | grep -aF "widget \"$1\"" | tail -1 | sed -E 's/.*" (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+).*/\1 \2 \3 \4/'
 }
 btn() {
   local r; r=$(where "$1")
@@ -22,7 +22,7 @@ point() {
 cmd "time set 6000"; cmd "weather clear"
 sleep 2
 menu Settings
-shot catgirl-settings 1.2
+shot voidscar-settings 1.2
 key Escape; key Escape; sleep 0.5
 key Escape; sleep 1
 shot pause 1.5
@@ -48,7 +48,7 @@ hover 320 92              # pointing at the second
 shot server-list 2
 btn "Add Server"
 shot add-server 1.2
-xdotool type --delay 60 "Catgirl Island"; sleep 0.3
+xdotool type --delay 60 "Voidscar Rift"; sleep 0.3
 shot add-server-typed 0.6
 key Escape
 sleep 1
@@ -75,5 +75,5 @@ btn "Telemetry Data..."
 shot telemetry 1.5
 key Escape; key Escape
 sleep 1
-grep -iE 'catgirl' "$G/logs/latest.log" | grep -iE 'warn|error|exception|couldn|switched off' | head -20 > "$OUT/screens-errors.txt"
-grep -a '\[Catgirl\] widget "' "$G/logs/latest.log" | sed -E 's/.*\[Catgirl\] //' > "$OUT/widgets.txt"
+grep -iE 'voidscar' "$G/logs/latest.log" | grep -iE 'warn|error|exception|couldn|switched off' | head -20 > "$OUT/screens-errors.txt"
+grep -a '\[Voidscar\] widget "' "$G/logs/latest.log" | sed -E 's/.*\[Voidscar\] //' > "$OUT/widgets.txt"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Takes real in-game screenshots: a local server + the Fabric client with the Catgirl mod and pack.
+# Takes real in-game screenshots: a local server + the Fabric client with the Voidscar mod.
 # Run by .github/workflows/ingame-shots.yml. Needs: $G (game dir with mods/resourcepacks set up),
 # server.jar in $S, java 21 on PATH, xvfb-run, xdotool, portablemc. Screenshots end up in $OUT.
 set -uo pipefail
@@ -30,7 +30,7 @@ view-distance=4
 simulation-distance=4
 spawn-protection=0
 allow-flight=true
-motd=catgirl test
+motd=voidscar test
 EOF
 echo "[{\"uuid\":\"$UUID\",\"name\":\"$NAME\",\"level\":4,\"bypassesPlayerLimit\":false}]" > ops.json
 rm -f srv.in; mkfifo srv.in
@@ -46,14 +46,16 @@ log "server up"
 cd "$G"
 mkdir -p config
 SCENARIO=${SCENARIO:-scenario}
-[ -f "$HERE/$SCENARIO.hud.json" ] && cp "$HERE/$SCENARIO.hud.json" config/catgirl-hud.json
-cat > config/catgirl-cosmetics.json <<EOF
+[ -f "$HERE/$SCENARIO.hud.json" ] && cp "$HERE/$SCENARIO.hud.json" config/voidscar-hud.json
+cat > config/voidscar-cosmetics.json <<EOF
 {"api":"","uuid":"$UUID","items":{
- "ears":{"on":true,"color":"#5a3a28","inner":"#fff4ea"},
- "tail":{"on":true,"color":"#5a3a28"}}}
+ "horns":{"on":true,"style":"swept"},
+ "cloak":{"on":true,"style":"rift"},
+ "crown":{"on":true,"style":"crown"},
+ "aura":{"on":true,"style":"orbit"}}}
 EOF
 cat > options.txt <<'EOF'
-resourcePacks:["vanilla","fabric","file/CatgirlPack.zip"]
+resourcePacks:["vanilla","fabric"]
 onboardAccessibility:false
 skipMultiplayerWarning:true
 joinedFirstServer:true
@@ -75,7 +77,7 @@ Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
 XVFB=$!
 export DISPLAY=:99
 sleep 2
-portablemc --main-dir "$G" --work-dir "$G" start --jvm-args="-Xmx2G -Dcatgirl.debugClicks=true" "fabric:$MC" -u "$NAME" -i "$UUID" -s localhost > "$G/client.txt" 2>&1 &
+portablemc --main-dir "$G" --work-dir "$G" start --jvm-args="-Xmx2G -Dvoidscar.debugClicks=true" "fabric:$MC" -u "$NAME" -i "$UUID" -s localhost > "$G/client.txt" 2>&1 &
 CLIENT=$!
 RC=0
 for i in $(seq 1 480); do grep -q "$NAME joined the game" "$S/server.log" && break; kill -0 $CLIENT 2>/dev/null || break; sleep 1; done
@@ -84,7 +86,7 @@ if ! grep -q "$NAME joined the game" "$S/server.log"; then
 else
   log "joined"
   sleep 25
-  WID=$(xdotool search --name 'Minecraft|CatGirl|Client' | head -1)
+  WID=$(xdotool search --name 'Minecraft|Voidscar|Client' | head -1)
   xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 0.5   # whole window on screen, so the mouse can reach its bottom too
   log "window $WID: $(xdotool getwindowname "$WID")"
   xdotool windowsize "$WID" 1280 720 2>/dev/null; sleep 2
@@ -103,7 +105,7 @@ else
   rclick() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 3; sleep 0.5; }
   hover() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.5; }
   # Things by name: while testing, the mod logs where each button, card and setting is.
-  where() { grep -a '\[Catgirl\] widget "' "$G/logs/latest.log" | grep -aF "widget \"$1\"" | tail -1 | sed -E 's/.*" (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+).*/\1 \2 \3 \4/'; }
+  where() { grep -a '\[Voidscar\] widget "' "$G/logs/latest.log" | grep -aF "widget \"$1\"" | tail -1 | sed -E 's/.*" (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+).*/\1 \2 \3 \4/'; }
   # at NAME [X]: a point on it; X is a percent across (default 50), or pixels from its right edge if negative
   at() {
     local r="" i

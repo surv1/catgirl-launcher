@@ -15,11 +15,11 @@ jobs:
       - name: Fetch
         run: |
           pip install -q pillow
-          python3 mod/tools/fetch_addon_icons.py mod/src/main/resources/assets/catgirl/addons.json mod/src/main/resources/assets/catgirl/textures/gui/addons | tee out.txt
+          python3 mod/tools/fetch_addon_icons.py mod/src/main/resources/assets/voidscar/addons.json mod/src/main/resources/assets/voidscar/textures/gui/addons | tee out.txt
           echo "::notice title=icons::$(tr '\n' '|' < out.txt)"
       - name: Commit
         run: |
-          git add mod/src/main/resources/assets/catgirl/textures/gui/addons
+          git add mod/src/main/resources/assets/voidscar/textures/gui/addons
           git diff --cached --quiet && exit 0
-          git -c user.name=catgirl-ci -c user.email=ci@users.noreply.github.com commit -m "Add-on icons from Modrinth"
+          git -c user.name=voidscar-ci -c user.email=ci@users.noreply.github.com commit -m "Add-on icons from Modrinth"
           git push

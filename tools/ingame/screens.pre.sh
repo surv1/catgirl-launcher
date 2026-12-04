@@ -3,7 +3,7 @@ python3 - <<'PY'
 import struct
 def s(t): b = t.encode(); return struct.pack('>H', len(b)) + b
 def tag_str(name, val): return b'\x08' + s(name) + s(val)
-servers = [("Catgirl Island", "localhost"), ("NexusMC", "play.nexusmc.invalid"), ("Lilac Valley", "lilac.invalid")]
+servers = [("Voidscar Rift", "localhost"), ("NexusMC", "play.nexusmc.invalid"), ("Lilac Valley", "lilac.invalid")]
 body = b'\x09' + s("servers") + b'\x0a' + struct.pack('>i', len(servers))
 for name, ip in servers:
     body += tag_str("name", name) + tag_str("ip", ip) + b'\x00'

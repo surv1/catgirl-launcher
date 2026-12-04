@@ -15,7 +15,7 @@ burst() {
   done
   log "$name x$i"
 }
-# open the Catgirl menu on the Mods page and search for a mod (the first card is then that mod)
+# open the Voidscar menu on the Mods page and search for a mod (the first card is then that mod)
 find_mod() { menu Mods; xdotool type --delay 80 "$1"; sleep 0.8; }
 
 cmd "gamerule doDaylightCycle false"; cmd "gamerule advance_time false"; cmd "weather clear"
@@ -96,5 +96,5 @@ cmd "kill @e[type=pig]"
 sleep 0.05
 burst afterglow 4 0.2
 
-cp "$G/config/catgirl-hud.json" "$OUT/catgirl-hud.json" 2>/dev/null
-grep -iE 'post|shader|soft_focus|catgirl' "$G/logs/latest.log" | grep -iE 'error|fail|warn|exception' | head -40 > "$OUT/visuals-errors.txt"
+cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null
+grep -iE 'post|shader|soft_focus|voidscar' "$G/logs/latest.log" | grep -iE 'error|fail|warn|exception' | head -40 > "$OUT/visuals-errors.txt"

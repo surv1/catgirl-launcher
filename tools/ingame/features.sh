@@ -1,4 +1,4 @@
-# Test of the Catgirl mods (Lunar-style): HUD pieces, crosshair, scoreboard/boss bar size, fullbright
+# Test of the Voidscar mods (Lunar-style): HUD pieces, crosshair, scoreboard/boss bar size, fullbright
 # at midnight, hit reach/combo/particles, snaplook, zoom, and a mod's settings page.
 P=CatTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
@@ -13,8 +13,8 @@ cmd "give $P pink_shulker_box[container=[{slot:0,item:{id:diamond,count:64}},{sl
 cmd "item replace entity $P weapon.offhand with shield"
 cmd "item replace entity $P armor.head with iron_helmet"; cmd "item replace entity $P armor.chest with iron_chestplate"
 cmd "effect give $P speed 600 1"; cmd "effect give $P strength 300 0"; cmd "effect give $P fire_resistance 900 0"
-cmd "scoreboard objectives add cgtest dummy \"Catgirl Test\""; cmd "scoreboard objectives setdisplay sidebar cgtest"
-cmd "scoreboard players set $P cgtest 42"; cmd "scoreboard players set Kitty cgtest 7"
+cmd "scoreboard objectives add vstest dummy \"Voidscar Test\""; cmd "scoreboard objectives setdisplay sidebar vstest"
+cmd "scoreboard players set $P vstest 42"; cmd "scoreboard players set Wraith vstest 7"
 cmd "bossbar add cg \"Boss Test\""; cmd "bossbar set cg players $P"
 cmd "summon pig 0.5 -60 -2.2 {NoAI:1b,Silent:1b,Health:500f,attributes:[{id:\"minecraft:max_health\",base:500}]}"
 cmd "time set 18000"
@@ -97,8 +97,8 @@ shot fps-settings 1
 xdotool mousemove --window "$WID" 640 420; for i in 1 2 3 4 5 6; do xdotool click 5; sleep 0.15; done
 shot fps-settings-look 0.8
 key Escape; sleep 0.5  # back to the mods
-btn "nav:Settings"     # Catgirl settings
-shot catgirl-settings 0.8
+btn "nav:Settings"     # Voidscar settings
+shot voidscar-settings 0.8
 key Escape; key Escape; sleep 0.5   # settings -> mods -> game
 # ---- add-ons that switch live (only when the test installed them)
 if ls "$G/mods" | grep -qi continuity; then
@@ -119,5 +119,5 @@ if ls "$G/mods" | grep -qi continuity; then
   sleep 60
   shot iris-shaders 2
 fi
-cp "$G/config/catgirl-hud.json" "$OUT/catgirl-hud.json" 2>/dev/null
+cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null
 cp "$G/options.txt" "$OUT/options-after.txt" 2>/dev/null

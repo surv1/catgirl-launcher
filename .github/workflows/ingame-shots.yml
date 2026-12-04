@@ -1,5 +1,4 @@
-# Real in-game screenshots of the Catgirl mod + Catgirl Pack (local server, Fabric client on a
-# virtual screen). The pictures are pushed to the "ci-shots" branch.
+# Real in-game screenshots of the Voidscar mod (local server, Fabric client on a virtual screen). The pictures are pushed to the "ci-shots" branch.
 name: In-game screenshots
 
 on:
@@ -40,30 +39,28 @@ jobs:
         run: |
           set -euo pipefail
           LOADER=$(curl -fsSL "https://meta.fabricmc.net/v2/versions/loader/$MC" | jq -r '([.[] | select(.loader.stable)][0] // .[0]).loader.version')
-          FAPI=$(curl -fsSL -A 'catgirl-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
+          FAPI=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
           LOOM=$(curl -fsSL https://maven.fabricmc.net/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
           sed -i "s/^minecraft_version=.*/minecraft_version=$MC/; s/^loader_version=.*/loader_version=$LOADER/; s/^fabric_version=.*/fabric_version=$FAPI/; s/^loom_version=.*/loom_version=$LOOM/; s/^mod_version=.*/mod_version=0.0.0-test/" gradle.properties
           gradle build --no-daemon --stacktrace > /tmp/build.log 2>&1 || { grep -A3 -E ': error:|FAILURE|What went wrong' /tmp/build.log | head -c 3500 | tr '\n' '|' | sed 's/^/::error title=build::/'; echo; exit 1; }
-      - name: Build the pack
+      - name: Install tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb xdotool imagemagick libgl1-mesa-dri > /dev/null
-          pip install -q pillow numpy scipy portablemc
-          python3 texture-pack/tools/build_pack.py texture-pack/src/skin.png packout
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri > /dev/null
+          pip install -q pillow portablemc
       - name: Set up game and server
         run: |
           set -euo pipefail
           G=$PWD/game S=$PWD/server
           mkdir -p $G/mods $G/resourcepacks $S
-          cp packout/CatgirlPack.zip $G/resourcepacks/
-          cp "$(ls mod/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/catgirl.jar
-          FURL=$(curl -fsSL -A 'catgirl-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].files[0].url')
+          cp "$(ls mod/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/voidscar-client.jar
+          FURL=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].files[0].url')
           curl -fsSL "$FURL" -o $G/mods/fabric-api.jar
           # add-ons and whatever they need (Fabric API is already there)
           QUEUE="${{ inputs.addons }}"; DONE=" P7dR8mSH fabric-api "
           while [ -n "$(echo $QUEUE)" ]; do
             A=$(echo $QUEUE | cut -d' ' -f1); QUEUE=$(echo $QUEUE | cut -s -d' ' -f2-)
             case "$DONE" in *" $A "*) continue;; esac; DONE="$DONE$A "
-            V=$(curl -fsSL -A 'catgirl-launcher-ci' "https://api.modrinth.com/v2/project/$A/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq '.[0]')
+            V=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/$A/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq '.[0]')
             [ "$V" = null ] && { echo "::warning title=addon::$A has no $MC build"; continue; }
             curl -fsSL "$(echo "$V" | jq -r '.files[0].url')" -o "$G/mods/$A.jar" && echo "::notice title=addon::$A $(echo "$V" | jq -r .version_number)"
             QUEUE="$QUEUE $(echo "$V" | jq -r '[.dependencies[] | select(.dependency_type=="required") | .project_id] | join(" ")')"
@@ -74,7 +71,7 @@ jobs:
       - name: Play and take pictures
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
-          G=$PWD/game S=$PWD/server OUT=$PWD/shots SCENARIO="${{ inputs.scenario }}" bash texture-pack/tools/ingame/shots.sh
+          G=$PWD/game S=$PWD/server OUT=$PWD/shots SCENARIO="${{ inputs.scenario }}" bash tools/ingame/shots.sh
           echo "::notice title=shots::$(ls shots | tr '\n' ' ')"
           echo "::notice title=warnings::$(cut -c1-200 shots/warnings.txt | tr '\n' '|' | head -c 3000)"
       - name: Push the pictures

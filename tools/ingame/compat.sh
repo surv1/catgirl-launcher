@@ -1,6 +1,6 @@
 # Getting along with mods you already have: a real fullbright mod (Gamma Utils, G key), AppleSkin
 # (our Food Info steps aside) and Zoomify (our zoom steps aside and our C key is freed).
-# Switching the Catgirl Fullbright on and off on top must leave their brightness exactly as it was.
+# Switching the Voidscar Fullbright on and off on top must leave their brightness exactly as it was.
 P=CatTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 cmd "time set 18000"; cmd "gamerule doDaylightCycle false"; cmd "gamerule advance_time false"
@@ -24,6 +24,6 @@ btn "chip:All"; sleep 0.5
 xdotool mousemove --window "$WID" 640 400; for i in 1 2 3 4 5 6 7 8; do xdotool click 5; sleep 0.15; done
 shot 6-all-scrolled 0.8
 key Escape; sleep 0.5
-grep -E "^gamma|catgirl|gammautils" "$G/options.txt" > "$OUT/keys-and-gamma.txt" 2>/dev/null
-cp "$G/config/catgirl-hud.json" "$OUT/catgirl-hud.json" 2>/dev/null
+grep -E "^gamma|voidscar|gammautils" "$G/options.txt" > "$OUT/keys-and-gamma.txt" 2>/dev/null
+cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null
 cp "$G"/config/gammautils*.json "$OUT/" 2>/dev/null

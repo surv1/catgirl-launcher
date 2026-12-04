@@ -46,6 +46,25 @@ cmd "tp $P 0.5 -60 0.5 180 0"
 shot back 3
 key F5
 shot front 3
+# the other styles: ram horns, halo, fallen wings, the scarf and ember aura (the mod re-reads the file)
+cat > "$G/config/voidscar-cosmetics.json" <<EOF
+{"api":"","uuid":"$UUID","items":{
+ "horns":{"on":true,"style":"ram"},"crown":{"on":true,"style":"halo"},
+ "wings":{"on":true,"style":"fallen"},"cloak":{"on":true,"style":"scarf"},
+ "aura":{"on":true,"style":"embers"}}}
+EOF
+sleep 3
+shot front-styles 1
+key F5; key F5
+shot back-styles 2
+cat > "$G/config/voidscar-cosmetics.json" <<EOF
+{"api":"","uuid":"$UUID","items":{
+ "wings":{"on":true,"style":"seraph","color":"#f8fafc"},"cloak":{"on":true,"style":"sigil"},
+ "aura":{"on":true,"style":"rift"}}}
+EOF
+sleep 3
+shot back-seraph 1
+key F5
 # armour (glint on), front then back
 for m in diamond netherite golden iron; do
   cmd "item replace entity $P armor.head with ${m}_helmet$G1"
@@ -66,7 +85,7 @@ cmd "item replace entity $P weapon.mainhand with totem_of_undying"
 shot front-totem-both-hands 3
 xdotool keyup c
 
-# ---------------------------------------------------------------- Catgirl menu (Right Shift)
+# ---------------------------------------------------------------- Voidscar menu (Right Shift)
 # GUI scale 2 on a 1280x720 window = 640x360 GUI pixels; click() takes GUI pixels.
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 key F5          # back to first person
@@ -108,6 +127,6 @@ xdotool keydown c; sleep 1.2
 shot zoom 0.3
 xdotool keyup c; sleep 1
 shot after-zoom 1
-cp "$G/config/catgirl-hud.json" "$OUT/catgirl-hud.json" 2>/dev/null
-cp "$G/config/catgirl-cosmetics-edit.json" "$OUT/catgirl-cosmetics-edit.json" 2>/dev/null
+cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null
+cp "$G/config/voidscar-cosmetics-edit.json" "$OUT/voidscar-cosmetics-edit.json" 2>/dev/null
 cp "$G/options.txt" "$OUT/options-after.txt" 2>/dev/null

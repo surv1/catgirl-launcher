@@ -1,4 +1,4 @@
-# Checks the add-on mods listed in the Catgirl menu against Modrinth (they must exist for this
+# Checks the add-on mods listed in the Voidscar menu against Modrinth (they must exist for this
 # Minecraft version, and their mod ids must match).
 name: Add-ons check
 
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "mod/src/main/resources/assets/catgirl/addons.json"
+      - "mod/src/main/resources/assets/voidscar/addons.json"
       - "mod/tools/check_addons.py"
 
 jobs:
@@ -16,6 +16,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check
         run: |
-          python3 mod/tools/check_addons.py mod/src/main/resources/assets/catgirl/addons.json 1.21.11 | tee out.txt
+          python3 mod/tools/check_addons.py mod/src/main/resources/assets/voidscar/addons.json 1.21.11 | tee out.txt
           echo "::notice title=addons::$(tr '\n' '|' < out.txt | head -c 3800)"
           ! grep -q PROBLEM out.txt
