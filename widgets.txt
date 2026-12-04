@@ -1,0 +1,40 @@
+[05:02:55] [Render thread/INFO]: [Voidscar] widget "<essential_update>" 474 197 14 14
+[05:02:55] [Render thread/INFO]: [Voidscar] widget "<essential_message>" 474 125 14 14
+[05:02:55] [Render thread/INFO]: [Voidscar] widget "<essential_player>" 49 81 120 120
+[05:02:55] [Render thread/INFO]: [Voidscar] widget "◆ Voidscar Amethyst" 218 222 120 20
+[05:02:55] [Render thread/INFO]: [Voidscar] widget "Emotes (B)" 342 222 80 20
+[05:03:01] [Render thread/INFO]: [Voidscar] widget "Connection Lost" 280 149 80 9
+[05:03:01] [Render thread/INFO]: [Voidscar] widget "Back to the menu" 277 178 85 9
+[05:03:01] [Render thread/INFO]: [Voidscar] widget "Back to Server List" 220 199 200 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Play Multiplayer" 280 21 79 9
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "" 0 65 640 235
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Join Server" 166 308 100 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Direct Connection" 270 308 100 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Add Server" 374 308 100 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Edit" 166 332 74 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Delete" 244 332 74 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Refresh" 322 332 74 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Back" 400 332 74 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Favorites" 166 36 100 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Friends" 270 36 100 20
+[05:03:05] [Render thread/INFO]: [Voidscar] widget "Discover" 374 36 100 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Singleplayer" 220 138 200 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Multiplayer" 220 162 200 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Minecraft Realms" 220 186 200 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Language..." 196 222 20 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Options..." 220 222 98 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Quit Game" 322 222 98 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Accessibility Settings..." 424 222 20 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Copyright Mojang AB. Do not distribute!" 442 350 196 10
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_invite_host>" 490 120 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_social>" 490 144 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_wardrobe>" 490 168 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_wardrobe_2>" 100 244 20 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_pictures>" 490 192 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_settings>" 490 216 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_account>" 490 240 80 20
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_beta>" 456 219 14 14
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_update>" 473 219 14 14
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_message>" 473 147 14 14
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "<essential_player>" 50 115 120 120
+[05:03:08] [Render thread/INFO]: [Voidscar] widget "Voidscar Cosmetics & Emotes" 220 250 200 20
