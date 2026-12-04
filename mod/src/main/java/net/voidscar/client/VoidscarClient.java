@@ -25,7 +25,7 @@ public class VoidscarClient implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("voidscar");
     static final boolean TESTING = Boolean.getBoolean("voidscar.debugClicks"); // the in-game screenshot tests
     static KeyMapping menuKey, zoomKey, freelookKey;
-    private static final com.sun.management.ThreadMXBean ALLOC = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+    private static final com.sun.management.ThreadMXBean ALLOC = TESTING ? (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean() : null;
     private static long benchNs, benchBytes, benchFrames, benchSince = System.nanoTime();
 
     @Override
