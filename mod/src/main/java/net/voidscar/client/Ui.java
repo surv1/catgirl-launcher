@@ -196,7 +196,7 @@ final class Ui {
     /** A flat button with a 2px "pressed-in" bottom edge. */
     static void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover, boolean primary, int accent) {
         if (glass) {
-            int r = Math.min(h / 2, 10);
+            int r = Math.min(h / 2, 3);
             int face = primary ? alpha(hover ? mix(accent, MILK, 0.2F) : accent, 0xF0) : hover ? Glass.faceHover(accent) : Glass.face(accent);
             Glass.fill(g, x, y, w, h, r, face);
             Glass.ring(g, x, y, w, h, r, primary ? alpha(mix(accent, MILK, 0.45F), 0xC0) : hover ? Glass.rimHover(accent) : Glass.rim(accent));

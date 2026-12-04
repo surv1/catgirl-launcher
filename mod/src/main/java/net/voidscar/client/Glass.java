@@ -105,7 +105,7 @@ final class Glass {
     }
 
     static void field(GuiGraphics g, int x, int y, int w, int h, boolean hl, int accent, float a) {
-        int r = Math.min(h / 2, 6);
+        int r = Math.min(h / 2, 3);
         fill(g, x, y, w, h, r, al(DARK, a));
         ring(g, x, y, w, h, r, al(hl ? Ui.alpha(accent, 0xE0) : rim(accent), a));
     }

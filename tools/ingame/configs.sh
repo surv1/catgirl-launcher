@@ -18,7 +18,7 @@ btn "cfg:PvP"          # PvP again: In use
 shot configs-in-use 0.8
 btn "cfg:Atmosphere"
 btn "cfg:load"
-shot configs-cosy-loaded 0.8
+shot configs-atmosphere-loaded 0.8
 btn "cfg:undo"
 shot configs-undone 0.8
 btn "cfg:save"           # Save current setup (starts naming it)
