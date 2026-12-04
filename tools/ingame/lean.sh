@@ -107,10 +107,10 @@ shot hud-default 1.5
 key Shift_R
 shot menu-opening 0.06
 shot menu-modules 1
-for m in coords sprint fullbright hitcolor; do btn "mod:$m"; done
+for m in coords sprint fullbright; do btn "mod:$m"; done
 hover 5 5
 shot menu-modules-on 0.8
-btn "gear:hitcolor"
+btn "gear:zoom"
 shot menu-settings-hitcolor 1
 btn "back"; sleep 0.5
 btn "gear:keystrokes"
