@@ -52,12 +52,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             model.root().translateAndRotate(poses);
             model.head.translateAndRotate(poses);
             out.submitCustomGeometry(poses, TYPE, (pose, vc) -> {
-                if (visor.on()) visor(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
+                if (visor.on()) visor(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
                     visor.color(), glowc(visor.second(), visor.glow()), t + (seed % 40));
-                if (horns.on()) horns(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+                if (horns.on()) horns(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                     horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
                 if (crown.on()) {
-                    Mesh g = new Mesh(pose, vc, FULL_BRIGHT, overlay);
+                    Mesh g = Mesh.get(0, pose, vc, FULL_BRIGHT, overlay);
                     int c = glowc(crown.color(), crown.glow());
                     if (crown.style() == 1) halo(g, c, t + (seed % 60));
                     else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
@@ -76,12 +76,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             Cosmetics.CapePicture pic = look.capePicture();
             Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
             boolean picture = tex != null;
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                 cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct));
             if (picture) {
                 int frames = pic.frames();
                 int frame = (int) ((System.currentTimeMillis() / pic.delay()) % frames);
-                out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(new Mesh(pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
+                out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
             }
             poses.popPose();
         }
@@ -89,7 +89,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                 scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk));
             poses.popPose();
         }
@@ -97,12 +97,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> wings(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                 wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90)));
             poses.popPose();
         }
         if (aura.on() && near) {
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(new Mesh(pose, vc, FULL_BRIGHT, overlay), new Mesh(pose, vc, light, overlay),
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
                 aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100)));
         }
     }
@@ -116,11 +116,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
     // ---- Visor: a dark band round the eyes with one glowing slit (Rift), or an angled amethyst lens
     // (Shard). The same numbers as the launcher's studio.
+    private static final float[][] SHARD_LENS = {{-4.3F, -5.9F}, {4.3F, -6.2F}, {3.7F, -3.3F}, {-3.9F, -3.1F}};
     private static void visor(Mesh m, Mesh glow, boolean shard, int band, int lens, float t) {
         int lit = shade(lens, 1F + 0.15F * (float) Math.sin(t * 0.13F));
         glow.from(m);
         if (shard) {
-            glow.slab(lit, new float[][] {{-4.3F, -5.9F}, {4.3F, -6.2F}, {3.7F, -3.3F}, {-3.9F, -3.1F}}, -4.85F, -4.45F);
+            glow.slab(lit, SHARD_LENS, -4.85F, -4.45F);
             m.box(band, -4.5F, -6.5F, -4.7F, 4.5F, -5.9F, -4.3F);
             m.box(band, 4.1F, -6.3F, -4.5F, 4.6F, -5.7F, 0.5F);
             m.box(band, -4.6F, -6.3F, -4.5F, -4.1F, -5.7F, 0.5F);
@@ -362,7 +363,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     private static final float[] WRIST = {7.7F, -5.9F};
     private static final float[][] FINGERS = {{9.6F, 1.6F}, {6.5F, 3.5F}, {3.5F, 4.5F}};
 
+    private static final float[][][] FEATHER_SHAPES = new float[6][][];
     private static float[][] feather(int k) {
+        if (FEATHER_SHAPES[k] == null) FEATHER_SHAPES[k] = featherShape(k);
+        return FEATHER_SHAPES[k];
+    }
+    private static float[][] featherShape(int k) {
         float t = k / 5F, ax = 0.6F + 6.6F * t, ay = 0.3F - 5.3F * t, l = FEATHERS[k];
         float dx = 0.287F, dy = 0.958F;
         return new float[][]{{ax - 0.75F, ay}, {ax + 0.75F, ay}, {ax + 0.75F + dx * l * 0.85F, ay + dy * l * 0.85F}, {ax + dx * l, ay + dy * l}, {ax - 0.75F + dx * l * 0.85F, ay + dy * l * 0.85F}};
@@ -370,12 +376,20 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
     private static float[][] bone(float[] a, float[] b, float w0, float w1) {
         float l = (float) Math.hypot(b[0] - a[0], b[1] - a[1]), px = -(b[1] - a[1]) / l, py = (b[0] - a[0]) / l;
-        return new float[][]{{a[0] + px * w0, a[1] + py * w0}, {b[0] + px * w1, b[1] + py * w1}, {b[0] - px * w1, b[1] - py * w1}, {a[0] - px * w0, a[1] - py * w0}};
+        float[][] o = BONE_OUT;
+        o[0][0] = a[0] + px * w0; o[0][1] = a[1] + py * w0; o[1][0] = b[0] + px * w1; o[1][1] = b[1] + py * w1;
+        o[2][0] = b[0] - px * w1; o[2][1] = b[1] - py * w1; o[3][0] = a[0] - px * w0; o[3][1] = a[1] - py * w0;
+        return o;
     }
+    private static final float[][] BONE_OUT = new float[4][2];
+    private static final float[][][] MIRROR_OUT = new float[9][][];
+    private static final float[][] MEMBRANE_A = {{0F, 0.6F}, WRIST, FINGERS[2]}, MEMBRANE_B = {WRIST, FINGERS[1], FINGERS[2]}, MEMBRANE_C = {WRIST, FINGERS[0], FINGERS[1]};
 
     private static float[][] mirror(float[][] poly, int s) {
-        float[][] out = new float[poly.length][];
-        for (int i = 0; i < poly.length; i++) out[i] = new float[]{s * poly[i][0], poly[i][1]};
+        int n = poly.length;
+        if (MIRROR_OUT[n] == null) MIRROR_OUT[n] = new float[n][2];
+        float[][] out = MIRROR_OUT[n];
+        for (int i = 0; i < n; i++) { out[i][0] = s * poly[i][0]; out[i][1] = poly[i][1]; }
         return out;
     }
 
@@ -390,9 +404,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             glow.from(m);
             if (fallen) {
                 int mem = shade(color, 0.7F);
-                m.slab(mem, mirror(new float[][]{{0F, 0.6F}, WRIST, FINGERS[2]}, s), -0.1F, 0.1F);
-                m.slab(mem, mirror(new float[][]{WRIST, FINGERS[1], FINGERS[2]}, s), -0.1F, 0.1F);
-                m.slab(mem, mirror(new float[][]{WRIST, FINGERS[0], FINGERS[1]}, s), -0.1F, 0.1F);
+                m.slab(mem, mirror(MEMBRANE_A, s), -0.1F, 0.1F);
+                m.slab(mem, mirror(MEMBRANE_B, s), -0.1F, 0.1F);
+                m.slab(mem, mirror(MEMBRANE_C, s), -0.1F, 0.1F);
                 for (float[] f : FINGERS) {
                     m.slab(color, mirror(bone(WRIST, f, 0.3F, 0.15F), s), -0.2F, 0.2F);
                     glow.slab(vein, mirror(bone(WRIST, f, 0.07F, 0.04F), s), -0.22F, 0.22F); // a crimson vein along each finger
@@ -475,9 +489,23 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     /** Writes coloured quads in model pixels. Normals always face away from the shape's middle. */
     static final class Mesh {
         PoseStack.Pose p;
-        private final VertexConsumer vc;
-        private final int light;
-        private final int overlay;
+        private VertexConsumer vc;
+        private int light;
+        private int overlay;
+        private float[] bendBufY = new float[34], bendBufZ = new float[34], bendBufTh = new float[34];
+
+        // Meshes are reused (render thread only): a geometry callback uses slot 0 and slot 1 at most at once.
+        private static final Mesh[] POOL = new Mesh[3];
+        static Mesh get(int slot, PoseStack.Pose base, VertexConsumer vc, int light, int overlay) {
+            Mesh m = POOL[slot];
+            if (m == null) { m = new Mesh(base, vc, light, overlay); POOL[slot] = m; return m; }
+            m.p.pose().set(base.pose());
+            m.p.normal().set(base.normal());
+            m.p.scale(1F / 16F, 1F / 16F, 1F / 16F);
+            m.vc = vc; m.light = light; m.overlay = overlay;
+            m.bendY = null; m.bendZ = null; m.bendTh = null;
+            return m;
+        }
 
         // Optional cloth bend (used by the cape): local y runs down the cloth, and the cloth curls
         // backwards more and more towards the bottom, with a soft ripple travelling down it.
@@ -486,7 +514,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         void bendCape(float amount, float t) {
             int n = 34;
-            bendY = new float[n]; bendZ = new float[n]; bendTh = new float[n];
+            bendY = bendBufY; bendZ = bendBufZ; bendTh = bendBufTh;
+            java.util.Arrays.fill(bendY, 0F); java.util.Arrays.fill(bendZ, 0F);
             for (int k = 0; k < n; k++) {
                 float y = k * BEND_STEP, f = Math.min(1F, y / 16F);
                 bendTh[k] = amount * f * f + 0.06F * f * (float) Math.sin(t * 0.15F - y * 0.45F);
@@ -505,6 +534,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         // Everything below runs on the render thread only, so these are shared scratch space.
         private static final float[][] C = new float[8][3];
+        private static final float[][] SLAB_F = new float[16][3], SLAB_K = new float[16][3];
         private static float[] set(float[] v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; return v; }
         private final PoseStack.Pose[] slots = new PoseStack.Pose[2];
 
@@ -550,8 +580,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             int n = poly.length;
             float cx = 0, cy = 0, cz = (z0 + z1) / 2;
             for (float[] q : poly) { cx += q[0] / n; cy += q[1] / n; }
-            float[][] f = new float[n][], k = new float[n][];
-            for (int i = 0; i < n; i++) { f[i] = new float[]{poly[i][0], poly[i][1], z0}; k[i] = new float[]{poly[i][0], poly[i][1], z1}; }
+            float[][] f = SLAB_F, k = SLAB_K;
+            for (int i = 0; i < n; i++) { set(f[i], poly[i][0], poly[i][1], z0); set(k[i], poly[i][0], poly[i][1], z1); }
             for (int i = 1; i + 1 < n; i++) {
                 quad(color, f[0], f[i], f[i + 1], f[i + 1], cx, cy, cz);
                 quad(color, k[0], k[i + 1], k[i], k[i], cx, cy, cz);
