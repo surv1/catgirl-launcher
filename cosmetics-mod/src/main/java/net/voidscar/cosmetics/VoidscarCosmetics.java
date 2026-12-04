@@ -50,6 +50,7 @@ public final class VoidscarCosmetics implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             tick++;
             Cosmetics.tick(tick);
+            CapeTextures.tick();
             Theme.tick(tick);
             Bench.tick(mc, tick);
             Live.tick(mc);

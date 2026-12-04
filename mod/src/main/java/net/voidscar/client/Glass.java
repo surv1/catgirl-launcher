@@ -23,9 +23,9 @@ final class Glass {
     // ------------------------------------------------------------------ colours (from your theme colour)
 
     /** The glass itself: near-black void, with a hint of your colour. */
-    static int base(int accent) { return Ui.mix(0xFF14111D, accent, 0.08F); }
-    static int face(int accent) { return Ui.alpha(base(accent), 0xC8); }
-    static int faceHover(int accent) { return Ui.alpha(Ui.mix(base(accent), accent, 0.28F), 0xDC); }
+    static int base(int accent) { return Ui.mix(0xFF0C0A16, accent, 0.06F); }   // Voidscar glass, rgb(12, 10, 22)
+    static int face(int accent) { return Ui.alpha(base(accent), 0xB8); }        // 72%
+    static int faceHover(int accent) { return Ui.alpha(Ui.mix(base(accent), accent, 0.22F), 0xD0); }
     static int faceOff(int accent) { return Ui.alpha(Ui.mix(base(accent), Ui.INK, 0.5F), 0x90); }
     static int rim(int accent) { return Ui.alpha(Ui.mix(accent, Ui.MILK, 0.15F), 0x48); }
     static int rimHover(int accent) { return Ui.alpha(Ui.mix(accent, Ui.MILK, 0.2F), 0xD8); }
@@ -81,7 +81,7 @@ final class Glass {
         int face = state == 1 ? faceHover(accent) : state == 2 ? faceOff(accent) : face(accent);
         int rim = state == 1 ? rimHover(accent) : state == 2 ? 0x22FFFFFF : rim(accent);
         fill(g, x, y, w, h, r, al(face, a));
-        if (state != 2 && w > 2 * r + 2) g.fill(x + r, y + 1, x + w - r, y + 2, al(0x22FFFFFF, a)); // a little shine along the top
+        if (state != 2) Ui.gloss(g, x, y, w, r, a * (state == 1 ? 1.5F : 1F)); // the gloss along the top
         ring(g, x, y, w, h, r, al(rim, a));
     }
 
@@ -138,12 +138,14 @@ final class Glass {
         int face = open ? Ui.alpha(Ui.mix(base(accent), accent, 0.45F), 0xC8) : hl ? Ui.alpha(base(accent), 0xC0) : Ui.alpha(base(accent), 0x70);
         fill(g, ix, iy, iw, ih, r, al(face, a));
         ring(g, ix, iy, iw, ih, r, al(open || hl ? rimHover(accent) : rim(accent), a));
+        Ui.gloss(g, ix, iy, iw, r, a * (open ? 1.2F : 0.8F));
     }
 
     /** A soft card behind each row of a list (servers, worlds, packs...). */
     static void card(GuiGraphics g, int x, int y, int w, int h, boolean hover, int accent) {
-        fill(g, x, y, w, h, 3, Ui.alpha(base(accent), hover ? 0xA8 : 0x78));
+        fill(g, x, y, w, h, 3, Ui.face(accent, hover ? 1F : 0.75F));
         ring(g, x, y, w, h, 3, Ui.alpha(Ui.mix(accent, Ui.MILK, 0.15F), hover ? 0x70 : 0x30));
+        Ui.gloss(g, x, y, w, 3, hover ? 1.2F : 0.8F);
     }
 
     /** The row you picked: a brighter card with your colour round it. */

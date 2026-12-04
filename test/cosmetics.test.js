@@ -23,12 +23,12 @@ const cosmetics = require('../src/main/cosmetics');
     aura: { on: true, color: '#9333ea', style: 'sparks', accent: '#f43f5e', glow: 25 },
     visor: { on: false, color: '#0d0a16', style: 'rift', lens: '#c026d3', glow: 70 },
     walk: { style: 'default', color: '#9333ea', accent: '#c026d3', glow: 60 },
-    emotes: { color: '#9333ea', accent: '#c026d3', glow: 75, wheel: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', null] },
+    emotes: { color: '#9333ea', accent: '#c026d3', glow: 75, wheel: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', 'breakdance', 'sit', 'facepalm'] },
   });
   // walk styles, emote colours and the wheel
   const ae = cosmetics.normalize({ walk: { style: 'shadow-sprint', color: '#FF0000', glow: 500 }, emotes: { wheel: ['backflip', 'nope', null, 'wave'] }, visor: { on: true, style: 'shard' } });
   assert.deepStrictEqual(ae.walk, { style: 'shadow-sprint', color: '#ff0000', accent: '#c026d3', glow: 100 });
-  assert.deepStrictEqual(ae.emotes.wheel, ['backflip', null, null, 'wave', null, null]);
+  assert.deepStrictEqual(ae.emotes.wheel, ['backflip', null, null, 'wave', null, null, null, null]);
   assert.strictEqual(cosmetics.normalize({ walk: { style: 'moonwalk' } }).walk.style, 'default');
   assert.strictEqual(ae.visor.style, 'shard');
   // the service keeps the same, minus your wheel (that only matters on your own PC)

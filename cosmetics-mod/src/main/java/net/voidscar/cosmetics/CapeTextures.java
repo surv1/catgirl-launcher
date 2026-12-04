@@ -30,20 +30,36 @@ public final class CapeTextures {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final long RETRY_MS = 2 * 60 * 1000;
 
+    // One background thread loads pictures one after another (joining a busy server used to start a
+    // thread per cape at once), and the game thread uploads at most one finished picture a tick, so a
+    // crowd of capes never lands in a single frame.
+    private static final java.util.regex.Pattern SHA = java.util.regex.Pattern.compile("[0-9a-f]{64}");
+    private static final java.util.concurrent.ExecutorService LOADER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "voidscar-capes");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+    private static final java.util.Queue<Runnable> UPLOADS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
     private CapeTextures() {}
+
+    /** Every client tick: upload one finished picture. */
+    public static void tick() {
+        Runnable r = UPLOADS.poll();
+        if (r != null) r.run();
+    }
 
     /** The texture for this picture, or null while it's still loading (or if it can't be loaded). */
     public static Identifier get(String sha, String localFile, String api) {
-        if (sha == null || !sha.matches("[0-9a-f]{64}")) return null;
+        if (sha == null || !SHA.matcher(sha).matches()) return null;
         Entry e = ENTRIES.get(sha);
         if (e != null) {
             if (e.state == State.READY) return e.id;
             if (e.state == State.LOADING || System.currentTimeMillis() - e.failedAt < RETRY_MS) return null;
         }
         ENTRIES.put(sha, new Entry(State.LOADING, null, 0));
-        Thread t = new Thread(() -> load(sha, localFile, api), "voidscar-cape-" + sha.substring(0, 8));
-        t.setDaemon(true);
-        t.start();
+        LOADER.execute(() -> load(sha, localFile, api));
         return null;
     }
 
@@ -66,7 +82,7 @@ public final class CapeTextures {
             NativeImage img = NativeImage.read(bytes);
             if (img.getWidth() != FRAME_W || img.getHeight() < FRAME_H || img.getHeight() % FRAME_H != 0) { img.close(); throw new IllegalStateException("wrong size"); }
             Identifier id = Identifier.fromNamespaceAndPath("voidscar_cosmetics", "capes/" + sha.substring(0, 32));
-            Minecraft.getInstance().execute(() -> {
+            UPLOADS.add(() -> {
                 try {
                     Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "Voidscar cape " + sha.substring(0, 8), img));
                     ENTRIES.put(sha, new Entry(State.READY, id, 0));

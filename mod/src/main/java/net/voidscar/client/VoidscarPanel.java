@@ -45,6 +45,9 @@ public final class VoidscarPanel extends Screen {
     private double scroll = 0;                 // where the grid is scrolling to (it glides there)
     private double shownScroll = 0;            // where it is this frame
     private long openedAt, pageAt;
+    // opening and closing: a spring with a little overshoot (frame-rate independent)
+    private final Spring opening = new Spring(0F, 340F, 0.68F);
+    private boolean closing = false;
     private int px, py, pw, ph, sb;
     private String settingsFor = null;
     private double setScroll = 0, shownSetScroll = 0;
@@ -88,6 +91,8 @@ public final class VoidscarPanel extends Screen {
         py = (height - ph) / 2;
         sb = 0;
         openedAt = pageAt = System.currentTimeMillis();
+        if (!closing) opening.to(1F);
+        if (!Anim.on()) opening.snap(1F);
         Addons.rescan(true);
         Anim.set("mods.scroll", (float) scroll);
         shownScroll = scroll;
@@ -95,6 +100,22 @@ public final class VoidscarPanel extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    /** Closes with the panel shrinking away (straight away with animations off). */
+    private void close() {
+        if (!Anim.on()) { minecraft.setScreen(null); return; }
+        closing = true;
+        opening.to(0F);
+    }
+
+    @Override
+    public void onClose() { close(); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (closing && opening.value() < 0.05F && minecraft.screen == this) minecraft.setScreen(null);
+    }
 
     private void go(Page p) {
         if (page != p) pageAt = System.currentTimeMillis();
@@ -337,9 +358,10 @@ public final class VoidscarPanel extends Screen {
     private void draw(GuiGraphics g, int mx, int my) {
         Font f = this.font;
         long now = System.currentTimeMillis();
-        // pop in: grows from 94% and drops into place
-        float k = Anim.since(openedAt, 220);
+        // springs open from 94% (with a hint of overshoot) and shrinks away when it closes
+        float k = Math.max(0F, opening.value());
         float s = 0.94F + 0.06F * k;
+        k = Math.min(1F, k);
         g.pose().pushMatrix();
         g.pose().translate(width / 2F, height / 2F + (1 - k) * 6);
         g.pose().scale(s, s);
@@ -349,10 +371,11 @@ public final class VoidscarPanel extends Screen {
         Page base = !modal ? page : settingsFrom == Page.COSMETICS ? Page.COSMETICS : settingsFrom == Page.CONFIGS ? Page.CONFIGS : Page.MODS;
         int bmx = modal ? -1000 : mx, bmy = modal ? -1000 : my;   // nothing under the settings card reacts to the mouse
 
-        // the panel: see-through glass in the glass style, with a soft glow of your colour around it
+        // the panel: Voidscar glass (72% over the one blurred background), a 1px gloss along the top,
+        // and a soft glow of your theme colour around it
         if (Ui.glass) {
             for (int i = 3; i >= 1; i--) Glass.fill(g, px - i * 2, py - i * 2, pw + i * 4, ph + i * 4, 14 + i * 2, Ui.alpha(accent, (int) (9 * k)));
-            Ui.panel(g, px, py, pw, ph, Ui.alpha(Ui.mix(Glass.base(accent), Ui.INK, 0.62F), 0xD8), Glass.rim(accent));
+            Ui.panel(g, px, py, pw, ph, Ui.face(accent, k), Ui.alpha(Ui.mix(accent, Ui.MILK, 0.2F), Math.round(0x50 * k)));
         } else {
             for (int i = 3; i >= 1; i--) Ui.round(g, px - i * 2, py - i * 2, pw + i * 4, ph + i * 4, Ui.alpha(accent, (int) (10 * k)));
             Ui.panel(g, px, py, pw, ph, 0xF612101A, Ui.RAISED);
@@ -641,9 +664,12 @@ public final class VoidscarPanel extends Screen {
         boolean pending = st == Addons.State.STARTS_NEXT_TIME || st == Addons.State.STOPS_NEXT_TIME || st == Addons.State.DOWNLOADING;
 
         if (Ui.glass) {
-            int body = Ui.alpha(Ui.mix(Ui.mix(Glass.base(accent), Ui.INK, 0.35F), Ui.mix(Glass.base(accent), accent, 0.3F), ok * 0.8F), Math.round(0x90 + 0x30 * hk));
+            // dark glass that warms towards your colour when it's on, glows when you point at it
+            if (hk > 0.02F) for (int i = 3; i >= 1; i--) Glass.ring(g, x - i, y - i, w + 2 * i, h + 2 * i, 10 + i, Ui.alpha(accent, Math.round(hk * (34 - i * 9))));
+            int body = Ui.alpha(Ui.mix(Glass.base(accent), accent, 0.06F + 0.2F * ok + 0.06F * hk), Math.round(0xA8 + 0x20 * hk));
             Glass.fill(g, x, y, w, h, 10, body);
-            Glass.ring(g, x, y, w, h, 10, Ui.alpha(Ui.mix(Ui.mix(accent, Ui.MILK, 0.6F), accent, ok), Math.round(0x30 + 0x50 * Math.max(hk, ok))));
+            Glass.ring(g, x, y, w, h, 10, Ui.alpha(Ui.mix(Ui.mix(accent, Ui.MILK, 0.6F), accent, ok), Math.round(0x30 + 0x60 * Math.max(hk, ok))));
+            Ui.gloss(g, x, y, w, 10, 0.9F + 0.6F * hk);
         } else {
             if (hk > 0.02F) Ui.round(g, x + 1, y + 3, w, h, Ui.alpha(0xFF000000, (int) (90 * hk)));
             Ui.round(g, x, y, w, h, Ui.mix(Ui.mix(Ui.CARD, Ui.HOVER, hk), Ui.mix(accent, Ui.PANEL, 0.8F), ok * 0.85F));
@@ -1163,7 +1189,7 @@ public final class VoidscarPanel extends Screen {
         if (page == Page.SETTINGS) return settingsClick(mx, my, e.button()) || true;
 
         int[] c = closeBox();
-        if (e.button() == 0 && Ui.in(mx, my, c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6)) { Ui.sound("close"); minecraft.setScreen(null); return true; }
+        if (e.button() == 0 && Ui.in(mx, my, c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6)) { Ui.sound("close"); close(); return true; }
 
         // the bar along the top
         int[][] nb = navBoxes();
@@ -1333,7 +1359,7 @@ public final class VoidscarPanel extends Screen {
         }
         if (page == Page.SETTINGS && (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE)) { back(); return true; }
         if ((page == Page.COSMETICS || page == Page.CONFIGS) && key == GLFW.GLFW_KEY_ESCAPE) { go(Page.MODS); Ui.click(); return true; }
-        if (VoidscarClient.isMenuKey(key)) { Ui.sound("close"); minecraft.setScreen(null); return true; }
+        if (VoidscarClient.isMenuKey(key)) { Ui.sound("close"); close(); return true; }
         return super.keyPressed(e);
     }
 

@@ -19,6 +19,17 @@ final class Ui {
     static final int VIOLET = 0xFF9333EA, VIOLET2 = 0xFFC026D3, SCAR = 0xFFF43F5E;
     /** The edge on cards: violet at 18%, like the launcher's 1px rgba(168, 85, 247, 0.18). */
     static final int EDGE = 0x2EA855F7;
+    /** Voidscar glass: rgba(12, 10, 22, 0.72), and the 1px gloss along its top, rgba(255, 255, 255, 0.14). */
+    static final int FACE = 0xB80C0A16, GLOSS = 0x24FFFFFF;
+
+    /** The glass face tinted a touch towards the theme colour. */
+    static int face(int accent, float alpha) { return alpha(mix(FACE, accent, 0.05F), Math.round(0xB8 * alpha)); }
+
+    /** The specular line along the top of a glass shape (inside its rounded corners). */
+    static void gloss(GuiGraphics g, int x, int y, int w, int r, float a) {
+        int al = Math.round(0x24 * Math.max(0F, Math.min(1.6F, a)));
+        if (al > 0 && w > 2 * r + 2) g.fill(x + r + 1, y + 1, x + w - r - 1, y + 2, alpha(0xFFFFFF, al));
+    }
 
     /** Text that sits on your theme colour: white on dark colours, void-black on light ones. */
     static int onAccent(int accent) {
@@ -127,6 +138,7 @@ final class Ui {
         if (glass) {
             Glass.fill(g, x, y, w, h, 5, fill);
             Glass.ring(g, x, y, w, h, 5, edge);
+            gloss(g, x, y, w, 5, 1F);
             return;
         }
         g.fill(x + 2, y + h, x + w + 1, y + h + 2, 0x66000000);   // shadow, bottom
@@ -172,11 +184,13 @@ final class Ui {
     static void toggle(GuiGraphics g, int x, int y, float k, int accent, boolean hover) {
         boolean on = k >= 0.5F;
         if (glass) { // a smooth pill switch with a round knob that slides across
-            int track = mix(hover ? RAISED : HOVER, accent, k);
-            Glass.fill(g, x, y, 18, 10, 3, track);
-            Glass.ring(g, x, y, 18, 10, 3, alpha(MILK, hover ? 0x50 : 0x28));
+            int track = mix(alpha(0x221C30, 0xE0), accent, k);
+            if (k > 0.05F) Glass.fill(g, x - 2, y - 2, 22, 14, 7, alpha(accent, Math.round(0x30 * k))); // a soft glow when on
+            Glass.fill(g, x, y, 18, 10, 5, track);
+            Glass.ring(g, x, y, 18, 10, 5, alpha(MILK, hover ? 0x48 : 0x22));
+            gloss(g, x, y, 18, 4, 0.8F);
             int kx = x + 1 + Math.round(8 * k);
-            Glass.fill(g, kx, y + 1, 8, 8, 2, mix(HAZE, MILK, k));
+            Glass.fill(g, kx, y + 1, 8, 8, 4, mix(0xFFC9C2D6, MILK, k));
             return;
         }
         int off = hover ? RAISED : HOVER;

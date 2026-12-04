@@ -53,6 +53,8 @@ export interface Clip {
   tracks: Partial<Record<Bone, readonly Key[]>>;
   /** The head still follows where the player looks, scaled by this (0 = locked to the clip). */
   look: number;
+  /** How values move between keys: 'smooth' (smoothstep, the default) or 'linear' (steady spins). */
+  ease?: 'smooth' | 'linear';
   fx: readonly Fx[];
 }
 
@@ -106,7 +108,7 @@ export interface Schema {
   items: readonly Item[];
   walks: readonly WalkStyle[];
   emotes: readonly Emote[];
-  wheel: { slots: 6; defaults: readonly (string | null)[]; key: string };
+  wheel: { slots: 8; defaults: readonly (string | null)[]; key: string };
   live: { path: string; heartbeatSeconds: number; maxEmotesPerMinute: number };
   themes: readonly Theme[];
 }
@@ -239,6 +241,26 @@ export const SCHEMA = /* @data-start */ {
         ],
       },
     },
+    {
+      id: 'warden-march', name: 'Warden March', about: 'Heavy, swaying stomps that shake sculk from the ground',
+      defaults: { primary: '#0f3b3a', accent: '#2dd4bf', bloom: 60 }, drag: 0.8,
+      cycle: {
+        length: 1, loop: true, pivot: 24, look: 0.7,
+        tracks: {
+          root: [[0, 4, 0, 3, 0, 0.8], [0.25, 4, 0, 0, 0, -0.6], [0.5, 4, 0, -3, 0, 0.8], [0.75, 4, 0, 0, 0, -0.6], [1, 4, 0, 3, 0, 0.8]],
+          body: [[0, 0, 8], [0.5, 0, -8], [1, 0, 8]],
+          head: [[0, 9, -6], [0.25, 6], [0.5, 9, 6], [0.75, 6], [1, 9, -6]],
+          rightArm: [[0, -38, 0, 14], [0.5, 30, 0, 9], [1, -38, 0, 14]],
+          leftArm: [[0, 30, 0, -9], [0.5, -38, 0, -14], [1, 30, 0, -9]],
+          rightLeg: [[0, 44], [0.5, -44], [1, 44]],
+          leftLeg: [[0, -44], [0.5, 44], [1, -44]],
+        },
+        fx: [
+          { every: 0.5, kind: 'smoke', color: 'dark', count: 4, height: 0, spread: 3 },
+          { every: 0.5, kind: 'trail', color: 'accent', count: 3, height: 0, spread: 3 },
+        ],
+      },
+    },
   ],
 
   emotes: [
@@ -327,9 +349,56 @@ export const SCHEMA = /* @data-start */ {
         fx: [],
       },
     },
+    {
+      id: 'breakdance', name: 'Breakdance', about: 'Drop low and spin, arms out, legs kicking', icon: '✺',
+      defaults: { primary: '#c026d3', accent: '#22d3ee', bloom: 55 }, blend: 0.25, cancelOnMove: true,
+      clip: {
+        length: 2.4, loop: true, pivot: 24, look: 0, ease: 'linear',
+        tracks: {
+          root: [[0, 0, 0, 0, 0, 4], [0.25, 0, 180, 0, 0, 5], [0.5, 0, 360, 0, 0, 4], [0.75, 0, 540, 0, 0, 5], [1, 0, 720, 0, 0, 4]],
+          body: [[0, 10, 0, 6], [0.25, 14, 0, -6], [0.5, 10, 0, 6], [0.75, 14, 0, -6], [1, 10, 0, 6]],
+          head: [[0, -6], [0.5, -2], [1, -6]],
+          rightArm: [[0, -10, 0, 95], [0.25, -40, 0, 80], [0.5, -10, 0, 95], [0.75, -40, 0, 80], [1, -10, 0, 95]],
+          leftArm: [[0, -40, 0, -80], [0.25, -10, 0, -95], [0.5, -40, 0, -80], [0.75, -10, 0, -95], [1, -40, 0, -80]],
+          rightLeg: [[0, -70, 0, 10], [0.25, 30, 0, 4], [0.5, -70, 0, 10], [0.75, 30, 0, 4], [1, -70, 0, 10]],
+          leftLeg: [[0, 30, 0, -4], [0.25, -70, 0, -10], [0.5, 30, 0, -4], [0.75, -70, 0, -10], [1, 30, 0, -4]],
+        },
+        fx: [{ at: 0.05, kind: 'ring', color: 'accent', count: 14, height: 0, spread: 9 }, { at: 0.55, kind: 'ring', color: 'primary', count: 14, height: 0, spread: 9 }],
+      },
+    },
+    {
+      id: 'sit', name: 'Sit', about: 'Sit down and lean back on your hands', icon: '◒',
+      defaults: { primary: '#a855f7', accent: '#c084fc', bloom: 20 }, blend: 0.45, cancelOnMove: true,
+      clip: {
+        length: 4, loop: true, pivot: 24, look: 0.9,
+        tracks: {
+          root: [[0, 0, 0, 0, 0, 10], [0.5, 0, 0, 0, 0, 10.2], [1, 0, 0, 0, 0, 10]],
+          body: [[0, -6], [0.5, -7], [1, -6]],
+          rightArm: [[0, 28, 0, 12], [0.5, 30, 0, 12], [1, 28, 0, 12]],
+          leftArm: [[0, 28, 0, -12], [0.5, 30, 0, -12], [1, 28, 0, -12]],
+          rightLeg: [[0, -88, 8], [1, -88, 8]],
+          leftLeg: [[0, -88, -8], [1, -88, -8]],
+        },
+        fx: [],
+      },
+    },
+    {
+      id: 'facepalm', name: 'Facepalm', about: 'Hand to face, head shaking slowly', icon: '☹',
+      defaults: { primary: '#9333ea', accent: '#c026d3', bloom: 10 }, blend: 0.18, cancelOnMove: false,
+      clip: {
+        length: 2, loop: false, pivot: 24, look: 0.3,
+        tracks: {
+          root: [[0, 0], [0.2, 3], [0.82, 3], [1, 0]],
+          head: [[0, 0], [0.2, 22], [0.4, 22, -8], [0.55, 22, 8], [0.7, 22, -6], [0.82, 22], [1, 0]],
+          rightArm: [[0, 0, 0, 3], [0.2, -118, 0, -38], [0.82, -118, 0, -38], [1, 0, 0, 3]],
+          leftArm: [[0, 0, 0, -3], [0.2, 6, 0, -6], [0.82, 6, 0, -6], [1, 0, 0, -3]],
+        },
+        fx: [],
+      },
+    },
   ],
 
-  wheel: { slots: 6, defaults: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', null], key: 'B' },
+  wheel: { slots: 8, defaults: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', 'breakdance', 'sit', 'facepalm'], key: 'B' },
   live: { path: '/v1/live', heartbeatSeconds: 25, maxEmotesPerMinute: 20 },
 
   // In-game themes (config/voidscar-theme.json). "custom" takes your own two colours from the launcher.

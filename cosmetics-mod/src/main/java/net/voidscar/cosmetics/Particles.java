@@ -12,9 +12,32 @@ import net.minecraft.world.entity.player.Player;
  */
 final class Particles {
     private static final RandomSource R = RandomSource.create();
+    /** Particles only for players this close to the camera (blocks). */
+    static final double RANGE = 24;
+    /** At most this many a tick in all, and this many a second from any one player. */
+    private static final int PER_TICK = 160, PER_PLAYER_SECOND = 90;
+    private static int leftThisTick = PER_TICK;
+    private static final java.util.Map<Integer, int[]> PER_PLAYER = new java.util.HashMap<>(); // entity id -> {second, count}
+
     private Particles() {}
 
+    static void newTick() {
+        leftThisTick = PER_TICK;
+        if (PER_PLAYER.size() > 256) PER_PLAYER.clear();
+    }
+
     static void spawn(ClientLevel level, Player pl, Anim.Fx f, int primary, int accent, float bloom) {
+        int sec = (int) (System.currentTimeMillis() / 1000);
+        int[] c = PER_PLAYER.computeIfAbsent(pl.getId(), k -> new int[2]);
+        if (c[0] != sec) { c[0] = sec; c[1] = 0; }
+        int count = Math.min(f.count(), Math.min(leftThisTick, PER_PLAYER_SECOND - c[1]));
+        if (count <= 0) return;
+        leftThisTick -= count;
+        c[1] += count;
+        spawn(level, pl, f, count, primary, accent, bloom);
+    }
+
+    private static void spawn(ClientLevel level, Player pl, Anim.Fx f, int count, int primary, int accent, float bloom) {
         double x = pl.getX(), y = pl.getY(), z = pl.getZ();
         double yaw = Math.toRadians(pl.yBodyRot);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw); // the way the body faces
@@ -22,11 +45,11 @@ final class Particles {
         int color = "accent".equals(f.color()) ? accent : primary;
         float size = 0.6F + bloom * 0.9F;
         boolean dark = "dark".equals(f.color());
-        for (int i = 0; i < f.count(); i++) {
+        for (int i = 0; i < count; i++) {
             double a = R.nextDouble() * Math.PI * 2;
             switch (f.kind()) {
                 case "ring" -> {
-                    double ang = i * Math.PI * 2 / f.count(), r = spread * (0.6 + 0.4 * R.nextDouble());
+                    double ang = i * Math.PI * 2 / count, r = spread * (0.6 + 0.4 * R.nextDouble());
                     dust(level, dark, color, size, x + Math.cos(ang) * r, y + h + 0.05, z + Math.sin(ang) * r, 0, 0.01, 0);
                     if (bloom > 0.6F && i % 4 == 0) level.addParticle(ParticleTypes.END_ROD, x + Math.cos(ang) * r, y + h + 0.1, z + Math.sin(ang) * r, 0, 0.02, 0);
                 }

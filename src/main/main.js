@@ -202,7 +202,8 @@ async function startGame(id) {
     if (changed.length) log(`[Voidscar] Shared packs: ${changed.join(', ')}`);
   } catch (e) { log(`[Voidscar] Couldn't link the shared pack folders: ${e.message}`); }
   const modActive = await clientmod.sync(inst, {
-    enabled: s.game.voidscarMenu, github: config.github, settings: { ...s.game, accentHex: s.appearance.accentHex },
+    // the classic menu and HUD take the in-game theme's colour (Amethyst, Crimson Rift, Abyssal Cyan, Obsidian…)
+    enabled: s.game.voidscarMenu, github: config.github, settings: { ...s.game, accentHex: s.game.themeInGame ? gameTheme.themeJson(s.game).primary : s.appearance.accentHex },
     discord: { enabled: s.network.discordEnabled && presence.configured, clientId: config.discordClientId, showServer: s.network.discordShowServer, showPlaytime: s.network.discordShowPlaytime, downloadUrl: downloadUrl() },
     launcherCommand: launcherCommand(),
   }, log);

@@ -142,6 +142,7 @@ public class VoidscarClient implements ClientModInitializer {
         }
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CapeTextures.tick();
             tick++;
             Hud.installClickCounter(client);
             while (menuKey.consumeClick()) {
