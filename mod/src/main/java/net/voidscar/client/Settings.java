@@ -59,7 +59,7 @@ final class Settings {
             Module.Option.colors("color", "Colour", 0, HIT_NAMES, HIT_COLORS), Module.Option.slider("strength", "Strength", 20, 90, 5, 55, "%")));
         ALL = BY_ID.values().toArray(new Module[0]);
         // on for a fresh install
-        for (Module m : new Module[] {FPS, PING, CPS, KEYS, ARMOR, POTIONS}) m.on = true;
+        for (Module m : new Module[] {FPS, PING, CPS, KEYS, ARMOR, POTIONS, ZOOM}) m.on = true;
 
         file = FabricLoader.getInstance().getConfigDir().resolve("voidscar-client-menu.json").toFile();
         load();

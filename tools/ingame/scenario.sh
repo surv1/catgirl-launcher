@@ -108,6 +108,7 @@ key Shift_R
 shot menu-opening 0.06
 shot menu-modules 1
 for m in coords sprint fullbright hitcolor; do btn "mod:$m"; done
+btn "mod:freelook"
 hover 5 5
 shot menu-modules-on 0.8
 btn "gear:hitcolor"
@@ -153,7 +154,14 @@ xdotool keydown c; sleep 0.25
 shot zoom-easing 0.01
 sleep 0.8
 shot zoom 0.2
+xdotool click 4; sleep 0.1; xdotool click 4; sleep 0.6
+shot zoom-scrolled 0.2
 xdotool keyup c; sleep 1
 shot after-zoom 0.5
+xdotool keydown alt; sleep 0.3
+xdotool mousemove_relative --sync -- 300 0; sleep 0.5
+shot freelook 0.3
+xdotool keyup alt; sleep 0.8
+shot after-freelook 0.4
 cp "$G/config/voidscar-client-menu.json" "$OUT/voidscar-client-menu.json" 2>/dev/null
 cp "$G/options.txt" "$OUT/options-after.txt" 2>/dev/null
