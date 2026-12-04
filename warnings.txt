@@ -1,0 +1,8 @@
+[01:58:45] [Render thread/WARN]: Removed resource pack fabric from options because it doesn't seem to exist anymore
+[01:58:50] [Download-1/ERROR]: Failed to retrieve profile key pair
+[01:59:39] [Render thread/ERROR]: ########## GL ERROR ##########
+[01:59:39] [Render thread/ERROR]: @ Render
+[01:59:39] [Render thread/ERROR]: 65547: X11: Standard cursor shape unavailable
+[02:00:02] [Render thread/WARN]: Client disconnected with reason: Back to the menu
+[02:00:06] [Server Pinger #2/ERROR]: Can't ping lilac.invalid: Unknown host
+[02:00:06] [Server Pinger #1/ERROR]: Can't ping play.nexusmc.invalid: Unknown host
