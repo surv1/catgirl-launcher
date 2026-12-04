@@ -410,7 +410,7 @@ public final class VoidscarPanel extends Screen {
         g.pose().pushMatrix();
         g.pose().translate(tx + slide, py + 40);
         g.pose().scale(1.6F, 1.6F);
-        g.drawString(f, Component.literal(title).withStyle(ChatFormatting.BOLD), 0, 0, Ui.MILK, false);
+        g.drawString(f, Ui.type(title, true), 0, 0, Ui.MILK, false);
         g.pose().popMatrix();
         Ui.small(g, sub, tx + slide, py + 58, Ui.HAZE);
         if (base == Page.MODS) {
@@ -709,9 +709,9 @@ public final class VoidscarPanel extends Screen {
         // name and what it does (or an add-on's state)
         int room = w - 16;
         String name = c.name();
-        while (f.width(name) > room && name.length() > 3) name = name.substring(0, name.length() - 1);
+        while (Ui.typeWidth(name, true) > room && name.length() > 3) name = name.substring(0, name.length() - 1);
         if (!name.equals(c.name())) name = name.substring(0, Math.max(1, name.length() - 1)) + "…";
-        g.drawString(f, Component.literal(name).withStyle(ChatFormatting.BOLD), x + 8, y + h - 21, on || hover ? Ui.MILK : Ui.mix(Ui.HAZE, Ui.MILK, 0.5F), false);
+        g.drawString(f, Ui.type(name, true), x + 8, y + h - 21, on || hover ? Ui.MILK : Ui.mix(Ui.HAZE, Ui.MILK, 0.5F), false);
         String line = status(c, true);
         int lineColor = statusColor(c);
         if (line.isEmpty()) line = c.desc();

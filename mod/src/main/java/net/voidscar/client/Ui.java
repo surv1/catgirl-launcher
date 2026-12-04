@@ -229,15 +229,31 @@ final class Ui {
     }
 
     /** Text at 75% size. */
+    // Clean type for the menus in the glass style: Outfit (SIL Open Font License), shipped as a
+    // TrueType font in assets/voidscar/font. The HUD keeps Minecraft's pixel font.
+    static final net.minecraft.network.chat.FontDescription OUTFIT =
+        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidscar", "outfit"));
+    static final net.minecraft.network.chat.FontDescription OUTFIT_BOLD =
+        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidscar", "outfit_bold"));
+
+    /** Text in the menu's typeface (Outfit in the glass style, the pixel font otherwise). */
+    static net.minecraft.network.chat.Component type(String s, boolean bold) {
+        net.minecraft.network.chat.MutableComponent c = net.minecraft.network.chat.Component.literal(s);
+        if (glass) return c.withStyle(st -> st.withFont(bold ? OUTFIT_BOLD : OUTFIT));
+        return bold ? c.withStyle(net.minecraft.ChatFormatting.BOLD) : c;
+    }
+    static int typeWidth(String s, boolean bold) { return font().width(type(s, bold)); }
+
     static void small(GuiGraphics g, String s, int x, int y, int color) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(0.75F, 0.75F);
-        g.drawString(font(), s, 0, 0, color, false);
+        if (glass) g.drawString(font(), type(s, false), 0, 0, color, false);
+        else g.drawString(font(), s, 0, 0, color, false);
         g.pose().popMatrix();
     }
 
-    static int smallWidth(String s) { return (int) Math.ceil(font().width(s) * 0.75F); }
+    static int smallWidth(String s) { return (int) Math.ceil((glass ? typeWidth(s, false) : font().width(s)) * 0.75F); }
 
     // The Voidscar sigil (16 x 14): a violet diamond torn by a crimson scar, with a core that
     // breathes slowly. Drawn from maths, so it stays crisp at any spot.
