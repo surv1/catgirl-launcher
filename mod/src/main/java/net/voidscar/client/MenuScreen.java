@@ -42,6 +42,7 @@ final class MenuScreen extends Screen {
     private int contentH = 0;
     private boolean logged = false;
     private int lastOn = -1, lastGrid = -1;
+    private boolean still = false; // window fully open and not sliding: only then is the 3D preview drawn
 
     // labels (made once)
     private static final Draw.Label BRAND = new Draw.Label("Voidscar", true), BRAND_SUB = new Draw.Label("Client", false);
@@ -165,7 +166,7 @@ final class MenuScreen extends Screen {
         float o = open.value();
         float k = Math.max(0F, Math.min(1F, o));
         int x0 = x0(), y0 = y0(), w = winW(), h = winH();
-        float s = 0.94F + 0.06F * o;
+        float s = o == 1F ? 1F : 0.94F + 0.06F * o;
         g.pose().pushMatrix();
         g.pose().translate(x0 + w / 2F, y0 + h / 2F);
         g.pose().scale(s, s);
@@ -187,6 +188,7 @@ final class MenuScreen extends Screen {
 
         // the open tab slides and fades in
         float t = tabIn.value();
+        still = o == 1F && t == 1F && !closing;
         float ck = k * Math.max(0F, Math.min(1F, t));
         g.pose().pushMatrix();
         g.pose().translate(0, (1 - t) * 6);
@@ -261,7 +263,7 @@ final class MenuScreen extends Screen {
         int on = 0;
         for (Module m : Settings.ALL) if (m.on) on++;
         if (on != lastOn) { lastOn = on; COUNT.set(on + " of " + Settings.ALL.length + " on"); }
-        int px = cx() + cw() - COUNT.width() - 14;
+        int px = closeBox()[0] - 10 - COUNT.width() - 14;
         Draw.round(g, px, y0() + 16, COUNT.width() + 14, 16, 8, Draw.fade(Draw.alpha(Draw.accent, 0x2A), k));
         COUNT.draw(g, px + 7, y0() + 20, Draw.fade(Draw.TEXT, k));
 
@@ -283,7 +285,8 @@ final class MenuScreen extends Screen {
             // icon badge
             Draw.round(g, r[0] + 8, r[1] + 8, 28, 28, 7, Draw.fade(Draw.mix(0x14FFFFFF, Draw.alpha(Draw.accent, 0x48), tk), k));
             Draw.gloss(g, r[0] + 8, r[1] + 8, 28, 7, Draw.fade(Draw.alpha(0xFFFFFF, 0x1C), k));
-            if (k > 0.5F) g.renderItem(m.icon(), r[0] + 14, r[1] + 14);
+            int iw = m.icon[0].length() * 2, ih = m.icon.length * 2;
+            Draw.glyph(g, m.icon, r[0] + 8 + (28 - iw) / 2, r[1] + 8 + (28 - ih) / 2, Draw.fade(Draw.mix(Draw.SUB, 0xFFFFFFFF, Math.max(tk, hv * 0.6F)), k), 2);
             m.name.draw(g, r[0] + 44, r[1] + 10, Draw.fade(Draw.TEXT, k));
             m.sub.draw(g, r[0] + 44, r[1] + 24, Draw.fade(Draw.SUB, k));
             if (m.options.length > 0) {
@@ -451,7 +454,7 @@ final class MenuScreen extends Screen {
         g.fillGradient(x + 1, top + 1, x + pw - 1, bottom - 1, Draw.fade(Draw.alpha(Draw.accent, 0x26), k), 0x00000000);
         Draw.ring(g, x, top, pw, bottom - top, 8, Draw.fade(Draw.EDGE, k));
         g.fill(x + 16, bottom - 20, x + pw - 16, bottom - 19, Draw.fade(Draw.alpha(Draw.accent, 0x70), k));
-        if (minecraft.player != null && k > 0.6F)
+        if (minecraft.player != null && still)
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, x + 2, top + 2, x + pw - 2, bottom - 18, Math.min(68, (bottom - top) * 10 / 36), 0.0625F, mx, my, minecraft.player);
         int lx = x + pw + 10, lw = cw() - pw - 10, ly = top;
         if (wornName.length == 0) NOTHING.draw(g, lx + 2, ly + 4, Draw.fade(Draw.SUB, k));

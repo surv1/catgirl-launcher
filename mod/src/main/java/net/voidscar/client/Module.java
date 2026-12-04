@@ -1,7 +1,5 @@
 package net.voidscar.client;
 
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * One of the twelve modules. Everything the menu needs to draw it (labels, springs, options) is
@@ -10,8 +8,7 @@ import net.minecraft.world.item.ItemStack;
 final class Module {
     final String id;
     final Draw.Label name, sub;
-    private final Item item;
-    private ItemStack icon;
+    final String[] icon;
     final boolean hud;
     final Option[] options;
     boolean on;
@@ -25,19 +22,16 @@ final class Module {
     // menu motion
     final Spring hover = new Spring(0, 420, 1F), toggle = new Spring(0, 380, 0.72F), gear = new Spring(0, 420, 1F);
 
-    Module(String id, String name, String sub, Item item, boolean hud, float fx, float fy, Option... options) {
+    Module(String id, String name, String sub, String[] icon, boolean hud, float fx, float fy, Option... options) {
         this.id = id;
         this.name = new Draw.Label(name, true);
         this.sub = new Draw.Label(sub, false);
-        this.item = item;
+        this.icon = icon;
         this.hud = hud;
         this.fx = this.defFx = fx;
         this.fy = this.defFy = fy;
         this.options = options;
     }
-
-    /** Made the first time it's drawn (items aren't ready when the mod starts). */
-    ItemStack icon() { if (icon == null) icon = new ItemStack(item); return icon; }
 
     Option opt(String key) {
         for (Option o : options) if (o.key.equals(key)) return o;
