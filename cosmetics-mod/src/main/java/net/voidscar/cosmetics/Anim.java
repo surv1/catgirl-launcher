@@ -285,7 +285,7 @@ public final class Anim {
             part.x = pose[i][3]; part.y = pose[i][4]; part.z = pose[i][5];
         }
         boolean moved = false;
-        for (float v : root) if (Math.abs(v) > 1e-4F) { moved = true; break; }
+        for (float rv : root) if (Math.abs(rv) > 1e-4F) { moved = true; break; }
         if (moved) {
             // the whole body turns around the pivot: lift the root to it, and the parts back down
             ModelPart r = model.root();
