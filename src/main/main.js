@@ -197,6 +197,10 @@ async function startGame(id) {
       if (sharedOptions.apply(inst, { servers: s.game.shareServers })) log('[Voidscar] Applied your shared Minecraft settings');
     } catch (e) { log(`[Voidscar] Couldn't share settings: ${e.message}`); }
   }
+  if (s.game.uncapFps) {
+    try { if (sharedOptions.uncapFps(instances.get(id))) log('[Voidscar] Uncapped FPS: Unlimited framerate, VSync off'); }
+    catch (e) { log(`[Voidscar] Couldn't uncap FPS: ${e.message}`); }
+  }
   try {
     const changed = sharedFolders.apply(instances.gameDir(id), s.game.sharePacks);
     if (changed.length) log(`[Voidscar] Shared packs: ${changed.join(', ')}`);
