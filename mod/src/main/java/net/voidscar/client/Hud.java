@@ -124,10 +124,13 @@ final class Hud {
     // ---------------------------------------------------------------- pieces
     private static void bg(GuiGraphics g, int w, int h) { bgAt(g, 0, 0, w, h); }
 
+    // one nine-slice texture per piece (face, hairline and top highlight baked in, anti-aliased
+    // corners): 9 quads, where building it from fills took about 26
+    static final Identifier GLASS = Identifier.fromNamespaceAndPath("voidscar", "hud/glass");
+    static final Identifier LIT = Identifier.fromNamespaceAndPath("voidscar", "hud/lit");
+
     private static void bgAt(GuiGraphics g, int x, int y, int w, int h) {
-        Draw.round(g, x, y, w, h, 4, Draw.HUD_GLASS);
-        Draw.ring(g, x, y, w, h, 4, Draw.EDGE);
-        Draw.gloss(g, x, y, w, 4, Draw.GLOSS);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, GLASS, x, y, w, h);
     }
 
     private static void pair(GuiGraphics g, Module m, Draw.Label value, Draw.Label unit, int color) {
@@ -193,8 +196,8 @@ final class Hud {
         }
         if (m.bool("space")) {
             float k = KEY_SPRING[6].value();
-            Draw.round(g, 0, y, W3, 10, 3, Draw.mix(Draw.HUD_GLASS, Draw.alpha(Draw.accent, 0xE6), k));
-            Draw.ring(g, 0, y, W3, 10, 3, Draw.EDGE);
+            bgAt(g, 0, y, W3, 10);
+            if (k > 0.01F) g.blitSprite(RenderPipelines.GUI_TEXTURED, LIT, 0, y, W3, 10, Draw.alpha(Draw.accent, Math.round(k * 235)));
             g.fill(W3 / 2 - 10, y + 4, W3 / 2 + 10, y + 5, Draw.mix(Draw.SUB, 0xFFFFFFFF, k));
             y += 10 + G;
         }
@@ -202,9 +205,8 @@ final class Hud {
     }
 
     private static void key(GuiGraphics g, int x, int y, int w, int h, Draw.Label label, Draw.Label small, float k) {
-        Draw.round(g, x, y, w, h, 4, Draw.mix(Draw.HUD_GLASS, Draw.alpha(Draw.accent, 0xE6), k));
-        Draw.ring(g, x, y, w, h, 4, Draw.mix(Draw.EDGE, Draw.alpha(0xFFFFFF, 0x40), k));
-        Draw.gloss(g, x, y, w, 4, Draw.GLOSS);
+        bgAt(g, x, y, w, h);
+        if (k > 0.01F) g.blitSprite(RenderPipelines.GUI_TEXTURED, LIT, x, y, w, h, Draw.alpha(Draw.accent, Math.round(k * 235)));
         int c = Draw.mix(Draw.TEXT, 0xFFFFFFFF, k);
         if (small == null) { label.draw(g, x + (w - label.width()) / 2, y + (h - 8) / 2 + 1, c); return; }
         label.draw(g, x + (w - label.width()) / 2, y + 3, c);
@@ -238,7 +240,7 @@ final class Hud {
             }
             y += 17;
         }
-        if (y == 0 && preview) { Draw.round(g, 0, 0, 60, 16, 4, Draw.HUD_GLASS); y = 17; w = 60; }
+        if (y == 0 && preview) { bgAt(g, 0, 0, 60, 16); y = 17; w = 60; }
         m.w = w; m.h = Math.max(16, y - 1);
     }
 
@@ -283,7 +285,7 @@ final class Hud {
             if (bg) bgAt(g, 0, y, w, 20);
             Draw.Label name = sample ? SAMPLE_FX[i * 2] : FX_NAME[i], time = sample ? SAMPLE_FX[i * 2 + 1] : FX_TIME[i];
             if (!sample && FX_SPRITE[i] != null) g.blitSprite(RenderPipelines.GUI_TEXTURED, FX_SPRITE[i], 2, y + 1, 18, 18);
-            else Draw.round(g, 3, y + 2, 16, 16, 3, Draw.alpha(Draw.accent, 0x60));
+            else g.fill(4, y + 3, 18, y + 17, Draw.alpha(Draw.accent, 0x60));
             int tx = 24;
             if (names) { name.draw(g, tx, y + 6, Draw.TEXT); tx += name.width() + 6; }
             boolean low = !sample && FX_SECS[i] >= 0 && FX_SECS[i] < 10;
