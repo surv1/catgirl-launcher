@@ -111,6 +111,7 @@ public final class Cosmetics {
 
     static Look forUuid(UUID id) {
         if (id.equals(mine)) return myLook;
+        if (Bench.ON) { Look b = Bench.lookFor(id); if (b != null) return b; }
         Cached c = CACHE.get(id);
         if (c == null || System.currentTimeMillis() - c.at > REFRESH_MS) WANTED.add(id);
         if (c == null || c.look == null) return null;

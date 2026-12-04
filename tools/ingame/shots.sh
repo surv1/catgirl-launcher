@@ -38,7 +38,7 @@ java -Xmx1G -jar server.jar nogui < srv.in > server.log 2>&1 &
 SERVER_PID=$!
 exec 3> srv.in
 cmd() { echo "$*" >&3; sleep 0.4; }
-for i in $(seq 1 180); do grep -q 'Done (' server.log && break; sleep 1; done
+for i in $(seq 1 300); do grep -q 'Done (' server.log && break; sleep 1; done
 grep -q 'Done (' server.log || { tail -40 server.log; log "server did not start"; exit 1; }
 log "server up"
 
@@ -71,13 +71,14 @@ narrator:0
 realmsNotifications:false
 EOF
 [ -f "$HERE/$SCENARIO.options" ] && cat "$HERE/$SCENARIO.options" >> options.txt
+[ "$SCENARIO" = crowd ] && CLIENT_PROPS="-Dvoidscar.bench=true"
 [ -f "$HERE/$SCENARIO.pre.sh" ] && source "$HERE/$SCENARIO.pre.sh"   # anything a test needs in the game folder first
 export LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
 XVFB=$!
 export DISPLAY=:99
 sleep 2
-portablemc --main-dir "$G" --work-dir "$G" start --jvm-args="-Xmx2G -Dvoidscar.debugClicks=true" "fabric:$MC" -u "$NAME" -i "$UUID" -s localhost > "$G/client.txt" 2>&1 &
+portablemc --main-dir "$G" --work-dir "$G" start --jvm-args="-Xmx2G -Dvoidscar.debugClicks=true ${CLIENT_PROPS:-}" "fabric:$MC" -u "$NAME" -i "$UUID" -s localhost > "$G/client.txt" 2>&1 &
 CLIENT=$!
 RC=0
 for i in $(seq 1 480); do grep -q "$NAME joined the game" "$S/server.log" && break; kill -0 $CLIENT 2>/dev/null || break; sleep 1; done
