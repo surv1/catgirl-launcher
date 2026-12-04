@@ -611,6 +611,14 @@ export class Studio {
     this.dragging = () => last !== null;
   }
 
+  /* 'performance': 1× resolution and no soft glow halos; 'ultra': full resolution and glow */
+  setQuality(q) {
+    this.lite = q === 'performance';
+    if (this.still) return;
+    this.renderer.setPixelRatio(this.lite ? 1 : Math.min(2, window.devicePixelRatio || 1));
+    this.resize();
+  }
+
   resize() {
     const w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height;
     if (!w || !h) return;
@@ -660,7 +668,7 @@ export class Studio {
       const L = this.layers[b];
       this.upload(L.solid.geometry, v.solid);
       this.upload(L.glow.geometry, v.glow);
-      fillCloud(L.halos, v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
+      fillCloud(L.halos, this.lite ? [] : v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
     }
     fillCloud(this.dustGlow, dust.glow, 0xffffff);
     fillCloud(this.dustDark, dust.dark, 0x07050c);

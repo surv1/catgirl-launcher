@@ -32,16 +32,16 @@ function save(inst) {
   return inst;
 }
 
-function create({ name, mcVersion, loader = 'vanilla', loaderVersion = null, memoryMB = 4096, joinServer = '', icon = 'rift', featured = false, id = null, shareSettings = true }) {
+function create({ name, mcVersion, loader = 'vanilla', loaderVersion = null, memoryMB = 4096, memoryMode = 'global', jvmPreset = 'global', art = null, joinServer = '', icon = 'rift', featured = false, id = null, shareSettings = true }) {
   if (!name || !mcVersion) throw new Error('Name and Minecraft version are required');
   let newId = id || slug(name);
   if (!id) while (fs.existsSync(instDir(newId))) newId = `${slug(name)}-${crypto.randomBytes(2).toString('hex')}`;
-  return save({ id: newId, name, mcVersion, loader, loaderVersion, memoryMB, joinServer, icon, featured, created: Date.now(), lastPlayed: 0, playTimeMs: 0, javaArgs: '', shareSettings: shareSettings !== false });
+  return save({ id: newId, name, mcVersion, loader, loaderVersion, memoryMB, memoryMode, jvmPreset, art, joinServer, icon, featured, created: Date.now(), lastPlayed: 0, playTimeMs: 0, javaArgs: '', shareSettings: shareSettings !== false });
 }
 
 function update(id, changes) {
   const inst = get(id);
-  const allowed = ['name', 'mcVersion', 'loader', 'loaderVersion', 'memoryMB', 'joinServer', 'icon', 'javaArgs', 'shareSettings'];
+  const allowed = ['name', 'mcVersion', 'loader', 'loaderVersion', 'memoryMB', 'memoryMode', 'jvmPreset', 'art', 'joinServer', 'icon', 'javaArgs', 'shareSettings'];
   for (const k of allowed) if (k in changes) inst[k] = changes[k];
   // Changing game version or loader means the old loader version no longer applies.
   if ('mcVersion' in changes || 'loader' in changes) {

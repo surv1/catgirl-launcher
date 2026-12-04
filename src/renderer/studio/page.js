@@ -112,6 +112,7 @@ function detectSlim(img) {
 function ensureStudio() {
   if (studio) return;
   studio = new Studio(q('#studioCanvas'));
+  studio.setQuality(document.body.classList.contains('perf') ? 'performance' : 'ultra');
   studio.setItems(st.items);
   const c = document.createElement('canvas'); c.width = 280; c.height = 240;
   thumbs = new Studio(c, { still: true });
@@ -509,13 +510,19 @@ async function load() {
 /* app.js calls this when the Cosmetics page opens */
 window.renderCosmetics = async () => {
   ensureStudio();
-  studio.start();
+  if (!document.body.classList.contains('eco')) studio.start();
   if (!st.loaded || !dirty()) await load();
   else { renderGrid(); renderCustomise(); }
 };
 // stop drawing while the page is hidden
 new MutationObserver(() => { if (!q('#page-cosmetics').classList.contains('active')) studio?.stop(); })
   .observe(q('#page-cosmetics'), { attributes: true, attributeFilter: ['class'] });
+// Eco Mode: while Minecraft runs the stage stops drawing; it picks up again when the game closes
+window.addEventListener('voidscar:eco', (e) => {
+  if (e.detail) studio?.stop();
+  else if (studio && q('#page-cosmetics').classList.contains('active')) studio.start();
+});
+window.addEventListener('voidscar:quality', (e) => studio?.setQuality(e.detail));
 // changed in the game's Voidscar menu: show it here too, unless you're in the middle of something
 api()?.cosmetics?.onChanged?.(() => { if (q('#page-cosmetics').classList.contains('active') && !dirty()) load(); });
 // the Wardrobe put a skin on: show it

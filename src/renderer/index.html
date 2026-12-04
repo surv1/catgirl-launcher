@@ -33,7 +33,7 @@
 
   <div class="layout">
     <nav class="sidebar">
-      <div class="side-mascot"><img src="assets/logo.png" alt="" /><div><b>Voidscar</b><small>Ready when you are</small></div></div>
+      <div class="side-mascot"><img src="assets/voidscar-crystal.jpg" alt="" /><div><b>Voidscar</b><small>Ready when you are</small></div></div>
       <button class="nav active" data-page="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg><span>Home</span></button>
       <button class="nav" data-page="instances" title="Instances"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></svg><span>Instances</span></button>
       <button class="nav" data-page="mods" title="Mods"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></svg><span>Mods</span></button>
@@ -75,8 +75,15 @@
 
       <!-- INSTANCES -->
       <section class="page" id="page-instances">
-        <div class="section-head"><h2>Instances</h2><button class="primary" id="newInstanceBtn">+ New instance</button></div>
-        <div class="cards" id="instanceGrid"></div>
+        <div id="instList">
+          <div class="section-head"><div><h2>Instances</h2><small class="muted num" id="instSummary"></small></div><button class="primary" id="newInstanceBtn">+ New instance</button></div>
+          <div class="cards icards" id="instanceGrid"></div>
+        </div>
+        <div class="inspector hidden" id="inspector">
+          <header class="insp-head" id="inspHead"></header>
+          <nav class="insp-tabs" id="inspTabs" aria-label="Inspector tabs"></nav>
+          <div class="insp-body" id="inspBody"></div>
+        </div>
       </section>
 
       <!-- MODS -->
@@ -150,117 +157,29 @@
         <div id="accountList" class="account-list"></div>
       </section>
 
-      <!-- SETTINGS -->
+      <!-- SETTINGS: a floating glass studio -->
       <section class="page" id="page-settings">
-        <div class="section-head"><h2>Settings</h2></div>
-        <div class="settings">
-          <h3 class="group">Look &amp; feel</h3>
-          <div class="field">
-            <label>Theme <small>Changes instantly</small></label>
-            <div class="themes" id="themePicker"></div>
-          </div>
-          <div class="field hidden" id="customColorsField">
-            <label>Your colours <small>Pick any colour for the background and the accent</small></label>
-            <div class="custom-colors">
-              <label class="color-pick"><input type="color" id="customBg" /> Background</label>
-              <label class="color-pick"><input type="color" id="customAccent" /> Accent</label>
+        <div class="set-shell">
+          <nav class="set-nav" id="setNav" aria-label="Settings sections">
+            <div class="set-title"><span class="eyebrow">Settings</span><b>Voidscar</b></div>
+            <button data-sec="performance" class="on"><i aria-hidden="true">⚡</i>Performance &amp; FPS</button>
+            <button data-sec="java"><i aria-hidden="true">☕</i>Java &amp; Engine</button>
+            <button data-sec="game"><i aria-hidden="true">⛏</i>Game &amp; Global Sync</button>
+            <button data-sec="network"><i aria-hidden="true">⇅</i>Network &amp; Discord</button>
+            <button data-sec="appearance"><i aria-hidden="true">◆</i>Appearance &amp; Storage</button>
+            <div class="set-foot">
+              <span class="num" id="appVersion"></span>
+              <button class="link" id="checkUpdates">Check for updates</button>
+              <small class="muted" id="updateText"></small>
             </div>
-            <div class="presets-dots" id="accentDots"></div>
+          </nav>
+          <div class="set-body">
+            <header class="set-head">
+              <div><h2 id="setTitle">Performance &amp; FPS</h2><p class="muted" id="setSub"></p></div>
+              <div class="set-head-tools"><span class="set-saved" id="setSaved" aria-live="polite"></span><button class="ghost small" id="setReset">Reset section</button></div>
+            </header>
+            <div class="set-content" id="setContent"></div>
           </div>
-          <div class="field">
-            <label>Font</label>
-            <select id="setFont"></select>
-            <div class="row hidden" id="fontNameRow"><input id="setFontName" placeholder="Type any font installed on your PC, e.g. Comic Sans MS" /><button class="ghost" id="applyFontName">Use</button></div>
-            <div class="row hidden" id="fontFileRow"><button class="ghost" id="pickFontFile">Choose font file…</button><span class="muted" id="fontFileName"></span></div>
-          </div>
-          <div class="field">
-            <label>Background</label>
-            <div class="bg-grid" id="bgPicker"></div>
-            <div class="row"><button class="ghost" id="bgPickFile">Use my own picture…</button><input id="bgUrl" placeholder="…or paste an image link (https://…)" /><button class="ghost" id="bgUseUrl">Use link</button></div>
-            <div class="range-row"><span class="muted" style="min-width:90px">Dim</span><input type="range" id="bgDim" min="0" max="90" step="5" /><b id="bgDimVal"></b></div>
-            <div class="range-row"><span class="muted" style="min-width:90px">Blur</span><input type="range" id="bgBlur" min="0" max="20" step="1" /><b id="bgBlurVal"></b></div>
-          </div>
-          <div class="field">
-            <label>Menu position</label>
-            <div class="seg wide" id="navPos"><button data-v="left">Left</button><button data-v="right">Right</button><button data-v="top">Top</button><button data-v="bottom">Bottom</button></div>
-            <label class="check"><input type="checkbox" id="navIcons" /> Icons only</label>
-          </div>
-
-          <h3 class="group">In-game</h3>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setVoidscarMenu" /> Voidscar title screen &amp; menu</label>
-            <small class="muted">The void island title screen, the "Voidscar Client" window name, Voidscar splash texts and the Right Shift menu (Fabric instances).</small>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setSplashes" /> Voidscar splash text</label>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setNowPlaying" /> Show what song is playing</label>
-            <small class="muted">A little "now playing" card in game with the song, artist, cover and time, from Spotify or any music app on your PC (Windows). Only you see it.</small>
-            <div class="seg wide" id="nowPlayingPos"><button data-v="top-left">Top left</button><button data-v="top-right">Top right</button><button data-v="bottom-left">Bottom left</button><button data-v="bottom-right">Bottom right</button><button data-v="hotbar">Next to hotbar</button><button data-v="video">Like the video</button></div>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setReadyAddons" /> Auto-install Voidscar performance pack</label>
-            <small class="muted">Installs Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Iris and Continuity once, so they work the moment you switch them on in the game (Right Shift) without restarting. Remove or switch one off and it stays that way.</small>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setAutoFixMods" /> Keep mods matched to the Minecraft version</label>
-            <small class="muted">Before each launch, out-of-date mods are updated to the right version, and mods that can't work (no version yet, or Forge mods) are turned off so the game doesn't crash.</small>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setCapePictures" /> Show other players' cloak pictures</label>
-            <small class="muted">Turn off to see their cloaks in plain colours instead of the pictures and GIFs they uploaded.</small>
-          </div>
-          <div class="field">
-            <label>In-game menu position</label>
-            <div class="seg wide" id="menuPos"><button data-v="right">Right</button><button data-v="left">Left</button><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="hidden">Hidden</button></div>
-            <label class="check"><input type="checkbox" id="menuIcons" /> Icons only</label>
-          </div>
-
-          <h3 class="group">Discord</h3>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setDiscord" /> Show "Voidscar Launcher" on my Discord profile</label>
-            <label class="check"><input type="checkbox" id="setDiscordServer" /> Show which server I'm playing on</label>
-            <small class="muted">Needs the Discord desktop app open. Shows while the launcher is open (minimised is fine).</small>
-          </div>
-
-          <h3 class="group">Game</h3>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setShareOptions" /> Share Minecraft settings between instances</label>
-            <label class="check"><input type="checkbox" id="setShareServers" /> Share my multiplayer server list too</label>
-            <small class="muted">Controls, FOV, sensitivity, graphics, sound and chat settings follow you to every instance. Resource packs stay per instance. You can turn this off for one instance in its settings.</small>
-          </div>
-          <div class="field">
-            <label>When the game starts</label>
-            <select id="setAfterLaunch">
-              <option value="minimize">Minimise the launcher</option>
-              <option value="keep">Keep the launcher open</option>
-              <option value="close">Close the launcher (the game keeps running)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Java executable <small>Leave empty and the right Java is downloaded for you</small></label>
-            <div class="row"><input id="setJavaPath" placeholder="Automatic" /><button class="ghost" id="pickJava">Browse</button></div>
-          </div>
-          <div class="field">
-            <label>Extra Java arguments <small>Applies to instances without their own</small></label>
-            <input id="setJavaArgs" placeholder="-XX:+UseG1GC" />
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setCustomRes" /> Custom window size</label>
-            <div class="row"><input id="setWidth" type="number" min="640" /> × <input id="setHeight" type="number" min="480" /></div>
-          </div>
-          <div class="field">
-            <label class="check"><input type="checkbox" id="setSnapshots" /> Show snapshot versions</label>
-          </div>
-          <div class="row"><button class="primary" id="saveSettings">Save game settings</button></div>
-
-          <h3 class="group">About</h3>
-          <div class="field">
-            <div class="row"><button class="ghost" id="checkUpdates">Check for updates</button><span class="muted" id="updateText"></span></div>
-          </div>
-          <div class="field"><label>Data folder</label><code id="dataDir"></code></div>
-          <span class="muted" id="appVersion"></span>
         </div>
       </section>
     </main>
@@ -276,6 +195,8 @@
 
   <div class="toasts" id="toasts"></div>
   <script src="app.js"></script>
+  <script src="settings.js"></script>
+  <script src="instances.js"></script>
   <script src="gif.js"></script>
   <script type="module" src="studio/page.js"></script>
 </body>

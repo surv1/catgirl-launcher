@@ -51,6 +51,7 @@ function writeConfig(inst, settings = {}, discord = {}, launcherCommand = []) {
       enabled: !!discord.enabled,
       clientId: String(discord.clientId || ''),
       showServer: discord.showServer !== false,
+      showPlaytime: discord.showPlaytime !== false,
       downloadUrl: discord.downloadUrl || null,
     },
   }, null, 2));

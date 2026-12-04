@@ -106,7 +106,7 @@ class DiscordPresence {
 }
 
 // What we show for each launcher state.
-function buildActivity({ playing, inst, server, startedAt, showServer, downloadUrl }) {
+function buildActivity({ playing, inst, server, startedAt, showServer, showPlaytime = true, downloadUrl }) {
   const a = {
     assets: { large_image: 'logo', large_text: 'Voidscar Launcher' },
     instance: false,
@@ -115,7 +115,7 @@ function buildActivity({ playing, inst, server, startedAt, showServer, downloadU
     const loader = inst.loader === 'fabric' ? `Fabric${inst.loaderVersion ? ' ' + inst.loaderVersion : ''}` : 'Vanilla';
     a.details = showServer && server ? `Playing on ${server}` : 'Playing Minecraft';
     a.state = `Minecraft ${inst.mcVersion} / ${loader}`;
-    if (startedAt) a.timestamps = { start: Math.floor(startedAt / 1000) };
+    if (startedAt && showPlaytime) a.timestamps = { start: Math.floor(startedAt / 1000) };
   } else {
     a.details = 'In the launcher';
     a.state = 'Picking an instance';

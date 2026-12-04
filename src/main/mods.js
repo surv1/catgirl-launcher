@@ -192,7 +192,7 @@ async function installPack(projectId, onProgress = () => {}) {
     jobs.push({ url, path: dest, sha1: f.hashes?.sha1, size: f.fileSize });
   }
   const { downloadAll } = require('./net');
-  await downloadAll(jobs, (d, t) => onProgress('Downloading mods', d, t), 8);
+  await downloadAll(jobs, (d, t) => onProgress('Downloading mods', d, t));
 
   onProgress('Copying configs', 0, 0);
   extractZip(packPath, game, { prefix: 'overrides/' });

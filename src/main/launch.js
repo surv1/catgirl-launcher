@@ -9,6 +9,9 @@ const { ensureJava } = require('./java');
 const { download, downloadAll } = require('./net');
 const { resolveLibrary, buildArgs } = require('./rules');
 const { extractZip } = require('./unzip');
+const jvm = require('./jvm');
+const javaScan = require('./javaScan');
+const settingsStore = require('./settings');
 
 const running = new Map(); // instId -> child process
 
@@ -40,7 +43,10 @@ async function prepareAssets(version, game, report) {
   return { assetsDir, legacyDir };
 }
 
-async function launch(instId, account, settings, events) {
+/**
+ * Starts an instance. s = the launcher settings (v2). opts: { msClientId, resolution: { width, height } }.
+ */
+async function launch(instId, account, s, events, opts = {}) {
   if (running.has(instId)) throw new Error('This instance is already running.');
   const inst = instances.get(instId);
   const game = instances.gameDir(instId);
@@ -52,8 +58,16 @@ async function launch(instId, account, settings, events) {
   instances.save(inst); // keeps the chosen Fabric loader version
 
   // Java
-  const major = version.javaVersion?.majorVersion || 8;
-  const javaPath = settings.javaPath?.trim() || (await ensureJava(major, (s) => report(s)));
+  const major = version.javaVersion?.majorVersion || javaScan.majorForMc(inst.mcVersion);
+  let javaPath = s.java.paths[String(major)] || s.java.paths.any || '';
+  let javaMajor = major;
+  if (javaPath) {
+    const info = fs.existsSync(javaPath) ? await javaScan.probe(javaPath.replace(/javaw\.exe$/i, 'java.exe')) : null;
+    if (!info) { events.log({ instId, line: `[Voidscar] The Java you picked (${javaPath}) isn't there any more: using the automatic one.` }); javaPath = ''; }
+    else javaMajor = info.major;
+  }
+  if (!javaPath) javaPath = await ensureJava(major, (st) => report(st));
+  if (opts.gpuStateFile) { try { await jvm.setGpuPreference(javaPath, s.java.highPerfGpu, opts.gpuStateFile); } catch {} }
 
   // Client jar
   report('Downloading Minecraft');
@@ -106,7 +120,7 @@ async function launch(instId, account, settings, events) {
     auth_uuid: account.uuid,
     auth_access_token: account.mcToken,
     auth_session: `token:${account.mcToken}:${account.uuid}`,
-    clientid: settings.msClientId || '',
+    clientid: opts.msClientId || '',
     auth_xuid: account.xuid || '0',
     user_type: 'msa',
     user_properties: '{}',
@@ -117,25 +131,32 @@ async function launch(instId, account, settings, events) {
     classpath,
     classpath_separator: path.delimiter,
     library_directory: libDir,
-    resolution_width: settings.width || 1280,
-    resolution_height: settings.height || 720,
+    resolution_width: opts.resolution?.width || s.game.width,
+    resolution_height: opts.resolution?.height || s.game.height,
     quickPlayMultiplayer: server,
   };
   const features = {
     is_demo_user: false,
-    has_custom_resolution: !!settings.customResolution,
+    has_custom_resolution: true,
     is_quick_play_multiplayer: !!server && supportsQuickPlay,
   };
-  const { jvm, game: gameArgs } = buildArgs(version, vars, features);
+  const { jvm: jvmArgs, game: gameArgs } = buildArgs(version, vars, features);
 
   if (server && !supportsQuickPlay) {
     const [host, port = '25565'] = server.split(':');
     gameArgs.push('--server', host, '--port', port);
   }
 
-  const memory = Math.max(1024, inst.memoryMB || 4096);
-  const extra = (inst.javaArgs || settings.javaArgs || '').split(' ').filter(Boolean);
-  const args = [`-Xmx${memory}M`, `-Xms${Math.min(memory, 1024)}M`, ...extra, ...jvm, version.mainClass, ...gameArgs];
+  // Memory and JVM flags: the instance's own choice, or the global preset
+  const memory = Math.max(1024, settingsStore.ramFor(inst, s));
+  const ownPreset = inst.jvmPreset && inst.jvmPreset !== 'global';
+  const preset = ownPreset ? inst.jvmPreset : s.performance.jvmPreset;
+  const customArgs = ownPreset ? (inst.javaArgs || '') : s.performance.customArgs;
+  const flags = jvm.flagsFor({ preset, customArgs: preset === 'custom' ? customArgs : '', javaMajor });
+  if (flags.errors.length) throw new Error(`Your Java arguments have a problem: ${flags.errors.map((e) => `${e.token}: ${e.message}`).join(' ')}`);
+  for (const w of flags.warnings) events.log({ instId, line: `[Voidscar] Java argument ${w.token}: ${w.message}` });
+  events.log({ instId, line: `[Voidscar] Java ${javaMajor}, ${Math.round(memory / 102.4) / 10} GB, ${jvm.PRESETS[preset]?.name || preset}` });
+  const args = [`-Xmx${memory}M`, `-Xms${Math.min(memory, 1024)}M`, ...flags.args, ...jvmArgs, version.mainClass, ...gameArgs];
 
   report('Starting Minecraft');
   const safeLog = args.map((a) => (a === account.mcToken ? '********' : a));

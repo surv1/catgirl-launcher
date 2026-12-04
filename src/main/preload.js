@@ -78,9 +78,40 @@ contextBridge.exposeInMainWorld('voidscar', {
   },
   settings: {
     get: () => call('settings:get'),
-    set: (s) => call('settings:set', s),
+    set: (section, patch) => call('settings:set', section, patch),
+    reset: (section) => call('settings:reset', section),
     pickJava: () => call('settings:pickJava'),
   },
+  jvm: {
+    validate: (text) => call('jvm:validate', text),
+    advice: (mb, opts) => call('jvm:advice', mb, opts),
+  },
+  java: {
+    scan: (fresh) => call('java:scan', fresh),
+    download: (major) => call('java:download', major),
+    onProgress: on('java:progress'),
+  },
+  storage: {
+    usage: () => call('storage:usage'),
+    clean: () => call('storage:clean'),
+  },
+  fps: {
+    status: (id) => call('fps:status', id),
+    boost: (id) => call('fps:boost', id),
+    onProgress: on('fps:progress'),
+    onDone: on('fps:done'),
+  },
+  inspector: {
+    worlds: (id) => call('insp:worlds', id),
+    removeWorld: (id, name) => call('insp:removeWorld', id, name),
+    content: (id, kind) => call('insp:content', id, kind),
+    removeContent: (id, kind, name) => call('insp:removeContent', id, kind, name),
+    search: (id, kind, q, offset) => call('insp:search', id, kind, q, offset),
+    install: (id, kind, projectId) => call('insp:install', id, kind, projectId),
+    openFolder: (id, sub) => call('insp:openFolder', id, sub),
+    guard: (id) => call('insp:guard', id),
+  },
+  onEco: on('app:eco'),
   auth: {
     list: () => call('auth:list'),
     start: () => call('auth:start'),
@@ -95,6 +126,7 @@ contextBridge.exposeInMainWorld('voidscar', {
   },
   instances: {
     list: () => call('inst:list'),
+    tiers: () => call('inst:tiers'),
     create: (d) => call('inst:create', d),
     update: (id, d) => call('inst:update', id, d),
     remove: (id) => call('inst:remove', id),

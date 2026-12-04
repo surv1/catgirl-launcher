@@ -66,7 +66,10 @@ $('#navWardrobe').addEventListener('click', () => safe(() => window.voidscar.war
 
 /* ---------- data ---------- */
 async function refreshInstances() {
-  state.instances = (await safe(() => window.voidscar.instances.list())) || [];
+  [state.instances, state.tiers] = await Promise.all([
+    safe(() => window.voidscar.instances.list()).then((l) => l || []),
+    window.voidscar.instances.tiers().catch(() => ({})),
+  ]);
   renderHome();
   renderInstances();
   fillInstanceSelects();
@@ -162,26 +165,6 @@ function pushLog(id, line) {
 }
 
 /* ---------- home ---------- */
-function instanceCard(inst) {
-  const icon = inst.iconUrl ? `<img src="${esc(inst.iconUrl)}" alt="" />` : ICONS[OLD_ICONS[inst.icon] || inst.icon] || ICONS.rift;
-  const loader = inst.loader === 'fabric' ? 'Fabric' : 'Vanilla';
-  return `<div class="card" data-inst="${esc(inst.id)}">
-    <div class="card-top">
-      <div class="inst-icon ${inst.featured ? 'featured' : ''}">${icon}</div>
-      <div style="min-width:0">
-        <h3 title="${esc(inst.name)}">${esc(inst.name)}</h3>
-        <div class="meta"><span class="tag">${esc(inst.mcVersion)}</span><span class="tag">${loader}</span></div>
-      </div>
-    </div>
-    <div class="meta">${fmtPlay(inst.playTimeMs)}${inst.joinServer ? ` · joins ${esc(inst.joinServer)}` : ''}</div>
-    <div data-progress="${esc(inst.id)}">${progressHtml(inst.id)}</div>
-    <div class="card-actions">
-      <button class="primary" data-play="${esc(inst.id)}">${playLabel(inst.id)}</button>
-      <button class="ghost" data-edit="${esc(inst.id)}" title="Edit">✎</button>
-    </div>
-  </div>`;
-}
-
 function renderHome() {
   const acc = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
   const hero = [...state.instances].sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0))[0];
@@ -249,13 +232,10 @@ window.voidscar.launch.onServer(({ instId, server }) => {
 document.addEventListener('click', (e) => {
   if (e.target.id === 'emptyNew') instanceModal();
   const ed = e.target.closest('[data-edit]');
-  if (ed) instanceModal(state.instances.find((i) => i.id === ed.dataset.edit));
+  if (ed) openInspector(ed.dataset.edit);
 });
 
-/* ---------- instances ---------- */
-function renderInstances() {
-  $('#instanceGrid').innerHTML = state.instances.length ? state.instances.map(instanceCard).join('') : '<div class="empty">No instances yet.</div>';
-}
+/* ---------- instances (cards + Inspector live in instances.js) ---------- */
 $('#newInstanceBtn').addEventListener('click', () => instanceModal());
 
 function openModal(html) {
@@ -274,7 +254,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#mod
 
 async function instanceModal(existing = null) {
   const editing = !!existing;
-  const inst = existing || { name: '', mcVersion: '', loader: 'fabric', loaderVersion: null, memoryMB: 4096, joinServer: '', icon: 'cat', javaArgs: '' };
+  const inst = existing || { name: '', mcVersion: '', loader: 'fabric', loaderVersion: null, joinServer: '', icon: 'rift' };
   openModal(`
     <h3>${editing ? 'Edit instance' : 'New instance'}</h3>
     ${editing ? '' : '<button class="ghost" id="iPack" style="width:100%;margin:-4px 0 16px">📦 Install a modpack instead</button>'}
@@ -285,49 +265,16 @@ async function instanceModal(existing = null) {
       <button data-v="vanilla" class="${inst.loader === 'vanilla' ? 'on' : ''}">Vanilla</button>
       <button data-v="fabric" class="${inst.loader === 'fabric' ? 'on' : ''}">Fabric</button></div></div>
     <div class="field ${inst.loader === 'fabric' ? '' : 'hidden'}" id="iLoaderVerWrap"><label>Fabric loader <small>Latest stable is picked automatically</small></label><select id="iLoaderVer"><option value="">Latest stable</option></select></div>
-    <div class="field"><label>Memory (RAM) <small id="iMemHint"></small></label>
-      <div class="mem-presets" id="iMemPresets"></div>
-      <div class="range-row"><input type="range" id="iMem" min="1024" step="512" /><span class="mem-box"><input type="number" id="iMemGb" min="1" step="0.5" /> GB</span></div>
-      <small class="mem-warn hidden" id="iMemWarn"></small>
-    </div>
     <div class="field"><label>Join a server on launch <small>Optional, e.g. play.example.net</small></label><input id="iServer" value="${esc(inst.joinServer)}" /></div>
     <div class="field"><label class="check"><input type="checkbox" id="iShare" ${inst.shareSettings === false ? '' : 'checked'} /> Use my shared Minecraft settings</label></div>
-    <div class="field"><label>Java arguments <small>Optional</small></label><input id="iArgs" value="${esc(inst.javaArgs || '')}" placeholder="-XX:+UseG1GC" /></div>
+    ${editing ? '' : '<p class="muted small-note">Memory and Java flags come from Settings › Performance. Give this instance its own in Inspect › FPS &amp; JVM.</p>'}
     <div class="actions">
-      ${editing ? '<button class="ghost" id="iFolder">Open folder</button><button class="danger" id="iDelete">Delete</button>' : ''}
       <span class="spacer" style="flex:1"></span>
       <button class="primary" id="iSave">${editing ? 'Save' : 'Create'}</button>
     </div>`);
 
   $('#iPack')?.addEventListener('click', modpackModal);
   let loader = inst.loader, icon = inst.icon;
-  // Memory: the slider goes up to what this PC has (leaving 2 GB for Windows), with quick picks.
-  const totalMB = state.info?.totalMemMB || 16384;
-  const maxMB = Math.max(4096, Math.floor((totalMB - 2048) / 512) * 512);
-  const totalGB = Math.round(totalMB / 1024);
-  $('#iMem').max = String(maxMB);
-  $('#iMemHint').textContent = `This PC has ${totalGB} GB. Most modpacks run well with 6–8 GB; huge modpacks and shaders like 10–16 GB.`;
-  $('#iMemPresets').innerHTML = [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48, 64]
-    .filter((g) => g * 1024 <= maxMB)
-    .map((g) => `<button type="button" data-gb="${g}">${g} GB</button>`).join('');
-  const setMem = (mb) => {
-    mb = Math.max(1024, Math.min(maxMB, Math.round(mb / 512) * 512));
-    $('#iMem').value = String(mb);
-    $('#iMemGb').value = String(+(mb / 1024).toFixed(1));
-    $$('#iMemPresets button').forEach((b) => b.classList.toggle('on', +b.dataset.gb * 1024 === mb));
-    const warn = $('#iMemWarn');
-    const share = mb / totalMB;
-    warn.classList.toggle('hidden', share <= 0.6);
-    warn.textContent = share > 0.75
-      ? `⚠️ That's most of your PC's memory. Windows and Discord may slow down. Try ${Math.max(4, Math.floor(totalGB * 0.5))} GB or less.`
-      : `Heads up: that's over half your PC's memory. Fine if Minecraft is the only big thing running.`;
-  };
-  const memLabel = () => setMem(+$('#iMem').value);
-  $('#iMemPresets').addEventListener('click', (e) => { const b = e.target.closest('[data-gb]'); if (b) setMem(+b.dataset.gb * 1024); });
-  $('#iMemGb').addEventListener('change', (e) => setMem((parseFloat(e.target.value) || 4) * 1024));
-  setMem(inst.memoryMB || 4096);
-  memLabel();
-  $('#iMem').addEventListener('input', memLabel);
   $$('#iIcon button').forEach((b) => b.addEventListener('click', () => { icon = b.dataset.v; $$('#iIcon button').forEach((x) => x.classList.toggle('on', x === b)); }));
   $$('#iLoader button').forEach((b) => b.addEventListener('click', () => {
     loader = b.dataset.v;
@@ -358,30 +305,13 @@ async function instanceModal(existing = null) {
   $('#iVersion').addEventListener('change', loadLoaders);
   loadLoaders();
 
-  if (editing) {
-    $('#iFolder').addEventListener('click', () => window.voidscar.instances.openFolder(inst.id));
-    $('#iDelete')?.addEventListener('click', async () => {
-      if (!confirm(`Delete "${inst.name}" and all its worlds, mods and settings? This can't be undone.`)) return;
-      try {
-        await window.voidscar.instances.remove(inst.id);
-        toast(`${inst.name} deleted`, 'ok');
-        closeModal();
-      } catch (e) {
-        toast(e.message, 'err');
-        if (/not found/i.test(e.message)) closeModal(); // it was already gone
-      }
-      refreshInstances(); // always redraw so no stale card is left behind
-    });
-  }
   $('#iSave').addEventListener('click', async () => {
     const data = {
       name: $('#iName').value.trim(),
       mcVersion: $('#iVersion').value,
       loader,
       loaderVersion: loader === 'fabric' ? $('#iLoaderVer').value || null : null,
-      memoryMB: +$('#iMem').value,
       icon,
-      javaArgs: $('#iArgs').value.trim(),
       shareSettings: $('#iShare').checked,
     };
     data.joinServer = $('#iServer').value.trim();
@@ -391,7 +321,8 @@ async function instanceModal(existing = null) {
     const r = editing ? await safe(() => window.voidscar.instances.update(inst.id, data), 'Saved') : await safe(() => window.voidscar.instances.create(data), 'Instance created');
     if (!r) return;
     closeModal();
-    refreshInstances();
+    await refreshInstances();
+    if (editing && typeof inspector !== 'undefined' && inspector.id === inst.id) renderInspector();
     if (versionChanged && data.loader === 'fabric') migrateMods(r);
   });
 }
@@ -604,222 +535,6 @@ async function addAccount() {
   }
 }
 
-/* ---------- look & feel: themes, colours, fonts, backgrounds, menu ---------- */
-const THEMES = [
-  { id: 'voidscar', name: 'Voidscar', dots: ['#09080d', '#9333ea', '#c026d3'] },
-  { id: 'crimson', name: 'Crimson Rift', dots: ['#0c0709', '#f43f5e', '#9333ea'] },
-  { id: 'abyssal', name: 'Abyssal', dots: ['#05090f', '#22d3ee', '#6366f1'] },
-  { id: 'obsidian', name: 'Obsidian', dots: ['#0a0a0c', '#e4e4e7', '#9333ea'] },
-  { id: 'eclipse', name: 'Eclipse', dots: ['#0b0906', '#f59e0b', '#f43f5e'] },
-  { id: 'wraith', name: 'Wraith', dots: ['#07100d', '#34d399', '#22d3ee'] },
-  { id: 'ash', name: 'Ash (light)', dots: ['#f4f3f7', '#7c3aed', '#e11d48'] },
-  { id: 'custom', name: 'Custom…', dots: ['#000', '#9333ea', '#c026d3'] },
-];
-const ACCENT_PRESETS = ['#9333ea', '#c026d3', '#f43f5e', '#a855f7', '#6366f1', '#22d3ee', '#34d399', '#f59e0b', '#e11d48', '#f8fafc'];
-const FONTS = [
-  { id: 'default', name: 'Voidscar (Inter + Space Grotesk)', css: '"Inter", "Segoe UI", system-ui, sans-serif', display: '"Space Grotesk", "Inter", "Segoe UI", sans-serif' },
-  { id: 'inter', name: 'Inter', css: '"Inter", "Segoe UI", sans-serif' },
-  { id: 'grotesk', name: 'Space Grotesk', css: '"Space Grotesk", "Segoe UI", sans-serif' },
-  { id: 'mono', name: 'JetBrains Mono', css: '"JetBrains Mono", Consolas, monospace' },
-  { id: 'pixel', name: 'Pixelify Sans (pixel)', css: '"Pixelify Sans", "Segoe UI", sans-serif' },
-  { id: 'system', name: 'System (Segoe UI)', css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' },
-  { id: 'installed', name: 'A font on my PC…', css: null },
-  { id: 'file', name: 'A font file…', css: '"VoidscarCustomFont", "Segoe UI", sans-serif' },
-];
-const BACKGROUNDS = [
-  { id: 'none', name: 'None' },
-  { id: 'abyssal-rift', name: 'Abyssal Rift', url: 'assets/bg/abyssal-rift.svg' },
-  { id: 'obsidian-grid', name: 'Obsidian Grid', url: 'assets/bg/obsidian-grid.svg' },
-  { id: 'crimson-eclipse', name: 'Crimson Eclipse', url: 'assets/bg/crimson-eclipse.svg' },
-  { id: 'custom', name: 'My picture', url: null },
-];
-state.look = {};
-state.customBgUrl = null;
-
-/* colour maths for the custom theme */
-const hexToRgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-const rgbToHex = (r) => '#' + r.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
-const mix = (a, b, t) => rgbToHex(hexToRgb(a).map((v, i) => v + (hexToRgb(b)[i] - v) * t));
-const lum = (h) => { const [r, g, b] = hexToRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-
-function customThemeVars(bg, accent) {
-  const dark = lum(bg) < 0.4;
-  const toward = dark ? '#ffffff' : '#000000';
-  const text = dark ? mix('#f8fafc', accent, 0.04) : mix('#09080d', accent, 0.1);
-  return {
-    '--bg': bg, '--bg-2': mix(bg, toward, 0.035), '--panel': mix(bg, toward, 0.08), '--panel-2': mix(bg, toward, 0.13), '--line': `color-mix(in srgb, ${accent} 20%, transparent)`,
-    '--text': text, '--muted': mix(text, bg, 0.4),
-    '--accent': accent, '--accent-2': dark ? mix(accent, '#ffffff', 0.35) : mix(accent, '#000000', 0.2),
-    '--accent-3': mix(accent, '#c026d3', 0.55), '--on-accent': lum(accent) > 0.45 ? '#09080d' : '#f8fafc',
-    '--hero-a': mix(bg, accent, dark ? 0.35 : 0.3), '--hero-b': mix(bg, accent, 0.1), '--hero-c': bg,
-    '--console': dark ? mix(bg, '#000000', 0.4) : '#1d1630', '--console-text': dark ? mix(text, bg, 0.15) : '#e2dbfa',
-    '--backdrop': dark ? 'rgba(0,0,0,.6)' : 'rgba(40,30,60,.3)',
-  };
-}
-
-function currentAccent(look) {
-  if (look.theme === 'custom') return look.customAccent || '#9333ea';
-  return (THEMES.find((t) => t.id === look.theme) || THEMES[0]).dots[1];
-}
-
-function applyLook(look) {
-  const root = document.documentElement;
-  const body = document.body;
-  // theme
-  const theme = THEMES.some((t) => t.id === look.theme) ? look.theme : 'voidscar';
-  body.dataset.theme = theme;
-  const custom = customThemeVars(look.customBg || '#09080d', look.customAccent || '#9333ea');
-  for (const k of Object.keys(custom)) body.style.removeProperty(k);
-  if (theme === 'custom') for (const [k, v] of Object.entries(custom)) body.style.setProperty(k, v);
-  $$('.theme-swatch').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
-  $('#customColorsField').classList.toggle('hidden', theme !== 'custom');
-  // font
-  const f = FONTS.find((x) => x.id === look.font) || FONTS[0];
-  let css = f.css;
-  if (f.id === 'installed') css = look.fontName ? `"${look.fontName.replace(/["\\]/g, '')}", "Segoe UI", sans-serif` : FONTS[0].css;
-  root.style.setProperty('--font', css);
-  root.style.setProperty('--display', f.display || css);
-  // background
-  const bg = BACKGROUNDS.find((x) => x.id === look.background) || BACKGROUNDS[0];
-  const url = bg.id === 'custom' ? state.customBgUrl : bg.url;
-  const on = bg.id !== 'none' && !!url;
-  body.classList.toggle('has-bg', on);
-  $('#appBg').style.backgroundImage = on ? `url("${url}")` : 'none';
-  $('#appBg').style.filter = on && look.bgBlur ? `blur(${look.bgBlur}px)` : 'none';
-  $('#appBg').style.inset = on && look.bgBlur ? `-${look.bgBlur * 2}px` : '0';
-  $('#appBgDim').style.opacity = on ? String((look.bgDim ?? 55) / 100) : '0';
-  $$('.bg-tile').forEach((t) => t.classList.toggle('on', t.dataset.bg === bg.id));
-  // launcher menu layout
-  const pos = ['left', 'right', 'top', 'bottom'].includes(look.navPosition) ? look.navPosition : 'left';
-  body.classList.remove('nav-left', 'nav-right', 'nav-top', 'nav-bottom');
-  body.classList.add(`nav-${pos}`);
-  body.classList.toggle('nav-icons', !!look.navIcons);
-}
-
-async function setLook(change) {
-  Object.assign(state.look, change);
-  applyLook(state.look);
-  syncLookControls();
-  await safe(() => window.voidscar.settings.set({ ...change, accentHex: currentAccent(state.look) }));
-}
-
-function syncLookControls() {
-  const l = state.look;
-  $('#customBg').value = l.customBg || '#09080d';
-  $('#customAccent').value = l.customAccent || '#9333ea';
-  $('#setFont').value = l.font || 'default';
-  $('#fontNameRow').classList.toggle('hidden', l.font !== 'installed');
-  $('#fontFileRow').classList.toggle('hidden', l.font !== 'file');
-  $('#setFontName').value = l.fontName || '';
-  $('#bgDim').value = l.bgDim ?? 55; $('#bgDimVal').textContent = `${l.bgDim ?? 55}%`;
-  $('#bgBlur').value = l.bgBlur ?? 0; $('#bgBlurVal').textContent = `${l.bgBlur ?? 0}px`;
-  $$('#navPos button').forEach((b) => b.classList.toggle('on', b.dataset.v === (l.navPosition || 'left')));
-  $('#navIcons').checked = !!l.navIcons;
-  $$('#menuPos button').forEach((b) => b.classList.toggle('on', b.dataset.v === (l.menuPosition || 'right')));
-  $('#menuIcons').checked = !!l.menuIconsOnly;
-  $('#setSplashes').checked = l.splashes !== false;
-  $('#setCapePictures').checked = l.showCapePictures !== false;
-  $('#setAutoFixMods').checked = l.autoFixMods !== false;
-  $('#setReadyAddons').checked = l.readyAddons !== false;
-  $('#setNowPlaying').checked = l.nowPlaying !== false;
-  $$('#nowPlayingPos button').forEach((b) => b.classList.toggle('on', b.dataset.v === (l.nowPlayingPos || 'bottom-right')));
-  $('#nowPlayingPos').classList.toggle('hidden', l.nowPlaying === false);
-  $('#setShareOptions').checked = l.shareOptions !== false;
-  $('#setShareServers').checked = l.shareServers !== false;
-  $('#setShareServers').disabled = l.shareOptions === false;
-  $('#setDiscord').checked = l.discordPresence !== false;
-  $('#setDiscordServer').checked = l.discordShowServer !== false;
-  $('#setDiscordServer').disabled = l.discordPresence === false;
-}
-
-// build the pickers
-$('#themePicker').innerHTML = THEMES.map((t) => `<button class="theme-swatch ${t.id === 'custom' ? 'custom' : ''}" data-theme="${t.id}"><div class="dots">${t.dots.map((c) => `<i style="background:${c}"></i>`).join('')}</div><span>${t.name}</span></button>`).join('');
-$('#themePicker').addEventListener('click', (e) => { const b = e.target.closest('.theme-swatch'); if (b) setLook({ theme: b.dataset.theme }); });
-$('#accentDots').innerHTML = ACCENT_PRESETS.map((c) => `<button style="background:${c}" data-accent="${c}" title="${c}"></button>`).join('');
-$('#accentDots').addEventListener('click', (e) => { const b = e.target.closest('[data-accent]'); if (b) setLook({ customAccent: b.dataset.accent }); });
-let colorTimer = null;
-for (const id of ['customBg', 'customAccent']) {
-  $(`#${id}`).addEventListener('input', (e) => {
-    state.look[id] = e.target.value;
-    applyLook(state.look); // live preview while dragging
-    clearTimeout(colorTimer);
-    colorTimer = setTimeout(() => setLook({ [id]: e.target.value }), 250);
-  });
-}
-$('#setFont').innerHTML = FONTS.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
-$('#setFont').addEventListener('change', (e) => setLook({ font: e.target.value }));
-$('#applyFontName').addEventListener('click', () => setLook({ fontName: $('#setFontName').value.trim() }));
-$('#setFontName').addEventListener('keydown', (e) => { if (e.key === 'Enter') setLook({ fontName: e.target.value.trim() }); });
-$('#pickFontFile').addEventListener('click', async () => {
-  const r = await safe(() => window.voidscar.font.pickFile());
-  if (!r) return;
-  await loadFontFile(r.dataUrl);
-  $('#fontFileName').textContent = r.name;
-  setLook({ font: 'file' });
-});
-async function loadFontFile(dataUrl) {
-  if (!dataUrl) return;
-  try {
-    const face = new FontFace('VoidscarCustomFont', `url(${dataUrl})`);
-    await face.load();
-    document.fonts.add(face);
-  } catch { toast("That font file couldn't be loaded.", 'err'); }
-}
-
-$('#bgPicker').innerHTML = BACKGROUNDS.map((b) => `<button class="bg-tile ${b.id === 'none' ? 'none' : ''}" data-bg="${b.id}" ${b.url ? `style="background-image:url('${b.url}')"` : ''}><span>${b.name}</span></button>`).join('');
-$('#bgPicker').addEventListener('click', async (e) => {
-  const t = e.target.closest('.bg-tile');
-  if (!t) return;
-  if (t.dataset.bg === 'custom' && !state.customBgUrl) return pickBgFile();
-  setLook({ background: t.dataset.bg });
-});
-function showCustomBgTile() {
-  const tile = $('.bg-tile[data-bg="custom"]');
-  if (tile && state.customBgUrl) tile.style.backgroundImage = `url("${state.customBgUrl}")`;
-}
-async function pickBgFile() {
-  const url = await safe(() => window.voidscar.bg.pickFile());
-  if (!url) return;
-  state.customBgUrl = url;
-  showCustomBgTile();
-  setLook({ background: 'custom' });
-}
-$('#bgPickFile').addEventListener('click', pickBgFile);
-$('#bgUseUrl').addEventListener('click', async () => {
-  const link = $('#bgUrl').value.trim();
-  if (!link) return toast('Paste an image link first. Right-click a picture → "Copy image address".', 'err');
-  $('#bgUseUrl').disabled = true;
-  const url = await safe(() => window.voidscar.bg.fromUrl(link), 'Background set');
-  $('#bgUseUrl').disabled = false;
-  if (!url) return;
-  state.customBgUrl = url;
-  $('#bgUrl').value = '';
-  showCustomBgTile();
-  setLook({ background: 'custom' });
-});
-let sliderTimer = null;
-for (const [id, key] of [['bgDim', 'bgDim'], ['bgBlur', 'bgBlur']]) {
-  $(`#${id}`).addEventListener('input', (e) => {
-    state.look[key] = +e.target.value;
-    applyLook(state.look);
-    syncLookControls();
-    clearTimeout(sliderTimer);
-    sliderTimer = setTimeout(() => setLook({ [key]: +e.target.value }), 250);
-  });
-}
-$$('#navPos button').forEach((b) => b.addEventListener('click', () => setLook({ navPosition: b.dataset.v })));
-$('#navIcons').addEventListener('change', (e) => setLook({ navIcons: e.target.checked }));
-$$('#menuPos button').forEach((b) => b.addEventListener('click', () => setLook({ menuPosition: b.dataset.v })));
-$('#menuIcons').addEventListener('change', (e) => setLook({ menuIconsOnly: e.target.checked }));
-$('#setVoidscarMenu').addEventListener('change', (e) => setLook({ voidscarMenu: e.target.checked }));
-$('#setShareOptions').addEventListener('change', (e) => setLook({ shareOptions: e.target.checked }));
-$('#setShareServers').addEventListener('change', (e) => setLook({ shareServers: e.target.checked }));
-$('#setSplashes').addEventListener('change', (e) => setLook({ splashes: e.target.checked }));
-$('#setCapePictures').addEventListener('change', (e) => setLook({ showCapePictures: e.target.checked }));
-$('#setAutoFixMods').addEventListener('change', (e) => setLook({ autoFixMods: e.target.checked }));
-$('#setReadyAddons').addEventListener('change', (e) => setLook({ readyAddons: e.target.checked }));
-$('#setNowPlaying').addEventListener('change', (e) => setLook({ nowPlaying: e.target.checked }));
-$('#nowPlayingPos').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ nowPlayingPos: b.dataset.v }); });
 window.voidscar.mods.onFixed((r) => {
   const parts = [];
   if (r.updated.length) parts.push(`updated ${r.updated.length} mod${r.updated.length > 1 ? 's' : ''}`);
@@ -827,8 +542,6 @@ window.voidscar.mods.onFixed((r) => {
   toast(`Mods checked: ${parts.join(', ')}.`, 'ok');
   if ($('#page-mods').classList.contains('active')) renderMods();
 });
-$('#setDiscord').addEventListener('change', (e) => setLook({ discordPresence: e.target.checked }));
-$('#setDiscordServer').addEventListener('change', (e) => setLook({ discordShowServer: e.target.checked }));
 
 /* ---------- updates ---------- */
 function showUpdate(u) {
@@ -848,48 +561,20 @@ window.voidscar.update.onStatus(showUpdate);
 $('#updateRestart').addEventListener('click', () => window.voidscar.update.install());
 $('#checkUpdates').addEventListener('click', () => safe(() => window.voidscar.update.check()));
 
-/* ---------- settings ---------- */
-const LOOK_KEYS = ['theme', 'customBg', 'customAccent', 'font', 'fontName', 'background', 'bgDim', 'bgBlur', 'navPosition', 'navIcons', 'menuPosition', 'menuIconsOnly', 'voidscarMenu', 'discordPresence', 'discordShowServer', 'splashes', 'shareOptions', 'shareServers'];
-async function loadSettings() {
-  const s = await safe(() => window.voidscar.settings.get());
-  if (!s) return;
-  for (const k of LOOK_KEYS) state.look[k] = s[k];
-  applyLook(state.look);
-  syncLookControls();
-  $('#setVoidscarMenu').checked = s.voidscarMenu !== false;
-  $('#setAfterLaunch').value = s.afterLaunch;
-  $('#setJavaPath').value = s.javaPath || '';
-  $('#setJavaArgs').value = s.javaArgs || '';
-  $('#setCustomRes').checked = !!s.customResolution;
-  $('#setWidth').value = s.width;
-  $('#setHeight').value = s.height;
-  $('#setSnapshots').checked = !!s.showSnapshots;
-  $('#dataDir').textContent = state.info?.dataDir || '';
-  $('#appVersion').textContent = `Voidscar Launcher v${state.info?.version || ''}`;
-  if (!state.info?.canUpdate) $('#updateText').textContent = 'Auto-updates work in the installed app.';
-}
-$('#pickJava').addEventListener('click', async () => { const p = await safe(() => window.voidscar.settings.pickJava()); if (p) $('#setJavaPath').value = p; });
-$('#saveSettings').addEventListener('click', () => safe(() => window.voidscar.settings.set({
-  afterLaunch: $('#setAfterLaunch').value,
-  javaPath: $('#setJavaPath').value.trim(),
-  javaArgs: $('#setJavaArgs').value.trim(),
-  customResolution: $('#setCustomRes').checked,
-  width: +$('#setWidth').value || 1280,
-  height: +$('#setHeight').value || 720,
-  showSnapshots: $('#setSnapshots').checked,
-}), 'Settings saved'));
-
 /* ---------- boot ---------- */
 $('#accountHead').addEventListener('error', (e) => { e.target.src = 'assets/logo.png'; });
-(async function boot() {
+// runs once settings.js and instances.js have loaded too
+document.addEventListener('DOMContentLoaded', async function boot() {
   state.info = await safe(() => window.voidscar.info());
-  const [bgUrl, font] = await Promise.all([safe(() => window.voidscar.bg.get()), safe(() => window.voidscar.font.get())]);
-  state.customBgUrl = bgUrl || null;
-  showCustomBgTile();
-  if (font?.dataUrl) loadFontFile(font.dataUrl);
-  await loadSettings();
+  await loadSettings(); // settings.js: applies the theme and backdrop too
   showUpdate(state.info?.update);
   for (const id of state.info?.running || []) state.running.add(id);
   await Promise.all([refreshInstances(), refreshAccounts()]);
   if (!state.accounts.accounts.length) setTimeout(() => toast('Add your Microsoft account to start playing.'), 600);
-})();
+});
+
+/* Eco Mode: main says when a game is running with Eco Mode on */
+window.voidscar.onEco(({ on }) => {
+  document.body.classList.toggle('eco', !!on);
+  window.dispatchEvent(new CustomEvent('voidscar:eco', { detail: !!on }));
+});

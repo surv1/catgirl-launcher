@@ -17,21 +17,22 @@ const wardrobe = require('./wardrobe');
 const cosmetics = require('./cosmetics');
 const outfits = require('./outfits');
 const launcher = require('./launch');
+const settingsStore = require('./settings');
+const jvm = require('./jvm');
+const javaScan = require('./javaScan');
+const { ensureJava } = require('./java');
+const modGuard = require('./modGuard');
+const fpsPack = require('./fpsPack');
+const sharedFolders = require('./sharedFolders');
+const storage = require('./storage');
+const inspector = require('./inspector');
+const net = require('./net');
+const os = require('os');
 
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); } catch { /* not installed: updates disabled */ }
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config.json'), 'utf8'));
-const DEFAULT_SETTINGS = {
-  javaPath: '', javaArgs: '', afterLaunch: 'minimize', customResolution: false, width: 1280, height: 720,
-  showSnapshots: false, theme: 'voidscar', voidscarMenu: true,
-  customBg: '#09080d', customAccent: '#9333ea',
-  font: 'default', fontName: '',
-  background: 'none', bgDim: 55, bgBlur: 0, navPosition: 'left', navIcons: false,
-  menuPosition: 'right', menuIconsOnly: false, splashes: true, accentHex: '#9333ea',
-  discordPresence: true, discordShowServer: true, shareOptions: true, shareServers: true, showCapePictures: true, autoFixMods: true, readyAddons: true, nowPlaying: true, nowPlayingPos: 'bottom-right',
-};
-
 let win = null;
 
 // ---------- Discord Rich Presence ----------
@@ -49,29 +50,17 @@ function updatePresence() {
   const s = settings();
   // While a game with the Voidscar mod runs, the game itself shows the Discord status
   // (so it stays even if the launcher is closed). The launcher steps aside.
-  if (!s.discordPresence || !presence.configured || playing.gameHandlesDiscord) { presence.stop(); return; }
+  if (!s.network.discordEnabled || !presence.configured || playing.gameHandlesDiscord) { presence.stop(); return; }
   presence.start();
   presence.set(buildActivity({
     playing: !!playing.inst, inst: playing.inst, server: playing.server, startedAt: playing.startedAt,
-    showServer: s.discordShowServer,
+    showServer: s.network.discordShowServer, showPlaytime: s.network.discordShowPlaytime,
     downloadUrl: downloadUrl(),
   }));
 }
 let updateState = { state: 'idle' };
 
-// Themes from before Voidscar: anyone still on one gets the Voidscar theme (and its accent).
-const OLD_THEMES = ['sakura', 'lavender', 'midnight', 'strawberry', 'mint', 'peach', 'ocean', 'sunset', 'neon', 'mocha', 'cottoncandy', 'snow'];
-const OLD_BACKGROUNDS = ['sakura-night', 'catgirl', 'starry', 'paws'];
-const OLD_FONTS = ['fredoka', 'nunito', 'quicksand', 'comfortaa', 'baloo', 'comic'];
-function settings() {
-  const saved = paths.readJson(paths.dirs().settings, {});
-  if ('catgirlMenu' in saved && !('voidscarMenu' in saved)) saved.voidscarMenu = saved.catgirlMenu;
-  delete saved.catgirlMenu;
-  if (OLD_THEMES.includes(saved.theme)) { saved.theme = 'voidscar'; saved.accentHex = DEFAULT_SETTINGS.accentHex; }
-  if (OLD_BACKGROUNDS.includes(saved.background)) saved.background = 'none';
-  if (OLD_FONTS.includes(saved.font)) saved.font = 'default';
-  return { ...DEFAULT_SETTINGS, ...saved, msClientId: config.msClientId };
-}
+const settings = () => settingsStore.get();
 function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
 
 // Optional: a server instance the launcher creates for you (set "featured" in config.json).
@@ -127,7 +116,7 @@ function watchGameCosmeticEdits() {
         if (edited) await cosmetics.saveAndSync(config.cosmeticsApi, acc, edited);
       }
       for (const id of launcher.runningIds()) {
-        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().showCapePictures }); } catch {}
+        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
       }
       send('cosmetics:changed', {});
     } catch { /* try again next time */ } finally { applyingEdits = false; }
@@ -162,42 +151,70 @@ function handle(channel, fn) {
   });
 }
 
+// Eco mode: while a game runs, the launcher stops drawing (no 3D stage, no animations).
+function updateEco() {
+  const on = settings().performance.ecoMode && launcher.runningIds().length > 0;
+  send('app:eco', { on });
+  try { win?.webContents.setBackgroundThrottling(true); } catch {}
+}
+
+// The game window size: your numbers, or the whole screen's working area for "Maximized".
+function gameResolution(s) {
+  if (s.game.windowMode !== 'maximized') return { width: s.game.width, height: s.game.height };
+  try {
+    const { screen } = require('electron');
+    const a = screen.getPrimaryDisplay().workAreaSize;
+    return { width: a.width, height: a.height - 30 };
+  } catch { return { width: s.game.width, height: s.game.height }; }
+}
+
 // Starts an instance: syncs mods / settings / cosmetics, then launches Minecraft.
 async function startGame(id) {
   const account = await auth.getLaunchAccount();
   const inst = instances.get(id);
   const s = settings();
+  const log = (line) => send('launch:log', { instId: id, line });
+  const stage = (st) => send('launch:progress', { instId: id, stage: st, done: 0, total: 0 });
   await installStarterMods(inst);
-  if (s.autoFixMods && inst.loader === 'fabric') {
-    send('launch:progress', { instId: id, stage: 'Checking your mods', done: 0, total: 0 });
+  if (s.java.autoFixMods && inst.loader === 'fabric') {
+    stage('Checking your mods');
     try {
-      const r = await mods.syncToVersion(id, (line) => send('launch:log', { instId: id, line }));
+      const r = await mods.syncToVersion(id, log);
       if (r.updated.length || r.disabled.length) send('mods:fixed', { instId: id, ...r });
-    } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't check mods: ${e.message}` }); }
+    } catch (e) { log(`[Voidscar] Couldn't check mods: ${e.message}`); }
   }
-  if (inst.loader === 'fabric' && s.voidscarMenu && s.readyAddons !== false) {
-  try {
-    const added = await mods.ensureReadyAddons(id, (line) => send('launch:log', { instId: id, line }),
-      (stage) => send('launch:progress', { instId: id, stage, done: 0, total: 0 }));
-    if (added.length) send('launch:log', { instId: id, line: `[Voidscar] Ready in the Voidscar menu: ${added.join(', ')}` });
-  } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't get add-ons ready: ${e.message}` }); }
-}
-send('launch:progress', { instId: id, stage: 'Checking the Voidscar menu', done: 0, total: 0 });
-  if (s.shareOptions) {
+  if (inst.loader === 'fabric' && s.game.voidscarMenu && s.game.readyAddons) {
+    stage('Checking the Voidscar menu');
+    try {
+      const added = await mods.ensureReadyAddons(id, log, stage);
+      if (added.length) log(`[Voidscar] Ready in the Voidscar menu: ${added.join(', ')}`);
+    } catch (e) { log(`[Voidscar] Couldn't get add-ons ready: ${e.message}`); }
+  }
+  if (s.game.shareOptions) {
     try {
       sharedOptions.collect();
-      if (sharedOptions.apply(inst, { servers: s.shareServers })) send('launch:log', { instId: id, line: '[Voidscar] Applied your shared Minecraft settings' });
-    } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't share settings: ${e.message}` }); }
+      if (sharedOptions.apply(inst, { servers: s.game.shareServers })) log('[Voidscar] Applied your shared Minecraft settings');
+    } catch (e) { log(`[Voidscar] Couldn't share settings: ${e.message}`); }
   }
+  try {
+    const changed = sharedFolders.apply(instances.gameDir(id), s.game.sharePacks);
+    if (changed.length) log(`[Voidscar] Shared packs: ${changed.join(', ')}`);
+  } catch (e) { log(`[Voidscar] Couldn't link the shared pack folders: ${e.message}`); }
   const modActive = await clientmod.sync(inst, {
-    enabled: s.voidscarMenu, github: config.github, settings: s,
-    discord: { enabled: s.discordPresence && presence.configured, clientId: config.discordClientId, showServer: s.discordShowServer, downloadUrl: downloadUrl() },
+    enabled: s.game.voidscarMenu, github: config.github, settings: { ...s.game, accentHex: s.appearance.accentHex },
+    discord: { enabled: s.network.discordEnabled && presence.configured, clientId: config.discordClientId, showServer: s.network.discordShowServer, showPlaytime: s.network.discordShowPlaytime, downloadUrl: downloadUrl() },
     launcherCommand: launcherCommand(),
-  }, (line) => send('launch:log', { instId: id, line }));
-  if (inst.loader === 'fabric' && s.voidscarMenu) {
+  }, log);
+  if (inst.loader === 'fabric' && s.java.conflictGuard) {
+    stage('Checking mods work together');
+    const g = await modGuard.guard(path.join(instances.gameDir(id), 'mods'), (modId) => mods.install(id, modId), log);
+    if (g.fixed.length) send('mods:fixed', { instId: id, updated: g.fixed, disabled: [] });
+    if (!g.ok) throw new Error(`${g.message} Fix this in the instance's Mods tab, or turn off the Mod Conflict Guard in Settings → Java & Engine.`);
+  }
+  if (inst.loader === 'fabric' && s.game.voidscarMenu) {
     // Anything you changed in the game's Voidscar menu last time (if the launcher was closed then).
     try { const edited = cosmetics.applyGameEdits(instances.gameDir(id), account); if (edited) cosmetics.save(account.uuid, edited, false); } catch {}
-    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.showCapePictures }); } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't write cosmetics: ${e.message}` }); }
+    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
   await launcher.launch(id, account, s, {
@@ -208,17 +225,28 @@ send('launch:progress', { instId: id, stage: 'Checking the Voidscar menu', done:
       send('launch:started', x);
       Object.assign(playing, { inst: instances.get(id), server: inst.joinServer || null, startedAt: Date.now(), gameHandlesDiscord: modActive });
       updatePresence();
-      if (s.afterLaunch === 'minimize') win?.minimize();
+      updateEco();
+      if (s.performance.afterLaunch === 'minimize') win?.minimize();
       // Minecraft runs on its own, so the launcher can close without stopping the game.
-      if (s.afterLaunch === 'close') setTimeout(() => app.quit(), 1500);
+      if (s.performance.afterLaunch === 'close') setTimeout(() => app.quit(), 1500);
     },
     exit: (x) => {
       send('launch:exit', x);
-      if (settings().shareOptions) { try { sharedOptions.collect(); } catch {} }
+      if (settings().game.shareOptions) { try { sharedOptions.collect(); } catch {} }
       if (playing.inst?.id === id) { Object.assign(playing, { inst: null, server: null, startedAt: 0, gameHandlesDiscord: false }); updatePresence(); }
-      if (s.afterLaunch === 'minimize' && win?.isMinimized()) win.restore();
+      updateEco();
+      if (s.performance.afterLaunch === 'minimize' && win?.isMinimized()) win.restore();
     },
-  });
+  }, { msClientId: config.msClientId, resolution: gameResolution(s), gpuStateFile: path.join(paths.dirs().base, 'gpu-preferences.json') });
+}
+
+// New Fabric instances get the FPS pack straight away (if that's switched on).
+async function autoFpsPack(inst) {
+  if (!inst || inst.loader !== 'fabric' || !settings().performance.autoFpsPack) return;
+  try {
+    const r = await fpsPack.boost(inst.id, (stage, done, total) => send('fps:progress', { instId: inst.id, stage, done, total }));
+    send('fps:done', { instId: inst.id, ...r });
+  } catch (e) { send('fps:done', { instId: inst.id, error: e.message }); }
 }
 
 function registerIpc() {
@@ -233,15 +261,26 @@ function registerIpc() {
   }));
   handle('app:openExternal', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
   handle('app:copy', (text) => clipboard.writeText(String(text)));
-  handle('settings:get', () => settings());
-  handle('settings:set', (s) => {
-    const current = settings();
-    delete current.msClientId;
-    for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in s) current[k] = s[k];
-    paths.writeJson(paths.dirs().settings, current);
-    if ('discordPresence' in s || 'discordShowServer' in s) updatePresence();
-    return settings();
+  handle('settings:get', () => ({ ...settings(), meta: { totalMemMB: Math.round(os.totalmem() / 1048576), cpus: os.cpus().length, platform: process.platform, defaultRamMB: settingsStore.defaultRamMB(), presets: jvm.PRESETS } }));
+  const afterSettings = (section) => {
+    const s = settings();
+    if (section === 'network') { net.setThreads(s.network.threads); updatePresence(); }
+    if (section === 'performance') updateEco();
+    return s;
+  };
+  handle('settings:set', (section, patch) => { settingsStore.set(section, patch); return afterSettings(section); });
+  handle('settings:reset', (section) => { settingsStore.reset(section); return afterSettings(section); });
+  handle('jvm:validate', (text) => jvm.validate(text));
+  handle('jvm:advice', (mb, opts) => jvm.ramAdvice(mb, Math.round(os.totalmem() / 1048576), opts));
+  handle('java:scan', (fresh) => javaScan.scan({ fresh }));
+  handle('java:download', async (major) => {
+    const m = Number(major);
+    if (![8, 11, 16, 17, 21, 25].includes(m)) throw new Error('Pick Java 8, 17, 21 or 25.');
+    const p = await ensureJava(m, (stage) => send('java:progress', { major: m, stage }));
+    return { path: p, list: await javaScan.scan({ fresh: true }) };
   });
+  handle('storage:usage', () => storage.usage({ running: launcher.runningIds() }));
+  handle('storage:clean', () => storage.clean({ running: launcher.runningIds() }));
   handle('settings:pickJava', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Choose a java executable', properties: ['openFile'] });
     return r.canceled ? null : r.filePaths[0];
@@ -275,11 +314,26 @@ function registerIpc() {
   handle('auth:select', (uuid) => auth.selectAccount(uuid));
   handle('auth:remove', (uuid) => auth.removeAccount(uuid));
 
-  handle('versions:list', () => versions.listGameVersions(settings().showSnapshots));
+  handle('versions:list', () => versions.listGameVersions(settings().game.showSnapshots));
   handle('versions:fabric', (mc) => versions.listFabricLoaders(mc));
 
   handle('inst:list', () => instances.list());
-  handle('inst:create', (data) => instances.create(data));
+  handle('inst:create', (data) => { const inst = instances.create(data); autoFpsPack(inst); return inst; });
+  handle('inst:tiers', () => Object.fromEntries(instances.list().map((i) => [i.id, fpsPack.tier(i.id)])));
+  handle('fps:status', (id) => fpsPack.status(id));
+  handle('fps:boost', (id) => fpsPack.boost(id, (stage, done, total) => send('fps:progress', { instId: id, stage, done, total })));
+  handle('insp:worlds', (id) => inspector.worlds(id));
+  handle('insp:removeWorld', (id, name) => inspector.removeWorld(id, name));
+  handle('insp:content', (id, kind) => inspector.content(id, kind));
+  handle('insp:removeContent', (id, kind, name) => inspector.removeContent(id, kind, name));
+  handle('insp:search', (id, kind, q, offset) => inspector.search(id, kind, q, offset));
+  handle('insp:install', (id, kind, projectId) => inspector.install(id, kind, projectId));
+  handle('insp:openFolder', (id, sub) => {
+    const dir = path.join(instances.gameDir(id), ['saves', 'resourcepacks', 'shaderpacks', 'mods', 'screenshots'].includes(sub) ? sub : '');
+    fs.mkdirSync(dir, { recursive: true });
+    return shell.openPath(dir);
+  });
+  handle('insp:guard', (id) => modGuard.check(path.join(instances.gameDir(id), 'mods')));
   handle('inst:update', (id, data) => instances.update(id, data));
   handle('inst:remove', (id) => {
     if (launcher.runningIds().includes(id)) throw new Error('Close Minecraft for this instance before deleting it.');
@@ -334,7 +388,7 @@ function registerIpc() {
     const r = await cosmetics.saveAndSync(config.cosmeticsApi, acc, items);
     // Show them straight away in any game that's already running.
     for (const id of launcher.runningIds()) {
-      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().showCapePictures }); } catch {}
+      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
     }
     return r;
   });
@@ -406,7 +460,7 @@ app.whenReady().then(() => {
   wardrobe.init({ icon: path.join(__dirname, '..', 'renderer', 'assets', 'icon.png'), preload: path.join(__dirname, 'preload.js'), renderer: path.join(__dirname, '..', 'renderer') });
   auth.setClientId(config.msClientId);
   ensureFeatured();
-  try { if (settings().shareOptions) sharedOptions.collect(); } catch {}
+  try { net.setThreads(settings().network.threads); if (settings().game.shareOptions) sharedOptions.collect(); } catch {}
   registerIpc();
   createWindow();
   if (process.argv.includes('--wardrobe')) { win.minimize(); openWardrobe({ fromGame: true }); }
