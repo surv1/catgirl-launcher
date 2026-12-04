@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "catgirl",
+  "id": "voidscar",
   "version": "${version}",
-  "name": "Catgirl Client",
-  "description": "The Catgirl Launcher title screen: pink branding, CatGirl Client window title, catgirl splash texts, a quick-access menu and free cosmetics (cat ears, tail, bow, wings, halo, horns, angel buddy, cape).",
+  "name": "Voidscar Client",
+  "description": "Voidscar Client: the Voidscar title screen and window title, a Right Shift menu of built-in mods, and free Voidscar cosmetics that every Voidscar player can see.",
   "authors": [
     "Jerrix"
   ],
   "license": "MIT",
-  "icon": "assets/catgirl/icon.png",
+  "icon": "assets/voidscar/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "net.catgirl.client.CatgirlClient"
+      "net.voidscar.client.VoidscarClient"
     ]
   },
   "depends": {
@@ -26,6 +26,6 @@
     "fabric-item-api-v1": "*"
   },
   "mixins": [
-    "catgirl.mixins.json"
+    "voidscar.mixins.json"
   ]
 }

@@ -314,7 +314,7 @@ function registerIpc() {
     let skin = null;
     try { const cur = await skins.currentSkin(acc.mcToken); if (cur) skin = { dataUrl: skins.toDataUrl(cur.buf), variant: cur.variant }; } catch {}
     const cur = cosmetics.get(acc.uuid);
-    return { account: { uuid: acc.uuid, name: acc.name }, ...cur, capePicture: cosmetics.capePictureDataUrl(cur.items.cape.custom), skin, online: !!config.cosmeticsApi };
+    return { account: { uuid: acc.uuid, name: acc.name }, ...cur, capePicture: cosmetics.capePictureDataUrl(cur.items.cloak.custom), skin, online: !!config.cosmeticsApi };
   });
   handle('cosmetics:save', async (items) => {
     const acc = await auth.getLaunchAccount();

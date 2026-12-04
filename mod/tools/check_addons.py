@@ -1,4 +1,4 @@
-"""Checks the Catgirl menu's add-on list against Modrinth: each mod must exist for this Minecraft
+"""Checks the Voidscar menu's add-on list against Modrinth: each mod must exist for this Minecraft
 version on Fabric, and its jar's mod id must match ours (that's how the menu knows it's installed).
 Usage: python3 check_addons.py <addons.json> <minecraft version>"""
 import io
@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-UA = {'User-Agent': 'catgirl-launcher-ci (catgirlclient.lol)'}
+UA = {'User-Agent': 'voidscar-launcher-ci (catgirlclient.lol)'}
 
 
 def get(url):

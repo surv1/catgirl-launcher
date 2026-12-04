@@ -1,42 +1,43 @@
-// Free Catgirl cosmetics (cat ears, tail, bow, wings, halo, horns, angel buddy, cape). Saved on this PC per account, and sent to the
-// Catgirl cosmetics service so every Catgirl Client player can see them in game.
+// Free Voidscar cosmetics (Void Horns, Rift Cloak, Floating Crown, Abyssal Wings, Void Aura). Saved on
+// this PC per account, and sent to the Voidscar cosmetics service so every Voidscar Client player can
+// see them in game.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const paths = require('./paths');
 
-const DEFAULTS = {
-  ears: { on: false, color: '#3b2a2a', inner: '#ffb3d9' },
-  tail: { on: false, color: '#3b2a2a' },
-  bow: { on: false, color: '#ff7eb6' },
-  wings: { on: false, color: '#ffffff', style: 'angel' },
-  halo: { on: false, color: '#ffd34d' },
-  horns: { on: false, color: '#5a1a1a' },
-  pet: { on: false, color: '#ffb3d9' },
-  cape: { on: false, color: '#ff7eb6', trim: '#ffffff', style: 'paw', line: 'cycle' },
-  trim: { on: false, color: '#7ec8ff', accent: '#ff7eb6', style: 'paws' },
+// Each item's styles (the first is the default) and, for some, a second colour. Same as the service.
+const STYLES = {
+  horns: ['swept', 'ram'],
+  cloak: ['rift', 'sigil', 'scar', 'plain', 'scarf'],
+  crown: ['crown', 'halo'],
+  wings: ['seraph', 'fallen'],
+  aura: ['orbit', 'embers', 'rift'],
 };
+const DEFAULTS = {
+  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3' },
+  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea' },
+  crown: { on: false, color: '#c4b5fd', style: 'crown' },
+  wings: { on: false, color: '#2e2442', style: 'seraph' },
+  aura: { on: false, color: '#9333ea', style: 'orbit', accent: '#f43f5e' },
+};
+const SECOND = { horns: 'tip', cloak: 'trim', aura: 'accent' };
 const ITEMS = Object.keys(DEFAULTS);
-const UA = 'CatgirlLauncher (+https://catgirlclient.lol)';
+const UA = 'VoidscarLauncher (+https://catgirlclient.lol)';
 const hexColor = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
 
-// Only known items, booleans and #rrggbb colours. Same rules as the online service.
+// Only known items, styles and #rrggbb colours. Same rules as the online service.
 function normalize(input) {
   const out = {};
+  const src = input && typeof input === 'object' ? input : {};
   for (const k of ITEMS) {
-    const v = input && typeof input === 'object' && input[k] && typeof input[k] === 'object' ? input[k] : {};
-    out[k] = { on: !!v.on, color: hexColor(v.color, DEFAULTS[k].color) };
-    if (k === 'ears') out[k].inner = hexColor(v.inner, DEFAULTS.ears.inner);
-    if (k === 'wings') out[k].style = ['angel', 'demon'].includes(v.style) ? v.style : 'angel';
-    if (k === 'trim') { out[k].accent = hexColor(v.accent, '#ff7eb6'); out[k].style = ['paws', 'stars', 'hearts', 'circuit'].includes(v.style) ? v.style : 'paws'; }
-    if (k === 'cape') {
-      out[k].trim = hexColor(v.trim, '#ffffff');
-      out[k].style = ['plain', 'paw', 'heart', 'meow', 'catmeow'].includes(v.style) ? v.style : 'paw';
-      out[k].line = [...["meow!", "nya~", "nyaa~!", "mrrp?", "purr~", "mew!", ":3", "uwu"], 'cycle', 'none'].includes(v.line) ? v.line : 'cycle';
-      const c = v.custom;
-      if (c && /^[0-9a-f]{64}$/.test(c.sha || '')) out[k].custom = { sha: c.sha, frames: clampInt(c.frames, 1, MAX_FRAMES, 1), delay: clampInt(c.delay, 20, 2000, 100) };
-    }
+    const v = src[k] && typeof src[k] === 'object' ? src[k] : {};
+    out[k] = { on: !!v.on, color: hexColor(v.color, DEFAULTS[k].color), style: STYLES[k].includes(v.style) ? v.style : STYLES[k][0] };
+    if (SECOND[k]) out[k][SECOND[k]] = hexColor(v[SECOND[k]], DEFAULTS[k][SECOND[k]]);
   }
+  // Your own cloak picture (from before the cloak had its name, it lived on "cape": keep it).
+  const c = (src.cloak && src.cloak.custom) || (!src.cloak && src.cape && src.cape.custom);
+  if (c && /^[0-9a-f]{64}$/.test(c.sha || '')) out.cloak.custom = { sha: c.sha, frames: clampInt(c.frames, 1, MAX_FRAMES, 1), delay: clampInt(c.delay, 20, 2000, 100) };
   return out;
 }
 
@@ -134,7 +135,7 @@ async function upload(api, account, items) {
   try {
     res = await fetch(`${base}/v1/challenge`, { method: 'POST', headers: { 'User-Agent': UA } });
   } catch {
-    throw new Error("Couldn't reach the Catgirl cosmetics service.");
+    throw new Error("Couldn't reach the Voidscar cosmetics service.");
   }
   const ch = await asJson(res);
   if (!res.ok || !ch?.nonce) throw new Error(`The cosmetics service isn't answering right now (${res.status}).`);
@@ -145,7 +146,7 @@ async function upload(api, account, items) {
   const put = await fetch(`${base}/v1/me`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
-    body: JSON.stringify({ uuid: String(account.uuid).replace(/-/g, ''), nonce: ch.nonce, ...proof, cosmetics: normalize(items), capeImage: capeUpload(normalize(items).cape.custom) }),
+    body: JSON.stringify({ uuid: String(account.uuid).replace(/-/g, ''), nonce: ch.nonce, ...proof, cosmetics: normalize(items), capeImage: capeUpload(normalize(items).cloak.custom) }),
   });
   const body = await asJson(put);
   if (!put.ok) throw new Error(body?.error || `The cosmetics service said no (${put.status}).`);
@@ -176,11 +177,11 @@ async function retryIfNeeded(api, account) {
   try { await upload(api, account, cur.items); save(account.uuid, cur.items, true); } catch { /* next time */ }
 }
 
-// Changes made in game (Catgirl menu, Right Shift) land in <game>/config/catgirl-cosmetics-edit.json.
+// Changes made in game (Voidscar menu, Right Shift) land in <game>/config/voidscar-cosmetics-edit.json.
 // Merge them into what's saved for this account (keeping things the game can't change, like your
-// cape picture) and remove the file. Returns the merged items, or null if there was nothing to apply.
-const EDITABLE = ['on', 'color', 'inner', 'style'];
-const editFile = (gameDir) => path.join(gameDir, 'config', 'catgirl-cosmetics-edit.json');
+// cloak picture) and remove the file. Returns the merged items, or null if there was nothing to apply.
+const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent'];
+const editFile = (gameDir) => path.join(gameDir, 'config', 'voidscar-cosmetics-edit.json');
 function hasGameEdits(gameDir) { return fs.existsSync(editFile(gameDir)); }
 function applyGameEdits(gameDir, account) {
   const f = editFile(gameDir);
@@ -198,17 +199,18 @@ function applyGameEdits(gameDir, account) {
   return normalize(merged);
 }
 
-// What the in-game mod reads: <game>/config/catgirl-cosmetics.json. The mod watches this file,
+// What the in-game mod reads: <game>/config/voidscar-cosmetics.json. The mod watches this file,
 // so changes show up while you're playing.
 function writeForGame(gameDir, api, account, { showCapePictures = true } = {}) {
-  const f = path.join(gameDir, 'config', 'catgirl-cosmetics.json');
+  const f = path.join(gameDir, 'config', 'voidscar-cosmetics.json');
+  try { fs.unlinkSync(path.join(gameDir, 'config', 'catgirl-cosmetics.json')); } catch { /* not there */ }
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const uuid = account ? String(account.uuid).replace(/-/g, '').toLowerCase() : '';
   const items = uuid ? get(account.uuid).items : normalize({});
-  // The game reads your own cape picture straight from this PC, so it shows even before it's online.
-  const c = items.cape.custom;
-  if (c) { Object.assign(items.cape, { image: c.sha, frames: c.frames, delay: c.delay, file: capeFile(c.sha) }); delete items.cape.custom; }
+  // The game reads your own cloak picture straight from this PC, so it shows even before it's online.
+  const c = items.cloak.custom;
+  if (c) { Object.assign(items.cloak, { image: c.sha, frames: c.frames, delay: c.delay, file: capeFile(c.sha) }); delete items.cloak.custom; }
   fs.writeFileSync(f, JSON.stringify({ api: api || '', uuid, showCapePictures: showCapePictures !== false, items }, null, 2));
 }
 
-module.exports = { hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };
+module.exports = { STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };

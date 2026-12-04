@@ -3,10 +3,10 @@ plugins {
 }
 
 version = "${mod_version}+mc${minecraft_version}"
-group = 'net.catgirl'
+group = 'net.voidscar'
 
 base {
-    archivesName = 'catgirl-client'
+    archivesName = 'voidscar-client'
 }
 
 dependencies {
@@ -33,4 +33,9 @@ java {
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 21
     it.options.encoding = 'UTF-8'
+}
+
+// The jar is called voidscar-client-v<version>-mc<minecraft version>.jar
+remapJar {
+    archiveFileName = "voidscar-client-v${project.mod_version}-mc${project.minecraft_version}.jar"
 }

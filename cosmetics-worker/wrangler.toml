@@ -1,6 +1,6 @@
-# Cloudflare Worker that stores Catgirl Client cosmetics.
+# Cloudflare Worker that stores Voidscar Client cosmetics.
 # Deploy with:  npx wrangler deploy   (after filling in the KV namespace id below)
-name = "catgirl-cosmetics"
+name = "catgirl-cosmetics"  # the original worker name: keep it so the live route and KV stay attached
 main = "worker.js"
 compatibility_date = "2026-09-01"
 

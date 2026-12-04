@@ -1,9 +1,9 @@
-// Catgirl Client cosmetics service (Cloudflare Worker + KV).
-// Stores which free cosmetics each player wears, so every Catgirl Client player can see them.
+// Voidscar Client cosmetics service (Cloudflare Worker + KV).
+// Stores which free cosmetics each player wears, so every Voidscar Client player can see them.
 //
 // GET  /v1/cape/<sha256>.png                → a custom cape picture (public, cached forever)
 // POST /v1/admin/remove-cape { uuid }       → takes down someone's cape picture (needs ADMIN_TOKEN)
-// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { ears, tail, bow, wings, halo, horns, pet, cape } }   (public, cached)
+// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, crown, wings, aura } }   (public, cached)
 // POST /v1/challenge                        → { nonce }   (one-time code, valid 2 minutes)
 // PUT  /v1/me  { uuid, nonce, cert, sig, cosmetics, capeImage? } → saves your cosmetics
 //
@@ -22,12 +22,14 @@ const MOJANG_CERT_KEYS = [
   "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ=="
 ];
 
-const DEFAULT_COLOR = { ears: '#3b2a2a', tail: '#3b2a2a', bow: '#ff7eb6', wings: '#ffffff', halo: '#ffd34d', horns: '#5a1a1a', pet: '#ffb3d9', cape: '#ff7eb6', trim: '#7ec8ff' };
-const ITEMS = Object.keys(DEFAULT_COLOR);
-const WING_STYLES = ['angel', 'demon'];
-const TRIM_STYLES = ['paws', 'stars', 'hearts', 'circuit'];
-const CAPE_STYLES = ['plain', 'paw', 'heart', 'meow', 'catmeow'];
-const CAPE_LINES = [...["meow!", "nya~", "nyaa~!", "mrrp?", "purr~", "mew!", ":3", "uwu"], 'cycle', 'none'];
+// Each item: its default colour, its styles (the first is the default) and its second colour, if any.
+export const ITEMS = {
+  horns: { color: '#1a1524', styles: ['swept', 'ram'], second: ['tip', '#c026d3'] },
+  cloak: { color: '#12101a', styles: ['rift', 'sigil', 'scar', 'plain', 'scarf'], second: ['trim', '#9333ea'] },
+  crown: { color: '#c4b5fd', styles: ['crown', 'halo'] },
+  wings: { color: '#2e2442', styles: ['seraph', 'fallen'] },
+  aura: { color: '#9333ea', styles: ['orbit', 'embers', 'rift'], second: ['accent', '#f43f5e'] },
+};
 const MAX_UUIDS = 60;
 const NONCE_TTL_MS = 2 * 60 * 1000;
 // Custom cape pictures: a PNG "film strip" of frames stacked top to bottom, each 60×96 (cape shape).
@@ -61,14 +63,11 @@ export async function checkNonce(secret, nonce, now = Date.now()) {
 export function clean(input) {
   const out = {};
   const color = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
-  for (const k of ITEMS) {
+  for (const [k, def] of Object.entries(ITEMS)) {
     const v = input && typeof input === 'object' ? input[k] : null;
     if (!v || typeof v !== 'object') continue;
-    out[k] = { on: !!v.on, color: color(v.color, DEFAULT_COLOR[k]) };
-    if (k === 'ears') out[k].inner = color(v.inner, '#ffb3d9');
-    if (k === 'wings') out[k].style = WING_STYLES.includes(v.style) ? v.style : 'angel';
-    if (k === 'trim') { out[k].accent = color(v.accent, '#ff7eb6'); out[k].style = TRIM_STYLES.includes(v.style) ? v.style : 'paws'; }
-    if (k === 'cape') { out[k].trim = color(v.trim, '#ffffff'); out[k].style = CAPE_STYLES.includes(v.style) ? v.style : 'paw'; out[k].line = CAPE_LINES.includes(v.line) ? v.line : 'cycle'; }
+    out[k] = { on: !!v.on, color: color(v.color, def.color), style: def.styles.includes(v.style) ? v.style : def.styles[0] };
+    if (def.second) out[k][def.second[0]] = color(v[def.second[0]], def.second[1]);
   }
   return out;
 }
@@ -97,7 +96,7 @@ async function mojangKeys(env) {
   try {
     const cached = await env.COSMETICS.get('mojangkeys', 'json');
     if (cached?.length) return cached;
-    const res = await fetch('https://api.minecraftservices.com/publickeys', { headers: { 'User-Agent': 'CatgirlClient-Cosmetics/1.0' } });
+    const res = await fetch('https://api.minecraftservices.com/publickeys', { headers: { 'User-Agent': 'VoidscarClient-Cosmetics/1.0' } });
     if (res.ok) {
       const keys = ((await res.json()).playerCertificateKeys || []).map((k) => k.publicKey).filter(Boolean);
       if (keys.length) { await env.COSMETICS.put('mojangkeys', JSON.stringify(keys), { expirationTtl: 86400 }); return keys; }
@@ -175,13 +174,13 @@ export default {
         try { uuid = await verifyPlayer(await mojangKeys(env), body); } catch (e) { return json({ error: e.message }, e.message === 'Bad request' ? 400 : 403); }
         await env.COSMETICS.put(used, '1', { expirationTtl: 300 });
         const cosmetics = clean(body.cosmetics);
-        if (body.capeImage && cosmetics.cape) {
+        if (body.capeImage && cosmetics.cloak) {
           let img;
           try { img = checkCapeImage(body.capeImage); } catch (e) { return json({ error: e.message }, 400); }
           const sha = hex(await crypto.subtle.digest('SHA-256', img.bytes));
           if (await env.COSMETICS.get(`blockimg:${sha}`)) return json({ error: "That cape picture isn't allowed." }, 403);
           await env.COSMETICS.put(`img:${sha}`, img.bytes);
-          Object.assign(cosmetics.cape, { image: sha, frames: img.frames, delay: img.delay });
+          Object.assign(cosmetics.cloak, { image: sha, frames: img.frames, delay: img.delay });
         }
         await env.COSMETICS.put(`c:${uuid}`, JSON.stringify(cosmetics));
         return json({ ok: true, uuid, cosmetics });
@@ -202,16 +201,16 @@ export default {
         const body = await request.json().catch(() => null);
         const uuid = normUuid(body?.uuid);
         const rec = await env.COSMETICS.get(`c:${uuid}`, 'json');
-        const sha = rec?.cape?.image;
+        const sha = rec?.cloak?.image;
         if (!sha) return json({ ok: true, removed: false });
         await env.COSMETICS.put(`blockimg:${sha}`, '1');
         await env.COSMETICS.delete(`img:${sha}`);
-        delete rec.cape.image; delete rec.cape.frames; delete rec.cape.delay;
+        delete rec.cloak.image; delete rec.cloak.frames; delete rec.cloak.delay;
         await env.COSMETICS.put(`c:${uuid}`, JSON.stringify(rec));
         return json({ ok: true, removed: true });
       }
 
-      if (url.pathname === '/' || url.pathname === '/v1') return json({ service: 'Catgirl Client cosmetics', ok: true });
+      if (url.pathname === '/' || url.pathname === '/v1') return json({ service: 'Voidscar Client cosmetics', ok: true });
       return json({ error: 'Not found' }, 404);
     } catch (e) {
       return json({ error: 'Something went wrong' }, 500);

@@ -1,5 +1,5 @@
 """Downloads each add-on's logo from Modrinth (the mod's own icon, as shown on its Modrinth page)
-and saves it as a 64x64 PNG for the Catgirl menu. Usage: python3 fetch_addon_icons.py <addons.json> <out_dir>"""
+and saves it as a 64x64 PNG for the Voidscar menu. Usage: python3 fetch_addon_icons.py <addons.json> <out_dir>"""
 import io
 import json
 import os
@@ -7,7 +7,7 @@ import sys
 import urllib.request
 from PIL import Image
 
-UA = {'User-Agent': 'catgirl-launcher-ci (catgirlclient.lol)'}
+UA = {'User-Agent': 'voidscar-launcher-ci (catgirlclient.lol)'}
 
 
 def get(url):

@@ -1,12 +1,12 @@
-# Catgirl cosmetics service
+# Voidscar cosmetics service
 
-A tiny Cloudflare Worker that remembers which free cosmetics (cat ears, tail, bow) each player
-wears, so everyone using Catgirl Client sees them. It never sees anyone's login: players prove they
+A tiny Cloudflare Worker that remembers which free cosmetics (Void Horns, Rift Cloak, Floating Crown,
+Abyssal Wings, Void Aura) each player wears, so everyone using Voidscar Client sees them. It never sees anyone's login: players prove they
 own their account the same way Minecraft servers check it (Mojang's `join` / `hasJoined`).
 
 ## Put it online (free, ~5 minutes, all in the Cloudflare dashboard)
 
-1. **Workers & Pages → Create → Create Worker.** Name it `catgirl-cosmetics`, click **Deploy**,
+1. **Workers & Pages → Create → Create Worker.** Name it `catgirl-cosmetics` (the service's original name, kept so the existing route keeps working), click **Deploy**,
    then **Edit code**, replace everything with the contents of `worker.js`, and click **Deploy**.
 2. **Storage & Databases → KV → Create** a namespace called `catgirl-cosmetics`.
 3. Back in the Worker: **Settings → Bindings → Add → KV namespace**.

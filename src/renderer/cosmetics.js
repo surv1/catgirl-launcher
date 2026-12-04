@@ -1,89 +1,42 @@
-/* Catgirl Launcher – Cosmetics page with a live front/side preview.
+/* Voidscar Launcher – Cosmetics page with a live front/back/side preview.
    The shapes and animations match the in-game mod (CosmeticsLayer.java). */
 
 const COS_ITEMS = [
-  { id: 'ears', name: 'Cat ears', emoji: '🐱', colors: [['color', 'Fur'], ['inner', 'Inside']] },
-  { id: 'tail', name: 'Cat tail', emoji: '🐈', colors: [['color', 'Fur']] },
-  { id: 'bow', name: 'Hair bow', emoji: '🎀', colors: [['color', 'Colour']] },
-  { id: 'wings', name: 'Wings', emoji: '🪽', colors: [['color', 'Colour']], styles: [['angel', 'Angel'], ['demon', 'Demon']] },
-  { id: 'halo', name: 'Halo', emoji: '😇', colors: [['color', 'Colour']] },
-  { id: 'horns', name: 'Devil horns', emoji: '😈', colors: [['color', 'Colour']] },
-  { id: 'pet', name: 'Angel buddy', emoji: '👼', colors: [['color', 'Colour']] },
-  { id: 'trim', name: 'Glow trim', emoji: '✨', hint: 'Shows on the armour you wear, like a real armour trim.', colors: [['color', 'Glow'], ['accent', 'Accent']], styles: [['paws', 'Paws'], ['stars', 'Starlight'], ['hearts', 'Heartbeat'], ['circuit', 'Circuit']] },
-  { id: 'cape', name: 'Cape', emoji: '🧣', colors: [['color', 'Cape'], ['trim', 'Trim']], styles: [['plain', 'Plain'], ['paw', 'Paw'], ['heart', 'Heart'], ['meow', 'Meow'], ['catmeow', 'Catgirl meow ✨']] },
+  { id: 'horns', name: 'Void Horns', icon: '◆', colors: [['color', 'Horn'], ['tip', 'Glow']], styles: [['swept', 'Swept'], ['ram', 'Ram']] },
+  { id: 'cloak', name: 'Rift Cloak', icon: '▼', colors: [['color', 'Cloth'], ['trim', 'Rift']], styles: [['rift', 'Rift seam'], ['sigil', 'Sigil'], ['scar', 'Scar'], ['plain', 'Plain'], ['scarf', 'Scarf']] },
+  { id: 'crown', name: 'Floating Crown', icon: '♛', colors: [['color', 'Colour']], styles: [['crown', 'Crown'], ['halo', 'Halo']] },
+  { id: 'wings', name: 'Abyssal Wings', icon: '⟁', colors: [['color', 'Colour']], styles: [['seraph', 'Seraph'], ['fallen', 'Fallen']] },
+  { id: 'aura', name: 'Void Aura', icon: '✦', hint: 'Glows round you, even in the dark.', colors: [['color', 'Glow'], ['accent', 'Accent']], styles: [['orbit', 'Orbit'], ['embers', 'Embers'], ['rift', 'Rift']] },
 ];
 const COS_DEFAULTS = {
-  ears: { on: false, color: '#3b2a2a', inner: '#ffb3d9' },
-  tail: { on: false, color: '#3b2a2a' },
-  bow: { on: false, color: '#ff7eb6' },
-  wings: { on: false, color: '#ffffff', style: 'angel' },
-  halo: { on: false, color: '#ffd34d' },
-  horns: { on: false, color: '#5a1a1a' },
-  pet: { on: false, color: '#ffb3d9' },
-  cape: { on: false, color: '#ff7eb6', trim: '#ffffff', style: 'paw', line: 'cycle' },
-  trim: { on: false, color: '#7ec8ff', accent: '#ff7eb6', style: 'paws' },
+  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3' },
+  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea' },
+  crown: { on: false, color: '#c4b5fd', style: 'crown' },
+  wings: { on: false, color: '#2e2442', style: 'seraph' },
+  aura: { on: false, color: '#9333ea', style: 'orbit', accent: '#f43f5e' },
 };
-const WING_DEFAULT = { angel: '#ffffff', demon: '#8b1a1a' };
-const FUR_PRESETS = ['#3b2a2a', '#1b1b1f', '#f5f0e6', '#c98a4b', '#f2c879', '#9a9aa3', '#ff7eb6', '#b48cff'];
-const INNER_PRESETS = ['#ffb3d9', '#ffd6e8', '#ff8fc7', '#f5f0e6', '#b48cff'];
-const BOW_PRESETS = ['#ff7eb6', '#e5383b', '#ffffff', '#1b1b1f', '#b48cff', '#7ec8ff', '#ffd166', '#6fe3b5'];
+const VOID_PRESETS = ['#9333ea', '#c026d3', '#f43f5e', '#a855f7', '#c4b5fd', '#f8fafc', '#12101a', '#1a1524'];
 const PRESETS = {
-  wings: ['#ffffff', '#fff3c4', '#ffd6e8', '#b48cff', '#8b1a1a', '#1b1b1f', '#3a1f5c', '#7ec8ff'],
-  halo: ['#ffd34d', '#ffffff', '#ff7eb6', '#7ec8ff', '#b48cff', '#e5383b'],
-  horns: ['#5a1a1a', '#e5383b', '#1b1b1f', '#3a1f5c', '#f5f0e6', '#ff7eb6'],
-  pet: ['#ffb3d9', '#ffffff', '#ffd34d', '#7ec8ff', '#b48cff', '#6fe3b5'],
-  cape: ['#ff7eb6', '#b48cff', '#1b1b1f', '#ffffff', '#8b1a1a', '#3a1f5c', '#7ec8ff', '#6fe3b5'],
-  trim: ['#7ec8ff', '#ff7eb6', '#b48cff', '#6fe3b5', '#ffd34d', '#ff5c5c', '#ffffff', '#ff9a3c'],
-  'trim.accent': ['#ff7eb6', '#ffffff', '#ffd34d', '#7ec8ff', '#b48cff', '#6fe3b5'],
-  'cape.trim': ['#ffffff', '#ffd34d', '#1b1b1f', '#ff7eb6', '#b48cff', '#e5383b'],
+  horns: ['#1a1524', '#09080d', '#2e2442', '#f8fafc', '#7f1d1d', '#4c1d95'],
+  'horns.tip': ['#c026d3', '#9333ea', '#f43f5e', '#38bdf8', '#f8fafc', '#fbbf24'],
+  cloak: ['#12101a', '#09080d', '#2e2442', '#4c1d95', '#7f1d1d', '#f8fafc'],
+  'cloak.trim': ['#9333ea', '#c026d3', '#f43f5e', '#38bdf8', '#f8fafc', '#fbbf24'],
+  crown: ['#c4b5fd', '#f8fafc', '#fbbf24', '#f43f5e', '#9333ea', '#38bdf8'],
+  wings: ['#2e2442', '#09080d', '#f8fafc', '#c4b5fd', '#4c1d95', '#7f1d1d'],
 };
+const SCAR = '#f43f5e';
 
 const cos = { view2: 'back', items: structuredClone(COS_DEFAULTS), skin: null, variant: 'classic', loaded: false, dirty: false, anim: 0, saving: false };
 
 /* ---------- shared shape maths (model pixels, y points down, -x is the player's right, -z the front) ---------- */
-const TAIL = { N: 14, LEN: 0.9, A0: -0.7, CURL: 0.13, BASE: [0, 10.5, 2] };
-const EAR = (s) => ({ base: [[s * 0.8, -8], [s * 4.6, -8]], tip: [s * 3.7, -13.0], dark: [[s * 3.05, -11.9], [s * 3.7, -13.0], [s * 4.15, -11.9]], inner: [[s * 1.7, -8.1], [s * 3.95, -8.1], [s * 3.45, -11.6]], z: [-1.6, -0.2] });
-const BOW = { c: [3.0, -7.3], tilt: 0.35, wing: (s) => [[3.0 + s * 0.4, -7.3], [3.0 + s * 2.1, -8.5], [3.0 + s * 2.1, -6.1]], knot: [2.45, -7.9, 3.55, -6.7] };
-
-function earFlick(t) { const ph = t % 80; return ph < 6 ? Math.sin((ph / 6) * Math.PI) * 0.25 : 0; }
-function tailSway(t, i) { return i < 0 ? Math.sin(t * 0.08) * 0.22 : Math.sin(t * 0.08 - (i + 1) * 0.32) * 0.05; }
-function tailWidth(i) {
-  const f = i / (TAIL.N - 1);
-  if (f < 0.55) return 1.4 + 2.4 * Math.sin((Math.PI / 2) * (f / 0.55));
-  const g = (f - 0.55) / 0.45;
-  return 3.8 - 1.8 * g * g;
-}
-// Same as the mod: your colour fading into a creamy tip.
-function tailColor(hex, i) {
-  const f = i / (TAIL.N - 1), k = Math.max(0, Math.min(1, (f - 0.66) / 0.2)) * 0.9;
-  const a = parseInt(hex.slice(1), 16), b = 0xfff4ea;
-  const c = [16, 8, 0].map((sh) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * k));
-  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
-}
-
 const mmul = (a, b) => a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
 const rx = (a) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
 const ry = (a) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
-function tailJoints(t) {
-  let m = mmul(ry(tailSway(t, -1)), rx(TAIL.A0));
-  let p = [...TAIL.BASE];
-  const pts = [p];
-  for (let i = 0; i < TAIL.N; i++) {
-    p = [p[0] + m[0][2] * TAIL.LEN, p[1] + m[1][2] * TAIL.LEN, p[2] + m[2][2] * TAIL.LEN];
-    pts.push(p);
-    m = mmul(mmul(m, rx(TAIL.CURL)), ry(tailSway(t, i)));
-  }
-  return pts;
-}
 
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f));
   return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
-}
-function rot2(pts, [cx, cy], a) {
-  const c = Math.cos(a), s = Math.sin(a);
-  return pts.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]);
 }
 
 /* ---------- drawing: a front view and a side view (the player's right side) ---------- */
@@ -154,110 +107,7 @@ function poly(ctx, view, pts3, fill) {
 }
 const at3 = (pts2, z) => pts2.map(([x, y]) => [x, y, z]);
 
-function drawEars(ctx, it, view, t) {
-  for (const s of [-1, 1]) {
-    const e = EAR(s);
-    if (view === 'side') {
-      if (s > 0) continue; // only the near ear shows from the side
-      const [z0, z1] = e.z;
-      poly(ctx, view, [[0, -8, z0], [0, -8, z1], [0, e.tip[1], z1 - 0.3], [0, e.tip[1], z0 + 0.3]], it.color);
-      continue;
-    }
-    const pivot = [s * 2.75, -8];
-    const a = s * earFlick(t + (s > 0 ? 0 : 40));
-    poly(ctx, view, at3(rot2([e.base[0], e.tip, e.base[1]], pivot, a), 0), it.color);
-    poly(ctx, view, at3(rot2(e.dark, pivot, a), 0), shade(it.color, 0.62));
-    if (view === 'front') poly(ctx, view, at3(rot2(e.inner, pivot, a), 0), shade(it.inner, 0.9));
-    earFur(ctx, it, view, e, s, pivot, a, t);
-  }
-}
-
-// Fur, matching the mod: thin strands with slightly different shades and lengths.
-const frand = (a, b) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h & 0xffff) / 65535; };
-function strokeStrand(ctx, view, color, [bx, by], [dx, dy], len, width) {
-  const [x0, y0] = VIEW[view].at([bx, by, 0]);
-  const [x1, y1] = VIEW[view].at([bx + dx * len, by + dy * len, 0]);
-  const g = ctx.createLinearGradient(x0 * S, y0 * S, x1 * S, y1 * S);
-  g.addColorStop(0, color); g.addColorStop(1, color + '00');
-  ctx.strokeStyle = g; ctx.lineWidth = width * S; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x0 * S, y0 * S); ctx.lineTo(x1 * S, y1 * S); ctx.stroke();
-}
-function earFur(ctx, it, view, e, s, pivot, a, t) {
-  if (view === 'side') return;
-  const outer = rot2([e.base[0], e.tip, e.base[1]], pivot, a);
-  const cx = (outer[0][0] + outer[1][0] + outer[2][0]) / 3, cy = (outer[0][1] + outer[1][1] + outer[2][1]) / 3;
-  for (let ed = 0; ed < 2; ed++) {
-    const [p, q] = [outer[ed], outer[ed + 1]];
-    const ex = q[0] - p[0], ey = q[1] - p[1], el = Math.hypot(ex, ey);
-    let nx = -ey / el, ny = ex / el;
-    if ((p[0] + nx - cx) * nx + (p[1] + ny - cy) * ny < 0) { nx = -nx; ny = -ny; }
-    const root = ed === 0 ? p : q; // the edge's end at the base of the ear (the other end is the tip)
-    const tx = outer[1][0] - root[0], ty = outer[1][1] - root[1], tl = Math.hypot(tx, ty);
-    for (let k = 0; k < 6; k++) {
-      const f = (k + 0.3) / 6, r = frand(ed * 13 + s, k), wave = Math.sin(t * 0.25 + k + ed * 3) * 0.06;
-      const d = [(tx / tl) * 0.8 + nx * (0.35 + wave), (ty / tl) * 0.8 + ny * (0.35 + wave)], dl = Math.hypot(...d);
-      strokeStrand(ctx, view, shade(it.color, 0.9 + r * 0.25), [p[0] + ex * f - nx * 0.25, p[1] + ey * f - ny * 0.25], [d[0] / dl, d[1] / dl], 0.9 + r * 0.5, 0.6);
-    }
-  }
-  if (view !== 'front') return;
-  for (let k = 0; k < 18; k++) {
-    const r1 = frand(k, 50 + s), r2 = frand(60 + s, k), r3 = frand(k + 9, 70 + s);
-    const py = -8.1 - r3 * 1.3, half = 1 - ((-8.1 - py) / 3.5) * 0.75;
-    const lean = s * (r1 - 0.5) * 0.35 + Math.sin(t * 0.22 + k) * 0.04, dl = Math.hypot(lean, 1);
-    const base = rot2([[s * (2.85 + (r1 - 0.5) * 2 * half), py]], pivot, a)[0];
-    strokeStrand(ctx, view, shade(shade(it.inner, 1.5), 0.92 + r3 * 0.08), base, [lean / dl, -1 / dl], 0.8 + r2 * 0.9, 0.6);
-  }
-}
-
-function drawBow(ctx, it, view) {
-  if (view !== 'front') return; // it sits on the far side of the head
-  for (const s of [-1, 1]) poly(ctx, view, at3(rot2(BOW.wing(s), BOW.c, BOW.tilt), 0), it.color);
-  const [x0, y0, x1, y1] = BOW.knot;
-  poly(ctx, view, at3(rot2([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], BOW.c, BOW.tilt), 0), shade(it.color, 0.8));
-}
-
-function drawTail(ctx, it, view, t) {
-  const pts = tailJoints(t).map((p) => VIEW[view].at(p));
-  ctx.lineCap = 'round';
-  for (let i = 0; i < TAIL.N; i++) {
-    ctx.strokeStyle = tailColor(it.color, i);
-    ctx.lineWidth = tailWidth(i) * S;
-    ctx.beginPath();
-    ctx.moveTo(pts[i][0] * S, pts[i][1] * S);
-    ctx.lineTo(pts[i + 1][0] * S, pts[i + 1][1] * S);
-    ctx.stroke();
-  }
-  // fur along both sides of the tail, leaning back towards the tip
-  for (let i = 0; i < TAIL.N; i++) {
-    const [p, q] = [pts[i], pts[i + 1]];
-    const dx = q[0] - p[0], dy = q[1] - p[1], dl = Math.hypot(dx, dy) || 1;
-    const ux = dx / dl, uy = dy / dl, half = tailWidth(i) / 2;
-    const base = tailColor(it.color, i);
-    for (let j = 0; j < 10; j++) {
-      const side = j % 2 ? 1 : -1, r1 = frand(i, j), r2 = frand(j, i + 31);
-      const f = (j >> 1) / 5 + r1 * 0.2, wave = Math.sin(t * 0.18 + i * 0.6 + j) * 0.08;
-      const nx = -uy * side, ny = ux * side;
-      const bx = p[0] + dx * f + nx * half * 0.75, by = p[1] + dy * f + ny * half * 0.75;
-      const lift = 0.1 + r2 * 0.15;
-      const ddx = nx * lift + ux + wave, ddy = ny * lift + uy;
-      const ddl = Math.hypot(ddx, ddy);
-      const len = (0.9 + frand(i + 7, j * 3) * 0.6) * (0.8 + half * 0.2);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      strokeStrandScreen(ctx, shade(base, 0.84 + r1 * 0.26), [bx, by], [ddx / ddl, ddy / ddl], len, 0.95);
-      ctx.restore();
-    }
-  }
-}
-// Same as strokeStrand, but for points already in screen space (the tail).
-function strokeStrandScreen(ctx, color, [x0, y0], [dx, dy], len, width) {
-  const x1 = x0 + dx * len, y1 = y0 + dy * len;
-  const g = ctx.createLinearGradient(x0 * S, y0 * S, x1 * S, y1 * S);
-  g.addColorStop(0, color); g.addColorStop(1, color + '00');
-  ctx.strokeStyle = g; ctx.lineWidth = width * S; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x0 * S, y0 * S); ctx.lineTo(x1 * S, y1 * S); ctx.stroke();
-}
-
-/* ---------- 3D shapes (wings, halo, horns, angel buddy) ---------- */
+/* ---------- 3D shapes ---------- */
 // A tiny copy of Minecraft's PoseStack.Pose: every call works in the current local space,
 // exactly like the mod, so the preview and the game share the same numbers.
 class Pose {
@@ -281,16 +131,17 @@ class Faces {
     const [a, b, cc, d, e, f, g, h] = [c(x0, y0, z0), c(x1, y0, z0), c(x1, y1, z0), c(x0, y1, z0), c(x0, y0, z1), c(x1, y0, z1), c(x1, y1, z1), c(x0, y1, z1)];
     for (const q of [[a, b, cc, d], [e, f, g, h], [a, b, f, e], [d, cc, g, h], [a, d, h, e], [b, cc, g, f]]) this.face(color, q, glow);
   }
-  slab(color, poly, z0, z1) { // a flat shape (x/y) with a little thickness
-    this.face(color, poly.map(([x, y]) => [x, y, z0]));
-    this.face(color, poly.map(([x, y]) => [x, y, z1]));
+  slab(color, poly, z0, z1, glow) { // a flat shape (x/y) with a little thickness
+    this.face(color, poly.map(([x, y]) => [x, y, z0]), glow);
+    this.face(color, poly.map(([x, y]) => [x, y, z1]), glow);
   }
 }
 
+/* ---------- the cosmetics, as 3D faces (same numbers as CosmeticsLayer.java) ---------- */
 const WING = {
-  angelArm: [[0, -0.6], [7.2, -5.8], [7.6, -4.6], [0, 0.8]],
+  seraphArm: [[0, -0.6], [7.2, -5.8], [7.6, -4.6], [0, 0.8]],
   feathers: [3.5, 4.5, 5.5, 6.2, 6.5, 6.0],
-  demonBone: [[0, -0.4], [7.5, -6.4], [8.0, -5.6], [0, 0.6]],
+  fallenBone: [[0, -0.4], [7.5, -6.4], [8.0, -5.6], [0, 0.6]],
   claw: [[7.3, -6.0], [8.3, -6.2], [8.4, -8.0]],
   wrist: [7.7, -5.9],
   fingers: [[9.6, 1.6], [6.5, 3.5], [3.5, 4.5]],
@@ -304,22 +155,27 @@ function boneQuad([ax, ay], [bx, by], w0, w1) {
   const l = Math.hypot(bx - ax, by - ay), px = -(by - ay) / l, py = (bx - ax) / l;
   return [[ax + px * w0, ay + py * w0], [bx + px * w1, by + py * w1], [bx - px * w1, by - py * w1], [ax - px * w0, ay - py * w0]];
 }
-const flap = (t, style) => (style === 'demon' ? Math.sin(t * 0.09) * 0.12 : Math.sin(t * 0.12) * 0.15);
+const flap = (t, style) => (style === 'fallen' ? Math.sin(t * 0.09) * 0.12 : Math.sin(t * 0.12) * 0.15);
 
+// Abyssal Wings: Seraph = layered feathers with a bright edge, Fallen = torn membrane with crimson veins.
 function wingFaces(F, it, t) {
   for (const s of [-1, 1]) {
     const saved = F.p.copy();
     F.p.translate(s * 1.5, 2.5, 2.1).rotate(ry(-s * (0.4 + flap(t, it.style)))).scale(1.5);
     const m = (poly) => poly.map(([u, v]) => [s * u, v]);
-    if (it.style === 'demon') {
+    if (it.style === 'fallen') {
       const mem = shade(it.color, 0.7);
       for (const f of [[[0, 0.6], WING.wrist, WING.fingers[2]], [WING.wrist, WING.fingers[1], WING.fingers[2]], [WING.wrist, WING.fingers[0], WING.fingers[1]]]) F.slab(mem, m(f), -0.1, 0.1);
-      for (const f of WING.fingers) F.slab(it.color, m(boneQuad(WING.wrist, f, 0.3, 0.15)), -0.2, 0.2);
-      F.slab(it.color, m(WING.demonBone), -0.25, 0.25);
-      F.slab(shade(it.color, 1.3), m(WING.claw), -0.2, 0.2);
+      for (const f of WING.fingers) {
+        F.slab(it.color, m(boneQuad(WING.wrist, f, 0.3, 0.15)), -0.2, 0.2);
+        F.slab(SCAR, m(boneQuad(WING.wrist, f, 0.07, 0.04)), -0.22, 0.22, true);
+      }
+      F.slab(it.color, m(WING.fallenBone), -0.25, 0.25);
+      F.slab(SCAR, m(WING.claw), -0.2, 0.2, true);
     } else {
-      for (let k = 5; k >= 0; k--) F.slab(k % 2 ? shade(it.color, 0.92) : it.color, m(featherPoly(k)), -0.2 + k * 0.03, 0.2 + k * 0.03);
-      F.slab(it.color, m(WING.angelArm), -0.3, 0.3);
+      for (let k = 5; k >= 0; k--) F.slab(k % 2 ? shade(it.color, 0.86) : it.color, m(featherPoly(k)), -0.2 + k * 0.03, 0.2 + k * 0.03);
+      F.slab(it.color, m(WING.seraphArm), -0.3, 0.3);
+      F.slab(shade(it.color, 1.5), m(boneQuad(WING.seraphArm[0], WING.seraphArm[1], 0.12, 0.08)), -0.32, 0.32, true);
     }
     F.p = saved;
   }
@@ -333,46 +189,85 @@ function ring(F, color, r, n, w, glow) {
     F.p = saved;
   }
 }
-function haloFaces(F, it, t) {
+
+// Floating Crown (spikes and a crimson gem) or Halo (a slowly turning ring).
+function crownFaces(F, it, t) {
   const saved = F.p.copy();
-  F.p.translate(0, -11 + Math.sin(t * 0.1) * 0.3, 0).rotate(rx(0.3));
-  ring(F, it.color, 3.4, 14, 0.8, true);
+  if (it.style === 'halo') {
+    F.p.translate(0, -11 + Math.sin(t * 0.1) * 0.3, 0).rotate(rx(0.3)).rotate(ry(t * 0.02));
+    ring(F, it.color, 3.4, 16, 0.75, true);
+  } else {
+    F.p.translate(0, -10.2 + Math.sin(t * 0.1) * 0.35, 0).rotate(ry(t * 0.015));
+    ring(F, shade(it.color, 0.85), 4.0, 24, 0.6, true);
+    for (let i = 0; i < 8; i++) {
+      const sp = F.p.copy();
+      F.p.rotate(ry((i * Math.PI * 2) / 8)).translate(0, 0, 4.0);
+      const h = i % 2 === 0 ? 3.2 : 2.0;
+      F.slab(i % 2 === 0 ? it.color : shade(it.color, 0.85), [[-0.8, 0], [0.8, 0], [0, -h]], -0.25, 0.25, true);
+      if (i === 0) F.box(SCAR, -0.45, -1.3, -0.4, 0.45, -0.4, 0.4, true);
+      F.p = sp;
+    }
+  }
   F.p = saved;
 }
-function hornFaces(F, it) {
+
+// Void Horns: swept back over the head, or curling like a ram's, with glowing tips.
+function hornFaces(F, it, t) {
+  const ram = it.style === 'ram', n = ram ? 9 : 7;
+  const lit = shade(it.tip, 1 + 0.2 * Math.sin(t * 0.11));
   for (const s of [-1, 1]) {
     const saved = F.p.copy();
-    F.p.translate(s * 2.3, -7.6, -1.8).rotate(rz(s * 0.35)).rotate(rx(Math.PI / 2));
-    for (let i = 0; i < 4; i++) {
-      const w = (1.4 - 0.25 * i) / 2;
-      F.box(i === 3 ? shade(it.color, 1.3) : it.color, -w, -w, -0.1, w, w, 1.1);
-      F.p.translate(0, 0, 1).rotate(rx(-0.3));
+    F.p.translate(s * 2.4, -7.6, -2.2).rotate(rz(s * (ram ? 0.9 : 0.3))).rotate(rx(ram ? 0.4 : 1.15));
+    for (let i = 0; i < n; i++) {
+      const w = (ram ? 1.7 - 0.15 * i : 1.5 - 0.17 * i) / 2;
+      if (i >= n - 2) F.box(lit, -w, -w, -0.1, w, w, 1.15, true);
+      else F.box(i % 2 === 0 ? it.color : shade(it.color, 1.12), -w, -w, -0.1, w, w, 1.15);
+      F.p.translate(0, 0, 1.05);
+      if (ram) F.p.rotate(ry(-s * 0.55)).rotate(rx(0.25));
+      else F.p.rotate(rx(-0.24));
     }
     F.p = saved;
   }
 }
-function petFaces(F, it, t) {
-  const saved = F.p.copy();
-  F.p.translate(-11, -3 + Math.sin(t * 0.1) * 0.6, 1).rotate(ry(Math.sin(t * 0.03) * 0.4));
-  F.box(it.color, -2, -2, -2, 2, 2, 2);
-  F.box('#1b1b1f', -1.3, -0.6, -2.1, -0.5, 0.3, -2.0);
-  F.box('#1b1b1f', 0.5, -0.6, -2.1, 1.3, 0.3, -2.0);
-  for (const s of [-1, 1]) {
-    const w = F.p.copy();
-    F.p.translate(s * 1.9, 0, 0.8).rotate(ry(-s * (0.6 + Math.sin(t * 0.6) * 0.35)));
-    F.slab('#ffffff', [[0, -0.5], [s * 2.2, -1.6], [s * 2.0, 0.3], [0, 0.6]], -0.1, 0.1);
-    F.p = w;
+
+// Void Aura round the whole body (y 0 is the neck, 24 the feet). All of it glows.
+function auraFaces(F, it, t) {
+  const pulse = 1 + 0.2 * Math.sin(t * 0.12);
+  const c = shade(it.color, pulse), a = shade(it.accent, pulse);
+  const base = F.p.copy();
+  if (it.style === 'embers') {
+    for (let i = 0; i < 16; i++) {
+      const k = ((t * 0.012) + i / 16) % 1, ang = i * 2.39 + k * 5, r = 7 - k * 2.5, size = 0.55 * (1 - k) + 0.12;
+      F.p = base.copy().translate(Math.cos(ang) * r, 24 - k * 34, Math.sin(ang) * r);
+      F.box(i % 3 === 0 ? a : c, -size, -size, -size, size, size, size, true);
+    }
+  } else if (it.style === 'rift') {
+    F.p = base.copy().translate(0, 23.6, 0).rotate(ry(t * 0.03));
+    ring(F, c, 8, 28, 0.9, true);
+    for (let i = 0; i < 6; i++) {
+      const k = ((t * 0.02) + i / 6) % 1, h = 6 * (1 - k);
+      const saved = F.p.copy();
+      F.p.rotate(ry((i * Math.PI) / 3)).translate(0, 0, 8);
+      F.box(i % 2 === 0 ? a : c, -0.18, -h - k * 8, -0.18, 0.18, -k * 8, 0.18, true);
+      F.p = saved;
+    }
+  } else { // orbit: three crystal shards circling your waist
+    for (let i = 0; i < 3; i++) {
+      const ang = t * 0.06 + i * ((Math.PI * 2) / 3);
+      F.p = base.copy().translate(Math.cos(ang) * 10, 11 + Math.sin(t * 0.09 + i * 2) * 1.5, Math.sin(ang) * 10).rotate(ry(t * 0.08 + i)).rotate(rz(0.6));
+      const col = i === 0 ? a : c;
+      F.slab(col, [[0, -1.9], [0.9, 0], [0, 1.9], [-0.9, 0]], -0.55, 0.55, true);
+      F.slab(shade(col, 1.5), [[0, -0.9], [0.4, 0], [0, 0.9], [-0.4, 0]], -0.6, 0.6, true);
+    }
   }
-  F.p.translate(0, -3.3, 0).rotate(rx(0.3));
-  ring(F, '#ffd34d', 1.3, 8, 0.5, true);
-  F.p = saved;
+  F.p = base;
 }
 
-// Pixel-art emblems for the back of the cape (X = filled), shared with the mod.
+// Pixel-art marks for the back of the cloak (X = filled), shared with the mod. They glow.
 const EMBLEMS = {
-  paw: ['..XX.XX..', '..XX.XX..', 'XX.....XX', 'XX.XXX.XX', '..XXXXX..', '.XXXXXXX.', '.XXXXXXX.', '..XX.XX..'],
-  heart: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
-  meow: ['X.........X', 'XX.......XX', 'XXX.....XXX', 'XXXXXXXXXXX', 'XX..XXX..XX', 'XX..XXX..XX', 'XXXXX.XXXXX', 'XXXX.X.XXXX', '.XXXXXXXXX.'],
+  rift: ['....X....', '...XX....', '...X.....', '..XX.....', '...XX....', '....X....', '...XX....', '...X.....', '..XX.....', '...X.....', '...XX....', '....X....'],
+  sigil: ['....X....', '...XXX...', '..XX.XX..', '.XX.X.XX.', 'XX..X..XX', '.XX.X.XX.', '..XX.XX..', '...XXX...', '....X....'],
+  scar: ['........X', '.......X.', '......XX.', '.....X...', '....XX...', '...X.....', '..XX.....', '.X.......', 'X........'],
 };
 function emblemBoxes(F, color, rows, cell, top, z) {
   rows.forEach((row, r) => {
@@ -380,12 +275,12 @@ function emblemBoxes(F, color, rows, cell, top, z) {
       if (row[i] !== 'X') { i++; continue; }
       let j = i; while (j < row.length && row[j] === 'X') j++;
       const x0 = (i - row.length / 2) * cell, x1 = (j - row.length / 2) * cell;
-      F.box(color, x0, top + r * cell, z, x1, top + (r + 1) * cell, z + 0.12);
+      F.box(color, x0, top + r * cell, z, x1, top + (r + 1) * cell, z + 0.12, true);
       i = j;
     }
   });
 }
-// Cloth bend for the cape: curls back more towards the bottom, with a soft ripple (same as the mod).
+// Cloth bend for the cloak: curls back more towards the bottom, with a soft ripple (same as the mod).
 function makeBend(amount, t) {
   const STEP = 0.5, n = 34, th = [], cy = [0], cz = [0];
   for (let k = 0; k < n; k++) {
@@ -399,93 +294,64 @@ function makeBend(amount, t) {
     return [x, by - z * Math.sin(a), bz + z * Math.cos(a)];
   };
 }
+
 const CAPE_SLICES = 16;
 const capeSwing = (t) => (6 + Math.sin(t * 0.05) * 3) * Math.PI / 180;
-function capeFaces(F, it, t) {
+
+// Rift Scarf: wrapped round the neck, two ends trailing out behind and fluttering.
+function scarfFaces(F, it, t) {
+  const saved = F.p.copy(), o = 4.6, swingDeg = 6 + Math.sin(t * 0.05) * 3;
+  F.box(it.color, -o, -0.2, -2.6, o, 1.6, -2.0);
+  F.box(it.color, -o, -0.2, 2.0, o, 1.6, 2.6);
+  F.box(it.color, -o, -0.2, -2.6, -o + 0.6, 1.6, 2.6);
+  F.box(it.color, o - 0.6, -0.2, -2.6, o, 1.6, 2.6);
+  F.box(it.trim, -o - 0.05, 1.1, -2.65, o + 0.05, 1.35, 2.65);
+  for (const s of [-1, 1]) {
+    const sp = F.p.copy();
+    F.p.translate(s * 1.6, 0.8, 2.4).rotate(rx(((25 + swingDeg * 1.4) * Math.PI) / 180));
+    for (let i = 0; i < 6; i++) {
+      F.p.rotate(ry(Math.sin(t * 0.22 - i * 0.7 + s) * 0.18 * s));
+      F.box(i === 5 ? it.trim : it.color, -0.9, 0, -0.2, 0.9, 1.6, 0.2);
+      F.p.translate(0, 1.5, 0).rotate(rx(0.12));
+    }
+    F.p = sp;
+  }
+  F.p = saved;
+}
+
+// Rift Cloak: swings like the vanilla cape; your own picture on the back, or a glowing mark.
+function cloakFaces(F, it, t) {
+  if (it.style === 'scarf') { scarfFaces(F, it, t); return; }
   const saved = F.p.copy();
   F.p.translate(0, 0, 2.1).rotate(rx(capeSwing(t)));
   F.bend = makeBend(0.25, t);
-  const meow = !(it.custom && cos.capeSheet) && it.style === 'catmeow';
-  F.boxY(meow ? MEOW_EDGE : it.color, -5, 0, 0, 5, 16, 1, CAPE_SLICES);
-  const sheet = it.custom && cos.capeSheet ? { img: cos.capeSheet, fw: CAPE_W, fh: CAPE_H, frames: it.custom.frames, delay: it.custom.delay }
-    : it.style === 'catmeow' && MEOW_SHEET.img ? MEOW_SHEET : null;
-  if (sheet) {
+  F.boxY(it.color, -5, 0, 0, 5, 16, 1, CAPE_SLICES);
+  if (it.custom && cos.capeSheet) {
+    const sheet = { img: cos.capeSheet, fw: CAPE_W, fh: CAPE_H, frames: it.custom.frames, delay: it.custom.delay };
     for (let i = 0; i < CAPE_SLICES; i++) {
       const ya = (16 * i) / CAPE_SLICES, yb = (16 * (i + 1)) / CAPE_SLICES;
       F.list.push({ pic: true, layer: 1, sheet, v0: i / CAPE_SLICES, v1: (i + 1) / CAPE_SLICES, color: it.color, pts: [[5, ya, 1.02], [-5, ya, 1.02], [-5, yb, 1.02], [5, yb, 1.02]].map((q) => F.p.apply(F.bend(q))) });
     }
-    if (meow) { const line = capeLine(it.line); F.layer = 2; if (line) capeTextFaces(F, line, t); F.layer = 0; }
-    F.bend = null;
-    F.p = saved;
-    return;
+  } else {
+    F.layer = 2;
+    F.boxY(it.trim, -5, 0, 1, -4.2, 16, 1.1, CAPE_SLICES);
+    F.boxY(it.trim, 4.2, 0, 1, 5, 16, 1.1, CAPE_SLICES);
+    F.box(it.trim, -5, 15.2, 1, 5, 16, 1.1);
+    const rows = EMBLEMS[it.style];
+    if (rows) emblemBoxes(F, shade(it.trim, 1.1 + 0.25 * Math.sin(t * 0.1)), rows, Math.min(0.75, 7.6 / rows[0].length), it.style === 'rift' ? 2 : 4.5, 1);
+    F.layer = 0;
   }
-  F.layer = 2;
-  F.boxY(it.trim, -5, 0, 1, -4.2, 16, 1.1, CAPE_SLICES);
-  F.boxY(it.trim, 4.2, 0, 1, 5, 16, 1.1, CAPE_SLICES);
-  F.box(it.trim, -5, 15.2, 1, 5, 16, 1.1);
-  if (EMBLEMS[it.style]) emblemBoxes(F, it.trim, EMBLEMS[it.style], Math.min(0.75, 7.6 / EMBLEMS[it.style][0].length), 4.5, 1);
-  F.layer = 0;
   F.bend = null;
   F.p = saved;
 }
 
-// Glowing trim patterns (# = glow colour, + = accent). Same as the mod.
-const TRIM_PATTERNS = {"paws": {"body": ["########", "........", "..#..#..", ".#.##.#.", "...##...", "..####..", "..####..", "........", "........", "+......+", ".+....+.", "..++++.."], "arm": ["####", "....", "....", "....", ".#..", "..#.", ".#..", "....", "....", "....", "++++", "...."], "leg": ["....", "....", "....", "....", ".##.", "#..#", ".##.", "....", "....", "....", "####", "+..+"]}, "stars": {"body": ["+......+", "...#....", "..###...", "...#....", "......+.", ".+......", ".....#..", "....###.", ".....#..", "..+.....", "........", "+..++..+"], "arm": ["+..+", "....", ".#..", "###.", ".#..", "....", "..+.", "....", ".+..", "....", "....", "++++"], "leg": ["....", ".+..", "....", "..#.", ".###", "..#.", "....", "+...", "....", "..+.", "####", "...."]}, "hearts": {"body": ["++++++++", "........", ".##..##.", "########", "########", ".######.", "..####..", "...##...", "........", "#..#....", ".##.#..#", "....#.##"], "arm": ["++++", "....", "....", "....", "....", "#...", ".#.#", "..#.", "....", "....", "....", "++++"], "leg": ["....", "....", "....", "....", ".##.", "####", "####", ".##.", "....", "....", "++++", "...."]}, "circuit": {"body": ["########", "#......#", "#.####.#", "#.#..#.#", "#.####.#", "#..##..#", "#..##..#", "#......#", "#.+..+.#", "#......#", "#......#", "########"], "arm": ["####", "#..#", "#..#", "#++#", "#..#", "#..#", "#..#", "#..#", "#++#", "#..#", "#..#", "####"], "leg": ["####", "#..#", "#..#", "#..#", "#++#", "#..#", "#..#", "#..#", "#++#", "#..#", "#..#", "####"]}};
-
-// Standing-pose pivots of each body part, as in the game.
-const PARTS = { head: [0, 0], body: [0, 0], rightArm: [-5, 2], leftArm: [5, 2], rightLeg: [-1.9, 12], leftLeg: [1.9, 12] };
-function trimGrid(F, grid, x0, y0, cellW, d, glow, accent, rowFrom = 0, rowTo = 12) {
-  const cols = grid[0].length;
-  for (const side of [0, 1]) {
-    const z = side === 0 ? -(2 + d) : 2 + d;
-    grid.forEach((row, r) => {
-      if (r < rowFrom || r >= rowTo) return;
-      for (let c = 0; c < cols;) {
-        const ch = row[c];
-        if (ch !== '#' && ch !== '+') { c++; continue; }
-        let e = c; while (e < cols && row[e] === ch) e++;
-        const [xa, xb] = side === 0 ? [x0 + c * cellW, x0 + e * cellW] : [x0 + (cols - e) * cellW, x0 + (cols - c) * cellW];
-        F.box(ch === '#' ? glow : accent, xa, y0 + r, z - 0.06, xb, y0 + r + 1, z + 0.06, true);
-        c = e;
-      }
-    });
-  }
-}
-function trimFaces(F, it, t) {
-  const pat = TRIM_PATTERNS[it.style] || TRIM_PATTERNS.paws;
-  const pulse = 1 + 0.15 * Math.sin(t * 0.12); // brightens and dims, so it glows
-  const glow = shade(it.color, pulse), accent = shade(it.accent, pulse), d = 1.05;
-  // Trims only show on armour, so the preview puts you in a dark armour set (like the game, 1 pixel out).
-  const ARMOR = '#3a3640', ARMOR2 = '#2c2931';
-  const shell = (part, x0, y0, z0, x1, y1, z1, col = ARMOR) => { const saved = F.p.copy(); F.p.translate(PARTS[part][0], PARTS[part][1], 0); F.box(col, x0, y0, z0, x1, y1, z1); F.p = saved; };
-  shell('head', -5, -9, -5, 5, -5.5, 5);
-  shell('body', -5, -1, -3, 5, 13, 3);
-  shell('rightArm', -4, -3, -3, 2, 11, 3, ARMOR2);
-  shell('leftArm', -2, -3, -3, 4, 11, 3, ARMOR2);
-  shell('rightLeg', -3, -1, -3, 3, 13, 3);
-  shell('leftLeg', -3, -1, -3, 3, 13, 3);
-  const at = (part, fn) => { const saved = F.p.copy(); F.p.translate(PARTS[part][0], PARTS[part][1], 0); fn(); F.p = saved; };
-  at('head', () => {
-    const o = 4 + d + 0.02;
-    F.box(glow, -o, -6, -o - 0.06, o, -5.4, -o + 0.06, true);
-    F.box(glow, -o, -6, o - 0.06, o, -5.4, o + 0.06, true);
-    F.box(accent, -0.9, -6.6, -o - 0.14, 0.9, -4.8, -o + 0.02, true);
-  });
-  at('body', () => trimGrid(F, pat.body, -4, 0, 1, d, glow, accent));
-  at('rightArm', () => trimGrid(F, pat.arm, -2.25, -2, 0.75, d, glow, accent));
-  at('leftArm', () => trimGrid(F, pat.arm, -0.75, -2, 0.75, d, glow, accent));
-  at('rightLeg', () => trimGrid(F, pat.leg, -2, 0, 1, d, glow, accent));
-  at('leftLeg', () => trimGrid(F, pat.leg, -2, 0, 1, d, glow, accent));
-}
-
 function cosmeticFaces(t) {
   const F = new Faces(), it = cos.items;
-  if (it.trim.on) trimFaces(F, it.trim, t);
-  if (it.cape.on) capeFaces(F, it.cape, t);
+  if (it.cloak.on) cloakFaces(F, it.cloak, t);
   if (it.wings.on) wingFaces(F, it.wings, t);
-  if (it.halo.on) haloFaces(F, it.halo, t);
+  if (it.crown.on) crownFaces(F, it.crown, t);
   if (it.horns.on) hornFaces(F, it.horns, t);
-  if (it.pet.on) petFaces(F, it.pet, t);
+  if (it.aura.on) auraFaces(F, it.aura, t);
   return F.list;
 }
 
@@ -505,29 +371,6 @@ function drawFaces(ctx, faces, view, behind) {
   }
 }
 
-// Your cape picture, stretched onto the back of the cape (only visible from behind).
-const CAPE_LINES = ["meow!", "nya~", "nyaa~!", "mrrp?", "purr~", "mew!", ":3", "uwu"];
-
-const MEOW_EDGE = '#5b6fd6'; // the art's blue, so the whole cape matches
-function capeLine(chosen) {
-  if (chosen === 'none') return '';
-  return CAPE_LINES.includes(chosen) ? chosen : CAPE_LINES[Math.floor(Date.now() / 2500) % CAPE_LINES.length];
-}
-// The catgirl's line near the bottom of the cape (from cape-lines.png), bouncing and wiggling. Same as the mod.
-const LINES_SHEET = { img: null, fw: 256, fh: 80 * 8, frames: 1, delay: 1000 };
-(() => { const i = new Image(); i.onload = () => { LINES_SHEET.img = i; }; i.src = 'assets/cape-lines.png'; })();
-function capeTextFaces(F, line, t) {
-  const row = Math.max(0, CAPE_LINES.indexOf(line));
-  const w = 9.4, h = (w * 80) / 256, cy = 13.6 - Math.abs(Math.sin(t * 0.35)) * 0.5;
-  const a = Math.sin(t * 0.18) * 0.12, c = Math.cos(a), sn = Math.sin(a);
-  const pts = [[w / 2, -h / 2], [-w / 2, -h / 2], [-w / 2, h / 2], [w / 2, h / 2]].map(([x, y]) => [x * c - y * sn, cy + x * sn + y * c, 1.12]);
-  F.list.push({ pic: true, layer: 2, sheet: LINES_SHEET, v0: row / 8, v1: (row + 1) / 8, pts: pts.map((q) => F.p.apply(F.bend ? F.bend(q) : q)) });
-}
-
-// The built-in animated "Catgirl meow" cape (same picture the game uses).
-const MEOW_SHEET = { img: null, fw: 120, fh: 192, frames: 16, delay: 90 };
-(() => { const i = new Image(); i.onload = () => { MEOW_SHEET.img = i; }; i.src = 'assets/cape-meow.png'; })();
-
 function drawCapePicture(ctx, view, f) {
   const sh0 = f.sheet;
   if (view !== 'back' || !sh0?.img) return;
@@ -541,7 +384,7 @@ function drawCapePicture(ctx, view, f) {
   ctx.restore();
 }
 
-/* ---------- your own cape picture or GIF ---------- */
+/* ---------- your own cloak picture or GIF ---------- */
 const CAPE_W = 60, CAPE_H = 96, CAPE_MAX_FRAMES = 32, CAPE_MAX_PNG = 1536 * 1024;
 
 // Decodes every frame of a picture or (animated) GIF/WebP/PNG. Returns [{ img, ms }], closing nothing.
@@ -593,9 +436,9 @@ function buildStrip(frames, maxFrames) {
 }
 
 async function pickCapePicture() {
-  const file = await safe(() => window.cat.cosmetics.pickCapeFile());
+  const file = await safe(() => window.voidscar.cosmetics.pickCapeFile());
   if (!file) return;
-  $('#cosStatus').textContent = 'Making your cape…';
+  $('#cosStatus').textContent = 'Making your cloak…';
   try {
     const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
     const frames = await decodeFrames(bytes, file.type, file.base64);
@@ -606,14 +449,15 @@ async function pickCapePicture() {
       max = Math.max(1, Math.floor(max / 2)); // too big: use fewer frames
     }
     frames.forEach((f) => f.img.close?.());
-    const meta = await window.cat.cosmetics.saveCapePicture({ png: strip.dataUrl.split(',')[1], frames: strip.frames, delay: strip.delay });
+    const meta = await window.voidscar.cosmetics.saveCapePicture({ png: strip.dataUrl.split(',')[1], frames: strip.frames, delay: strip.delay });
     cos.capeSheet = await loadImg(strip.dataUrl);
-    cos.items.cape.custom = meta;
-    setCos('cape', 'on', true);
+    cos.items.cloak.custom = meta;
+    if (cos.items.cloak.style === 'scarf') setCos('cloak', 'style', 'rift');
+    setCos('cloak', 'on', true);
     renderCosItems();
     if (cos.view2 !== 'back') $('#cosView2 [data-v="back"]').click();
     $('#cosStatus').textContent = 'Not saved yet';
-    toast(meta.frames > 1 ? `Cape GIF ready (${meta.frames} frames)! Click Save to wear it.` : 'Cape picture ready! Click Save to wear it.', 'ok');
+    toast(meta.frames > 1 ? `Cloak GIF ready (${meta.frames} frames). Click Save to wear it.` : 'Cloak picture ready. Click Save to wear it.', 'ok');
   } catch (e) {
     $('#cosStatus').textContent = '';
     toast(`Couldn't use that picture: ${e.message}`, 'err');
@@ -627,16 +471,33 @@ function drawPreview(t) {
     if (cv.width !== GRID[0] * S) { cv.width = GRID[0] * S; cv.height = GRID[1] * S; }
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
-    const it = cos.items;
     const faces = cosmeticFaces(t);
     drawFaces(ctx, faces, view, true);
-    if (it.tail.on && view !== 'back') drawTail(ctx, it.tail, view, t); // behind the body
     drawSkin(ctx, cos.skin, cos.variant, view);
-    if (it.tail.on && view === 'back') drawTail(ctx, it.tail, view, t);
-    if (it.ears.on) drawEars(ctx, it.ears, view, t);
-    if (it.bow.on) drawBow(ctx, it.bow, view);
     drawFaces(ctx, faces, view, false);
   }
+}
+
+/* ---------- controls ---------- */
+function presetsFor(item, key) { return PRESETS[`${item}.${key}`] || PRESETS[item] || VOID_PRESETS; }
+
+function renderCosItems() {
+  $('#cosItems').innerHTML = COS_ITEMS.map((d) => {
+    const v = cos.items[d.id];
+    return `<div class="cos-item ${v.on ? 'on' : ''}" data-item="${d.id}">
+      <header><span class="cos-glyph">${d.icon}</span><b>${d.name}</b>
+        <label class="switch" title="Wear ${esc(d.name)}"><input type="checkbox" data-on="${d.id}" ${v.on ? 'checked' : ''} /><i></i></label></header>
+      ${d.hint ? `<small class="muted cos-hint">${d.hint}</small>` : ''}
+      <div class="colors">${d.styles ? `<div class="seg cos-style">${d.styles.map(([k, l]) => `<button data-style="${d.id}" data-v="${k}" class="${v.style === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${d.colors.map(([key, label]) => `
+        <div class="cos-color"><span>${label}</span><input type="color" data-color="${d.id}.${key}" value="${esc(v[key])}" />
+          <div class="presets-dots">${presetsFor(d.id, key).map((c) => `<button style="background:${c}" data-preset="${d.id}.${key}" data-c="${c}" title="${c}"></button>`).join('')}</div></div>`).join('')}
+      </div>
+        ${d.id === 'cloak' && v.style !== 'scarf' ? `<div class="cos-pic">
+          <button class="ghost small" data-act="cape-pick">${v.custom ? 'Change picture' : 'Use my own picture or GIF…'}</button>
+          ${v.custom ? `<button class="ghost small" data-act="cape-clear">Remove picture</button>` : ''}
+          <small class="muted">${v.custom ? `Your picture is on the back${v.custom.frames > 1 ? ` (${v.custom.frames}-frame GIF)` : ''}. The colours above are for the edges.` : 'PNG, JPG, GIF or WebP. Everyone sees it, so keep it friendly.'}</small>
+        </div>` : ''}</div>`;
+  }).join('');
 }
 
 function animate() {
@@ -649,30 +510,6 @@ function animate() {
   step();
 }
 
-/* ---------- controls ---------- */
-function presetsFor(item, key) { return PRESETS[`${item}.${key}`] || PRESETS[item] || (item === 'bow' ? BOW_PRESETS : key === 'inner' ? INNER_PRESETS : FUR_PRESETS); }
-
-function renderCosItems() {
-  $('#cosItems').innerHTML = COS_ITEMS.map((d) => {
-    const v = cos.items[d.id];
-    return `<div class="cos-item ${v.on ? 'on' : ''}" data-item="${d.id}">
-      <header><span class="emoji">${d.emoji}</span><b>${d.name}</b>
-        <label class="switch" title="Wear ${d.name.toLowerCase()}"><input type="checkbox" data-on="${d.id}" ${v.on ? 'checked' : ''} /><i></i></label></header>
-      ${d.hint ? `<small class="muted cos-hint">${d.hint}</small>` : ''}
-      <div class="colors">${d.styles ? `<div class="seg cos-style">${d.styles.map(([k, l]) => `<button data-style="${d.id}" data-v="${k}" class="${v.style === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${d.colors.map(([key, label]) => `
-        <div class="cos-color"><span>${label}</span><input type="color" data-color="${d.id}.${key}" value="${esc(v[key])}" />
-          <div class="presets-dots">${presetsFor(d.id, key).map((c) => `<button style="background:${c}" data-preset="${d.id}.${key}" data-c="${c}" title="${c}"></button>`).join('')}</div></div>`).join('')}
-
-      </div>
-        ${d.id === 'cape' && v.style === 'catmeow' && !v.custom ? `<div class="cos-lines"><span>Catgirl says</span><div class="seg wrap">${[['cycle', 'All of them'], ...CAPE_LINES.map((l) => [l, l]), ['none', 'Nothing']].map(([k, l]) => `<button data-line="${esc(k)}" class="${(v.line || 'cycle') === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>` : ''}
-        ${d.id === 'cape' ? `<div class="cos-pic">
-          <button class="ghost small" data-act="cape-pick">🖼️ ${v.custom ? 'Change picture' : 'Use my own picture or GIF…'}</button>
-          ${v.custom ? `<button class="ghost small" data-act="cape-clear">Remove picture</button>` : ''}
-          <small class="muted">${v.custom ? `Your picture is on the back${v.custom.frames > 1 ? ` (${v.custom.frames}-frame GIF)` : ''}. Colours above are for the edges.` : 'PNG, JPG, GIF or WebP. Everyone sees it, so keep it friendly.'}</small>
-        </div>` : ''}</div>`;
-  }).join('');
-}
-
 function setCos(item, key, value) {
   cos.items[item][key] = value;
   cos.dirty = true;
@@ -683,64 +520,37 @@ function setCos(item, key, value) {
 
 $('#cosItems').addEventListener('change', (e) => { const on = e.target.closest('[data-on]'); if (on) setCos(on.dataset.on, 'on', on.checked); });
 $('#cosItems').addEventListener('input', (e) => { const c = e.target.closest('[data-color]'); if (c) { const [i, k] = c.dataset.color.split('.'); setCos(i, k, c.value); } });
-$('#cosItems').addEventListener('click', (e) => {
-  const p = e.target.closest('[data-preset]');
-  if (p) { const [i, k] = p.dataset.preset.split('.'); setCos(i, k, p.dataset.c); }
-  const act = e.target.closest('[data-act]');
-  if (act?.dataset.act === 'cape-pick') pickCapePicture();
-  if (act?.dataset.act === 'cape-clear') { delete cos.items.cape.custom; cos.capeSheet = null; setCos('cape', 'on', cos.items.cape.on); renderCosItems(); }
-  const ln = e.target.closest('[data-line]');
-  if (ln) { setCos('cape', 'line', ln.dataset.line); $$('[data-line]').forEach((b) => b.classList.toggle('on', b === ln)); }
-  const st = e.target.closest('[data-style]');
-  if (st) {
-    const item = st.dataset.style, old = cos.items[item].style;
-    setCos(item, 'style', st.dataset.v);
-    // Swap to the new style's usual colour if you hadn't picked your own.
-    if (item === 'wings' && cos.items.wings.color === WING_DEFAULT[old]) setCos('wings', 'color', WING_DEFAULT[st.dataset.v]);
-    $$(`[data-style="${item}"]`).forEach((b) => b.classList.toggle('on', b === st));
-    if (item === 'cape') renderCosItems(); // show or hide the catgirl's lines
-  }
-});
-
-// The top of the head (or the hat layer, if the skin has one there) is usually hair.
-function hairColor(img) {
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 16;
-  const ctx = c.getContext('2d');
-  ctx.drawImage(img, 0, 0, 64, 16, 0, 0, 64, 16);
-  const avg = (x0) => {
-    const d = ctx.getImageData(x0, 0, 8, 8).data;
-    let r = 0, g = 0, b = 0, n = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-    return n >= 8 ? '#' + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('') : null;
-  };
-  return avg(40) || avg(8);
-}
-$('#cosHair').addEventListener('click', () => {
-  if (!cos.skin) { toast("Couldn't load your skin to check its hair colour.", 'err'); return; }
-  const hex = hairColor(cos.skin);
-  if (!hex) { toast("Couldn't find any hair on your skin.", 'err'); return; }
-  setCos('ears', 'color', hex);
-  setCos('tail', 'color', hex);
-  toast('Ears and tail now match your hair 🎨', 'ok');
-});
-
 $('#cosSave').addEventListener('click', async () => {
   if (cos.saving) return;
   cos.saving = true;
   $('#cosSave').disabled = true;
   $('#cosStatus').textContent = 'Saving…';
-  const r = await safe(() => window.cat.cosmetics.save(cos.items));
+  const r = await safe(() => window.voidscar.cosmetics.save(cos.items));
   cos.saving = false;
   $('#cosSave').disabled = false;
   if (!r) { $('#cosStatus').textContent = ''; return; }
   cos.dirty = false;
   if (r.synced) {
     $('#cosStatus').textContent = 'Saved ✓ Everyone can see them';
-    toast('Saved! Everyone playing with Catgirl Client can see them, nya~', 'ok');
+    toast('Saved. Everyone playing with Voidscar Client sees them on you in game.', 'ok');
   } else {
     $('#cosStatus').textContent = "Saved on this PC ✓ (you'll see them in game)";
-    toast(`Saved! You'll see them in game. Others will see them once they can be shared online: ${r.error}`, 'err');
+    toast(`Saved. You'll see them in game. Others will see them once they can be shared online: ${r.error}`, 'err');
+  }
+});
+
+$('#cosItems').addEventListener('click', (e) => {
+  const p = e.target.closest('[data-preset]');
+  if (p) { const [i, k] = p.dataset.preset.split('.'); setCos(i, k, p.dataset.c); }
+  const act = e.target.closest('[data-act]');
+  if (act?.dataset.act === 'cape-pick') pickCapePicture();
+  if (act?.dataset.act === 'cape-clear') { delete cos.items.cloak.custom; cos.capeSheet = null; setCos('cloak', 'on', cos.items.cloak.on); renderCosItems(); }
+  const st = e.target.closest('[data-style]');
+  if (st) {
+    const item = st.dataset.style;
+    setCos(item, 'style', st.dataset.v);
+    $$(`[data-style="${item}"]`).forEach((b) => b.classList.toggle('on', b === st));
+    if (item === 'cloak') renderCosItems(); // the picture button only fits the cloak, not the scarf
   }
 });
 
@@ -751,7 +561,7 @@ async function renderCosmetics() {
   animate();
   if (cos.dirty) return; // keep unsaved changes while you look around the launcher
   let data;
-  try { data = await window.cat.cosmetics.get(); } catch (e) {
+  try { data = await window.voidscar.cosmetics.get(); } catch (e) {
     $('#cosSignin').classList.remove('hidden');
     $('#cosWrap').classList.add('hidden');
     return;
@@ -768,8 +578,8 @@ async function renderCosmetics() {
   $('#cosStatus').textContent = data.synced ? 'Saved ✓' : COS_ITEMS.some((d) => data.items[d.id]?.on) ? "Saved on this PC (not shared online yet)" : '';
 }
 
-// Changed in the game's Catgirl menu: show it here too (unless you're in the middle of editing).
-window.cat?.cosmetics?.onChanged?.(() => {
+// Changed in the game's Voidscar menu: show it here too (unless you're in the middle of editing).
+window.voidscar?.cosmetics?.onChanged?.(() => {
   if ($('#page-cosmetics').classList.contains('active') && !cos.dirty) renderCosmetics();
 });
 

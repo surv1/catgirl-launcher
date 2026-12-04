@@ -1,13 +1,15 @@
-// Installs the Catgirl in-game menu mod (catgirl-client) into Fabric instances.
+// Installs Voidscar Client (the in-game mod, voidscar-client) into Fabric instances.
 // The jar for each Minecraft version is published on the launcher's GitHub releases
-// as catgirl-client-mc<version>.jar by the release workflow.
+// as voidscar-client-v<version>-mc<minecraft version>.jar by the release workflow.
 const fs = require('fs');
 const path = require('path');
 const { fetchJson, download } = require('./net');
 const instances = require('./instances');
 const mods = require('./mods');
 
-const PREFIX = 'catgirl-client-';
+const PREFIX = 'voidscar-client-';
+// The mod's jars from before it was renamed to Voidscar: always removed, so the two never load together.
+const OLD_PREFIX = 'catgirl-client-';
 let releaseCache = { at: 0, data: null };
 
 async function latestRelease(github) {
@@ -22,22 +24,23 @@ async function latestRelease(github) {
 function removeMenuJars(dir, keep) {
   if (!fs.existsSync(dir)) return;
   for (const f of fs.readdirSync(dir)) {
-    if (f.startsWith(PREFIX) && f !== keep) fs.rmSync(path.join(dir, f), { force: true });
+    if ((f.startsWith(PREFIX) && f !== keep) || f.startsWith(OLD_PREFIX)) fs.rmSync(path.join(dir, f), { force: true });
   }
 }
 
 // enabled=false removes the mod; otherwise installs/updates it. Never throws: the game
 // should still launch even if GitHub can't be reached.
-// Settings the in-game mod reads from <game>/config/catgirl-client.json
+// Settings the in-game mod reads from <game>/config/voidscar-client.json
 function writeConfig(inst, settings = {}, discord = {}, launcherCommand = []) {
-  const file = path.join(instances.gameDir(inst.id), 'config', 'catgirl-client.json');
+  const file = path.join(instances.gameDir(inst.id), 'config', 'voidscar-client.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const accent = /^#[0-9a-f]{6}$/i.test(settings.accentHex || '') ? settings.accentHex : '#ff7eb6';
+  fs.rmSync(path.join(path.dirname(file), 'catgirl-client.json'), { force: true }); // from before the rename
+  const accent = /^#[0-9a-f]{6}$/i.test(settings.accentHex || '') ? settings.accentHex : '#a855f7';
   fs.writeFileSync(file, JSON.stringify({
     menuPosition: ['right', 'left', 'top', 'bottom', 'hidden'].includes(settings.menuPosition) ? settings.menuPosition : 'right',
     iconsOnly: !!settings.menuIconsOnly,
     accent,
-    windowTitle: 'CatGirl Client',
+    windowTitle: 'Voidscar Client',
     launcherCommand: Array.isArray(launcherCommand) ? launcherCommand.map(String) : [],
     splashes: settings.splashes !== false,
     nowPlaying: {
@@ -57,26 +60,26 @@ function writeConfig(inst, settings = {}, discord = {}, launcherCommand = []) {
 async function sync(inst, { enabled, github, settings, discord, launcherCommand }, log) {
   const dir = path.join(instances.gameDir(inst.id), 'mods');
   if (!enabled || inst.loader !== 'fabric') { removeMenuJars(dir); return false; }
-  try { writeConfig(inst, settings, discord, launcherCommand); } catch (e) { log(`[Catgirl] Couldn't write menu settings: ${e.message}`); }
+  try { writeConfig(inst, settings, discord, launcherCommand); } catch (e) { log(`[Voidscar] Couldn't write Voidscar Client settings: ${e.message}`); }
   const installed = () => fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.startsWith(PREFIX) && f.endsWith('.jar'));
-  if (!github?.owner || !github?.repo) { log('[Catgirl] In-game menu: no GitHub repo set in config.json yet, skipping.'); return installed(); }
+  if (!github?.owner || !github?.repo) { log('[Voidscar] Voidscar Client: no GitHub repo set in config.json yet, skipping.'); return installed(); }
   try {
     const rel = await latestRelease(github);
-    const want = `${PREFIX}mc${inst.mcVersion}.jar`;
-    const asset = rel.assets?.find((a) => a.name === want);
-    if (!asset) { log(`[Catgirl] In-game menu isn't built for Minecraft ${inst.mcVersion} yet, skipping.`); removeMenuJars(dir); return false; }
-    const fileName = `${PREFIX}${rel.tag_name}-mc${inst.mcVersion}.jar`;
+    const suffix = `-mc${inst.mcVersion}.jar`;
+    const asset = rel.assets?.find((a) => a.name.startsWith(`${PREFIX}v`) && a.name.endsWith(suffix));
+    if (!asset) { log(`[Voidscar] Voidscar Client isn't built for Minecraft ${inst.mcVersion} yet, skipping.`); removeMenuJars(dir); return false; }
+    const fileName = asset.name; // voidscar-client-v<version>-mc<minecraft>.jar
     fs.mkdirSync(dir, { recursive: true });
     removeMenuJars(dir, fileName);
     if (!fs.existsSync(path.join(dir, fileName))) {
-      log(`[Catgirl] Installing in-game menu ${rel.tag_name}`);
+      log(`[Voidscar] Installing Voidscar Client ${rel.tag_name}`);
       await download(asset.browser_download_url, path.join(dir, fileName), { size: asset.size });
     }
     // The menu needs Fabric API.
     const hasFapi = fs.readdirSync(dir).some((f) => /^fabric-api.*\.jar$/i.test(f));
     if (!hasFapi) await mods.install(inst.id, 'fabric-api');
   } catch (e) {
-    log(`[Catgirl] Couldn't update the in-game menu: ${e.message}`);
+    log(`[Voidscar] Couldn't update Voidscar Client: ${e.message}`);
   }
   return installed();
 }

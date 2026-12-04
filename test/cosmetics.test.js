@@ -13,23 +13,26 @@ const cosmetics = require('../src/main/cosmetics');
   const SECRET = 'test-secret-that-is-long-enough';
 
   // ---- pure bits
-  const n = cosmetics.normalize({ ears: { on: 1, color: '#ABCDEF', inner: 'red' }, tail: { on: true, color: 'nope' }, hat: { on: true } });
+  const n = cosmetics.normalize({ horns: { on: 1, color: '#ABCDEF', tip: 'red' }, aura: { on: true, color: 'nope', style: 'embers' }, hat: { on: true } });
   assert.deepStrictEqual(n, {
-    ears: { on: true, color: '#abcdef', inner: '#ffb3d9' }, tail: { on: true, color: '#3b2a2a' }, bow: { on: false, color: '#ff7eb6' },
-    wings: { on: false, color: '#ffffff', style: 'angel' }, halo: { on: false, color: '#ffd34d' }, horns: { on: false, color: '#5a1a1a' }, pet: { on: false, color: '#ffb3d9' },
-    cape: { on: false, color: '#ff7eb6', trim: '#ffffff', style: 'paw', line: 'cycle' },
-    trim: { on: false, color: '#7ec8ff', accent: '#ff7eb6', style: 'paws' },
+    horns: { on: true, color: '#abcdef', style: 'swept', tip: '#c026d3' },
+    cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea' },
+    crown: { on: false, color: '#c4b5fd', style: 'crown' },
+    wings: { on: false, color: '#2e2442', style: 'seraph' },
+    aura: { on: true, color: '#9333ea', style: 'embers', accent: '#f43f5e' },
   });
-  assert.deepStrictEqual(worker.clean({ trim: { on: true, style: 'circuit', accent: '#FFFFFF' } }), { trim: { on: true, color: '#7ec8ff', accent: '#ffffff', style: 'circuit' } });
-  assert.strictEqual(worker.clean({ cape: { on: true, style: 'meow' } }).cape.style, 'meow');
-  assert.strictEqual(cosmetics.normalize({ cape: { style: 'catmeow' } }).cape.style, 'catmeow');
-  assert.strictEqual(cosmetics.normalize({ cape: { line: 'nya~' } }).cape.line, 'nya~');
-  assert.strictEqual(worker.clean({ cape: { on: true, line: 'something rude' } }).cape.line, 'cycle', 'only preset lines');
-  assert.deepStrictEqual(worker.clean({ cape: { on: true, style: 'skull', trim: '#FFD34D' } }), { cape: { on: true, color: '#ff7eb6', trim: '#ffd34d', style: 'paw', line: 'cycle' } });
-  assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'demon', color: '#8B1A1A' } }).wings.style, 'demon');
-  assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'dragon' } }).wings.style, 'angel');
-  assert.deepStrictEqual(worker.clean({ wings: { on: true, style: 'demon' }, pet: { on: true } }), { wings: { on: true, color: '#ffffff', style: 'demon' }, pet: { on: true, color: '#ffb3d9' } });
-  assert.deepStrictEqual(worker.clean({ ears: { on: true, color: '#00FF00' }, evil: { on: true }, bow: 'x' }), { ears: { on: true, color: '#00ff00', inner: '#ffb3d9' } });
+  assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'fallen' } }).wings.style, 'fallen');
+  assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'dragon' } }).wings.style, 'seraph');
+  assert.strictEqual(cosmetics.normalize({ cloak: { style: 'scarf' } }).cloak.style, 'scarf');
+  assert.strictEqual(cosmetics.normalize({ crown: { style: 'halo' } }).crown.style, 'halo');
+  // old saves: the cat cosmetics are gone, but your own cape picture moves onto the cloak
+  const oldSave = cosmetics.normalize({ ears: { on: true }, cape: { on: true, custom: { sha: 'a'.repeat(64), frames: 2, delay: 50 } } });
+  assert.strictEqual(oldSave.ears, undefined);
+  assert.deepStrictEqual(oldSave.cloak.custom, { sha: 'a'.repeat(64), frames: 2, delay: 50 });
+  assert.deepStrictEqual(worker.clean({ aura: { on: true, style: 'rift', accent: '#FFFFFF' } }), { aura: { on: true, color: '#9333ea', style: 'rift', accent: '#ffffff' } });
+  assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'skull', trim: '#FFD34D' } }), { cloak: { on: true, color: '#12101a', style: 'rift', trim: '#ffd34d' } });
+  assert.deepStrictEqual(worker.clean({ wings: { on: true, style: 'fallen' }, crown: { on: true } }), { wings: { on: true, color: '#2e2442', style: 'fallen' }, crown: { on: true, color: '#c4b5fd', style: 'crown' } });
+  assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, ears: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3' } });
   const nonce = await worker.makeNonce(SECRET);
   assert.ok(await worker.checkNonce(SECRET, nonce));
   assert.ok(!(await worker.checkNonce('other-secret', nonce)), 'nonce signed with another secret');
@@ -86,7 +89,7 @@ const cosmetics = require('../src/main/cosmetics');
 
   const API = 'https://api.example.test';
   const acc = { uuid: '0123456789abcdef0123456789abcdef', name: 'Jerrix', mcToken: 'TOKEN' };
-  const items = cosmetics.normalize({ ears: { on: true }, tail: { on: true }, wings: { on: true, style: 'demon', color: '#8b1a1a' }, halo: { on: true } });
+  const items = cosmetics.normalize({ horns: { on: true }, aura: { on: true }, wings: { on: true, style: 'fallen', color: '#7f1d1d' }, crown: { on: true, style: 'halo' } });
 
   // ---- saving works end to end
   const r = await cosmetics.saveAndSync(API, acc, items);
@@ -95,10 +98,10 @@ const cosmetics = require('../src/main/cosmetics');
   const res = await fetch(`${API}/v1/cosmetics?uuids=${acc.uuid},ffffffffffffffffffffffffffffffff,not-a-uuid`);
   const all = await res.json();
   assert.deepStrictEqual(Object.keys(all), [acc.uuid]);
-  assert.strictEqual(all[acc.uuid].ears.on, true);
-  assert.strictEqual(all[acc.uuid].bow.on, false);
-  assert.strictEqual(all[acc.uuid].wings.style, 'demon');
-  assert.strictEqual(all[acc.uuid].halo.on, true);
+  assert.strictEqual(all[acc.uuid].horns.on, true);
+  assert.strictEqual(all[acc.uuid].cloak.on, false);
+  assert.strictEqual(all[acc.uuid].wings.style, 'fallen');
+  assert.strictEqual(all[acc.uuid].crown.style, 'halo');
 
   // ---- someone else can't save as you
   const signNonce = (c, nonce) => {
@@ -109,7 +112,7 @@ const cosmetics = require('../src/main/cosmetics');
   let ch = await (await fetch(`${API}/v1/challenge`, { method: 'POST' })).json();
   const other = certFor(PROFILES.OTHER);
   // their own valid key, but claiming to be you
-  let bad = await fetch(`${API}/v1/me`, { method: 'PUT', body: JSON.stringify({ uuid: acc.uuid, nonce: ch.nonce, cert: certBody(other), sig: signNonce(other, ch.nonce), cosmetics: { bow: { on: true } } }) });
+  let bad = await fetch(`${API}/v1/me`, { method: 'PUT', body: JSON.stringify({ uuid: acc.uuid, nonce: ch.nonce, cert: certBody(other), sig: signNonce(other, ch.nonce), cosmetics: { cloak: { on: true } } }) });
   assert.strictEqual(bad.status, 403, "another player's key can't save as you");
   // a key Mojang never signed
   const forged = certFor(acc.uuid); forged.publicKeySignatureV2 = other.publicKeySignatureV2;
@@ -134,16 +137,16 @@ const cosmetics = require('../src/main/cosmetics');
   // ---- wrong token: saved locally, not online, with a readable reason
   PROFILES.TOKEN3 = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
   const acc3 = { uuid: PROFILES.TOKEN3, name: 'Friend', mcToken: 'EXPIRED' };
-  const r2 = await cosmetics.saveAndSync(API, acc3, { ...items, bow: { on: true, color: '#ffffff' } });
+  const r2 = await cosmetics.saveAndSync(API, acc3, { ...items, cloak: { on: true, color: '#ffffff' } });
   assert.strictEqual(r2.synced, false);
   assert.match(r2.error, /login has expired/);
-  assert.strictEqual(cosmetics.get(acc3.uuid).items.bow.on, true);
+  assert.strictEqual(cosmetics.get(acc3.uuid).items.cloak.on, true);
   assert.strictEqual(cosmetics.get(acc3.uuid).synced, false);
   // the launch-time retry fixes it once the login works
   await cosmetics.retryIfNeeded(API, { ...acc3, mcToken: 'TOKEN3' });
   assert.strictEqual(cosmetics.get(acc3.uuid).synced, true);
   const after = await (await fetch(`${API}/v1/cosmetics?uuids=${acc3.uuid}`)).json();
-  assert.strictEqual(after[acc3.uuid].bow.color, '#ffffff');
+  assert.strictEqual(after[acc3.uuid].cloak.color, '#ffffff');
   // the signed key is reused while it's valid, even if the login token has expired since
   const calls = certCalls;
   assert.strictEqual((await cosmetics.saveAndSync(API, { ...acc, mcToken: 'EXPIRED' }, items)).synced, true);
@@ -157,10 +160,10 @@ const cosmetics = require('../src/main/cosmetics');
   // ---- the file the in-game mod reads
   const game = path.join(tmp, 'game');
   cosmetics.writeForGame(game, API, acc);
-  const forGame = JSON.parse(fs.readFileSync(path.join(game, 'config', 'catgirl-cosmetics.json'), 'utf8'));
+  const forGame = JSON.parse(fs.readFileSync(path.join(game, 'config', 'voidscar-cosmetics.json'), 'utf8'));
   assert.strictEqual(forGame.api, API);
   assert.strictEqual(forGame.uuid, acc.uuid);
-  assert.strictEqual(forGame.items.ears.on, true);
+  assert.strictEqual(forGame.items.horns.on, true);
 
   // ---- cape pictures: saved on this PC, uploaded with the cosmetics, served to everyone
   const zlib = require('zlib');
@@ -177,11 +180,11 @@ const cosmetics = require('../src/main/cosmetics');
   const custom = cosmetics.saveCapePicture(strip.toString('base64'), 3, 70);
   assert.strictEqual(custom.frames, 3);
   assert.strictEqual(custom.sha, crypto.createHash('sha256').update(strip).digest('hex'));
-  const withCape = cosmetics.normalize({ ...items, cape: { on: true, style: 'meow', custom } });
-  assert.deepStrictEqual(withCape.cape.custom, custom);
+  const withCape = cosmetics.normalize({ ...items, cloak: { on: true, style: 'sigil', custom } });
+  assert.deepStrictEqual(withCape.cloak.custom, custom);
   const r4 = await cosmetics.saveAndSync(API, acc, withCape);
   assert.strictEqual(r4.synced, true, r4.error);
-  const online = (await (await fetch(`${API}/v1/cosmetics?uuids=${acc.uuid}`)).json())[acc.uuid].cape;
+  const online = (await (await fetch(`${API}/v1/cosmetics?uuids=${acc.uuid}`)).json())[acc.uuid].cloak;
   assert.strictEqual(online.image, custom.sha);
   assert.strictEqual(online.frames, 3);
   assert.strictEqual(online.delay, 70);
@@ -191,10 +194,10 @@ const cosmetics = require('../src/main/cosmetics');
   assert.ok(Buffer.from(await served.arrayBuffer()).equals(strip));
   // the game gets your own picture straight from this PC
   cosmetics.writeForGame(path.join(tmp, 'game2'), API, acc, { showCapePictures: false });
-  const g2 = JSON.parse(fs.readFileSync(path.join(tmp, 'game2', 'config', 'catgirl-cosmetics.json'), 'utf8'));
+  const g2 = JSON.parse(fs.readFileSync(path.join(tmp, 'game2', 'config', 'voidscar-cosmetics.json'), 'utf8'));
   assert.strictEqual(g2.showCapePictures, false);
-  assert.strictEqual(g2.items.cape.image, custom.sha);
-  assert.ok(fs.existsSync(g2.items.cape.file));
+  assert.strictEqual(g2.items.cloak.image, custom.sha);
+  assert.ok(fs.existsSync(g2.items.cloak.file));
   // moderation: an admin can take a picture down, and it can't come back
   env.ADMIN_TOKEN = 'admin-secret';
   let down = await fetch(`${API}/v1/admin/remove-cape`, { method: 'POST', headers: { authorization: 'Bearer nope' }, body: JSON.stringify({ uuid: acc.uuid }) });
@@ -208,30 +211,30 @@ const cosmetics = require('../src/main/cosmetics');
   // a wrong-sized upload straight to the service is refused
   assert.throws(() => worker.checkCapeImage({ png: png(60, 100).toString('base64'), frames: 1 }), /wrong size/);
 
-  // ---- changes made in the game's Catgirl menu
+  // ---- changes made in the game's Voidscar menu
   const editGame = fs.mkdtempSync(path.join(os.tmpdir(), 'game-'));
   fs.mkdirSync(path.join(editGame, 'config'));
-  const editPath = path.join(editGame, 'config', 'catgirl-cosmetics-edit.json');
+  const editPath = path.join(editGame, 'config', 'voidscar-cosmetics-edit.json');
   const before = cosmetics.get(acc.uuid).items;
-  assert.ok(before.cape.custom, 'test account has a cape picture');
+  assert.ok(before.cloak.custom, 'test account has a cloak picture');
   assert.strictEqual(cosmetics.hasGameEdits(editGame), false);
   assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null, 'nothing to apply');
   fs.writeFileSync(editPath, JSON.stringify({ uuid: acc.uuid.replace(/-/g, ''), at: 1, items: {
-    ears: { on: true, color: '#5A3A28', inner: '#fff4ea' }, tail: { on: false }, wings: { style: 'demon' },
-    cape: { on: true, style: 'heart', custom: { sha: 'f'.repeat(64) } }, hat: { on: true }, horns: { color: 'not a colour' },
+    horns: { on: true, color: '#5A3A28', tip: '#fff4ea', style: 'ram' }, aura: { on: false }, wings: { style: 'fallen' },
+    cloak: { on: true, style: 'scar', custom: { sha: 'f'.repeat(64) } }, hat: { on: true }, crown: { color: 'not a colour' },
   } }));
   assert.strictEqual(cosmetics.hasGameEdits(editGame), true);
   const merged = cosmetics.applyGameEdits(editGame, acc);
   assert.strictEqual(fs.existsSync(editPath), false, 'edit file is used up');
-  assert.deepStrictEqual(merged.ears, { on: true, color: '#5a3a28', inner: '#fff4ea' });
-  assert.strictEqual(merged.tail.on, false);
-  assert.strictEqual(merged.wings.style, 'demon');
-  assert.strictEqual(merged.cape.style, 'heart');
-  assert.deepStrictEqual(merged.cape.custom, before.cape.custom, 'the game cannot change your cape picture');
-  assert.strictEqual(merged.horns.color, '#5a1a1a', 'bad colours fall back to the default');
+  assert.deepStrictEqual(merged.horns, { on: true, color: '#5a3a28', style: 'ram', tip: '#fff4ea' });
+  assert.strictEqual(merged.aura.on, false);
+  assert.strictEqual(merged.wings.style, 'fallen');
+  assert.strictEqual(merged.cloak.style, 'scar');
+  assert.deepStrictEqual(merged.cloak.custom, before.cloak.custom, 'the game cannot change your cloak picture');
+  assert.strictEqual(merged.crown.color, '#c4b5fd', 'bad colours fall back to the default');
   assert.strictEqual(merged.hat, undefined);
   // someone else's edits (another account) are thrown away
-  fs.writeFileSync(editPath, JSON.stringify({ uuid: 'a'.repeat(32), items: { ears: { on: false } } }));
+  fs.writeFileSync(editPath, JSON.stringify({ uuid: 'a'.repeat(32), items: { horns: { on: false } } }));
   assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null);
   assert.strictEqual(fs.existsSync(editPath), false);
   // a broken file doesn't crash anything
