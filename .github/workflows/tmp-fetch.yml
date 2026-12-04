@@ -1,0 +1,9 @@
+name: tmp fetch
+on: { push: { branches: [tmp-fetch-motion] } }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: mkdir p && cd p && npm pack motion@12 framer-motion@12 motion-dom@12 motion-utils@12 && ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: motion, path: p/*.tgz }
