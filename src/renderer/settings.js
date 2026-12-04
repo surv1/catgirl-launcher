@@ -179,12 +179,13 @@ function gameHtml() {
       + toggle('game', 'shareServers', 'Share servers.dat', 'One multiplayer server list everywhere.', { disabled: !g.shareOptions })
       + toggle('game', 'sharePacks', 'Share resource packs & shader packs', 'One real folder for each, linked into every instance, so a pack is stored once. Turning it off gives each instance its own copy back.')
       + toggle('game', 'showSnapshots', 'Show snapshot versions', 'Test versions of Minecraft in the version list.'))
-    + group('Voidscar Client (Fabric)', toggle('game', 'voidscarMenu', 'Voidscar title screen & menu', 'The void island title screen, the window name and the Right Shift menu.')
-      + toggle('game', 'readyAddons', 'Keep the menu\'s add-ons ready', 'Installs Sodium, Iris and friends once, so they switch on instantly from Right Shift.', { disabled: !g.voidscarMenu })
-      + toggle('game', 'splashes', 'Voidscar splash text', '', { disabled: !g.voidscarMenu })
-      + toggle('game', 'nowPlaying', 'Now playing card', 'Shows the song you\'re listening to in game (Windows).', { disabled: !g.voidscarMenu })
+    + group('In game (Fabric)', toggle('game', 'cosmeticsMod', 'Voidscar Cosmetics', `Your cosmetics, walk style and emotes in Minecraft, and every other Voidscar player's. Hold ${'B'} for your emote wheel. Nothing else in the game changes.`)
       + toggle('game', 'showCapePictures', 'Show other players\' cloak pictures', 'Off shows their cloaks in plain colours.')
-      + seg('game', 'menuPosition', [['right', 'Right'], ['left', 'Left'], ['top', 'Top'], ['bottom', 'Bottom'], ['hidden', 'Hidden']], 'Title screen buttons', ''));
+      + toggle('game', 'voidscarMenu', 'Classic Voidscar Client', 'The old void title screen and Right Shift menu of built-in mods. Off unless you want them.')
+      + (g.voidscarMenu ? toggle('game', 'readyAddons', 'Keep the menu\'s add-ons ready', 'Installs Sodium, Iris and friends once, so they switch on instantly from Right Shift.')
+        + toggle('game', 'splashes', 'Voidscar splash text', '')
+        + toggle('game', 'nowPlaying', 'Now playing card', 'Shows the song you\'re listening to in game (Windows).')
+        + seg('game', 'menuPosition', [['right', 'Right'], ['left', 'Left'], ['top', 'Top'], ['bottom', 'Bottom'], ['hidden', 'Hidden']], 'Title screen buttons', '') : ''));
 }
 
 function networkHtml() {

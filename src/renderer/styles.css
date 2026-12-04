@@ -710,3 +710,22 @@ body[data-theme="ash"] .ibox { background: var(--panel); }
 @media (max-width: 1100px) { .igrid { grid-template-columns: 1fr; } .stats-row { grid-template-columns: repeat(3, 1fr); } .insp-id { padding-right: 0; } .insp-play { position: static !important; margin-top: 12px; align-items: stretch; width: auto; } }
 body.perf .pill, body.perf .insp-tabs, body.perf .insp-body { backdrop-filter: none; }
 body.perf .insp-body, body.perf .insp-tabs { background: rgba(18, 13, 32, .97); }
+
+/* ================= Studio: emote wheel configurator ================= */
+.wheel-config { grid-column: 1 / -1; margin-top: 8px; padding: 16px; border-radius: 10px; background: rgba(14, 10, 26, .72); border: 1px solid rgba(168, 85, 247, .18); }
+.wheel-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.wheel-head b { font: 700 15px var(--display); }
+.wheel-head small { color: var(--muted); flex: 1; min-width: 220px; }
+kbd { display: inline-grid; place-items: center; min-width: 22px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-bottom-width: 2px; font: 700 12px var(--display); color: var(--text); }
+.wheel { position: relative; height: 340px; margin: 6px auto 0; max-width: 420px; }
+.wheel-ring { position: absolute; left: 50%; top: 50%; width: 244px; height: 244px; translate: -50% -50%; border-radius: 50%; border: 1px dashed rgba(168, 85, 247, .35); box-shadow: 0 0 60px -20px var(--accent) inset; }
+.wheel-core { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 35%, #120e1f), #0c0a14); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
+.wheel-slot { position: absolute; translate: -50% -50%; width: 96px; height: 70px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: #120e1f; border: 1px solid rgba(168, 85, 247, .25); color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.wheel-slot:hover { border-color: var(--accent); transform: scale(1.04); }
+.wheel-slot.sel { border-color: var(--accent-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 24px -4px var(--accent); }
+.wheel-slot.empty { border-style: dashed; color: var(--muted); }
+.wheel-slot i { font-style: normal; font-size: 20px; line-height: 1; }
+.wheel-slot small { font-size: 10.5px; font-weight: 600; text-align: center; line-height: 1.15; padding: 0 4px; }
+.wheel-slot .clear { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: none; place-items: center; font-size: 10px; background: #2a1f3d; border: 1px solid rgba(255,255,255,.15); }
+.wheel-slot:hover .clear { display: grid; }
+.wheel-slot .clear:hover { background: var(--scar); }

@@ -3,9 +3,15 @@
 //
 // GET  /v1/cape/<sha256>.png                → a custom cape picture (public, cached forever)
 // POST /v1/admin/remove-cape { uuid }       → takes down someone's cape picture (needs ADMIN_TOKEN)
-// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, scarf, crown, wings, aura } }   (public, cached)
+// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, scarf, crown, wings, aura, visor, walk, emotes } }   (public, cached)
 // POST /v1/challenge                        → { nonce }   (one-time code, valid 2 minutes)
 // PUT  /v1/me  { uuid, nonce, cert, sig, cosmetics, capeImage? } → saves your cosmetics
+// POST /v1/live/token { uuid, nonce, cert, sig } → { token, expires }  (for the live connection, 24 h)
+// GET  /v1/live?token=…&room=<16 hex>  (WebSocket) → live emotes and looks between players on the
+//      same server. One Durable Object (LiveRoom) per server; messages are tiny JSON:
+//        you → { t: 'look', look } · { t: 'emote', id } · { t: 'stop' } · { t: 'ping' }
+//        you ← { t: 'peers', looks: { uuid: look } } · { t: 'look', u, look } · { t: 'emote', u, id, at }
+//              { t: 'stop', u } · { t: 'leave', u } · { t: 'pong' }
 //
 // Proving you own an account without ever sending us your login: the launcher asks Mojang for the
 // player's chat-signing key (the same one Minecraft uses to sign chat). Mojang hands out a key pair
@@ -22,16 +28,12 @@ const MOJANG_CERT_KEYS = [
   "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ=="
 ];
 
-// Each item: its default colour, its styles (the first is the default) and its second colour, if any.
-// Every item also has a glow strength, 0 to 100 (70 if missing).
-export const ITEMS = {
-  horns: { color: '#1a1524', styles: ['swept', 'ram'], second: ['tip', '#c026d3'] },
-  cloak: { color: '#12101a', styles: ['rift', 'sigil', 'scar', 'plain'], second: ['trim', '#9333ea'] },
-  scarf: { color: '#171226', styles: ['void', 'tattered', 'crimson'], second: ['trim', '#a855f7'] },
-  crown: { color: '#c4b5fd', styles: ['crown', 'halo'] },
-  wings: { color: '#2e2442', styles: ['seraph', 'fallen'] },
-  aura: { color: '#9333ea', styles: ['embers', 'rift', 'sparks', 'runes'], second: ['accent', '#f43f5e'] },
-};
+// What can be worn, walk styles and emotes: shared/cosmetics-schema.ts (copied here as schema.js).
+import { SCHEMA } from './schema.js';
+export const ITEMS = Object.fromEntries(SCHEMA.items.map((it) => [it.id, {
+  color: it.color, styles: it.styles.map((st) => st.id), ...(it.second ? { second: [it.second[0], it.second[2]] } : {}),
+}]));
+const WALK_IDS = SCHEMA.walks.map((w) => w.id), EMOTE_IDS = new Set(SCHEMA.emotes.map((e) => e.id));
 const MAX_UUIDS = 60;
 const NONCE_TTL_MS = 2 * 60 * 1000;
 // Custom cape pictures: a PNG "film strip" of frames stacked top to bottom, each 60×96 (cape shape).
@@ -78,9 +80,18 @@ export function clean(input) {
     out[k] = { on: !!v.on, color: color(v.color, def.color), style: def.styles.includes(v.style) ? v.style : def.styles[0] };
     if (def.second) out[k][def.second[0]] = color(v[def.second[0]], def.second[1]);
     const g = Number(v.glow);
-    out[k].glow = v.glow !== undefined && v.glow !== null && v.glow !== '' && Number.isFinite(g) ? Math.max(0, Math.min(100, Math.round(g))) : 70;
+    out[k].glow = glowOf(v.glow, 70);
   }
+  // how you walk, and the colours of your emotes (your wheel stays on your PC)
+  const w = input.walk;
+  if (w && typeof w === 'object') out.walk = { style: WALK_IDS.includes(w.style) ? w.style : 'default', color: color(w.color, '#9333ea'), accent: color(w.accent, '#c026d3'), glow: glowOf(w.glow, 60) };
+  const e = input.emotes;
+  if (e && typeof e === 'object') out.emotes = { color: color(e.color, '#9333ea'), accent: color(e.accent, '#c026d3'), glow: glowOf(e.glow, 75) };
   return out;
+}
+function glowOf(v, d) {
+  const g = Number(v);
+  return v !== undefined && v !== null && v !== '' && Number.isFinite(g) ? Math.max(0, Math.min(100, Math.round(g))) : d;
 }
 
 const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -146,6 +157,91 @@ export async function verifyPlayer(keys, { uuid, nonce, cert, sig }, now = Date.
 
 const normUuid = (u) => String(u || '').toLowerCase().replace(/-/g, '');
 
+// A pass for the live connection: "<uuid>.<expires ms>.<hmac>", made after the same ownership check
+// as saving cosmetics, so nobody can send emotes as someone else.
+const LIVE_TTL_MS = 24 * 60 * 60 * 1000;
+export async function makeLiveToken(secret, uuid, now = Date.now()) {
+  const exp = now + LIVE_TTL_MS;
+  return { token: `${uuid}.${exp}.${(await hmac(secret, `live.${uuid}.${exp}`)).slice(0, 40)}`, expires: exp };
+}
+export async function checkLiveToken(secret, token, now = Date.now()) {
+  const m = /^([0-9a-f]{32})\.(\d{10,16})\.([0-9a-f]{40})$/.exec(String(token || ''));
+  if (!m || Number(m[2]) < now) return null;
+  return (await hmac(secret, `live.${m[1]}.${m[2]}`)).slice(0, 40) === m[3] ? m[1] : null;
+}
+
+// Checks a nonce + Mojang-signed proof (the same as PUT /v1/me). Returns { uuid } or { error, status }.
+async function proveOwner(env, body) {
+  if (!body) return { error: 'Bad request', status: 400 };
+  if (!(await checkNonce(env.NONCE_SECRET, body.nonce))) return { error: 'That code expired. Try again.', status: 400 };
+  const used = `n:${body.nonce}`;
+  if (await env.COSMETICS.get(used)) return { error: 'That code was already used. Try again.', status: 400 };
+  let uuid;
+  try { uuid = await verifyPlayer(await mojangKeys(env), body); } catch (e) { return { error: e.message, status: e.message === 'Bad request' ? 400 : 403 }; }
+  await env.COSMETICS.put(used, '1', { expirationTtl: 300 });
+  return { uuid };
+}
+
+/* ------------------------------------------------------------------ live rooms
+   One per Minecraft server (the room id is a hash of the server address, so we never learn it).
+   Uses WebSocket hibernation: an idle room costs nothing. */
+export class LiveRoom {
+  constructor(state) { this.state = state; }
+
+  async fetch(request) {
+    const uuid = request.headers.get('x-voidscar-uuid');
+    if (!uuid) return new Response('no', { status: 400 });
+    // one connection per player: a newer one replaces the old
+    for (const ws of this.state.getWebSockets(uuid)) { try { ws.close(4000, 'replaced'); } catch { /* gone */ } }
+    const [client, server] = Object.values(new WebSocketPair());
+    this.state.acceptWebSocket(server, [uuid]);
+    server.serializeAttachment({ uuid, look: null, emotes: [] });
+    const looks = {};
+    for (const ws of this.state.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a && a.uuid !== uuid && a.look) looks[a.uuid] = a.look;
+    }
+    server.send(JSON.stringify({ t: 'peers', looks }));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  broadcast(from, msg) {
+    const text = JSON.stringify(msg);
+    for (const ws of this.state.getWebSockets()) {
+      if (ws === from) continue;
+      try { ws.send(text); } catch { /* closing */ }
+    }
+  }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 4096) return;
+    let m;
+    try { m = JSON.parse(raw); } catch { return; }
+    const a = ws.deserializeAttachment() || {};
+    if (m.t === 'ping') return ws.send('{"t":"pong"}');
+    if (m.t === 'look') {
+      a.look = clean(m.look);
+      ws.serializeAttachment(a);
+      return this.broadcast(ws, { t: 'look', u: a.uuid, look: a.look });
+    }
+    if (m.t === 'emote' && EMOTE_IDS.has(m.id)) {
+      const now = Date.now();
+      a.emotes = (a.emotes || []).filter((x) => now - x < 60000);
+      if (a.emotes.length >= SCHEMA.live.maxEmotesPerMinute) return;
+      a.emotes.push(now);
+      ws.serializeAttachment(a);
+      return this.broadcast(ws, { t: 'emote', u: a.uuid, id: m.id, at: now });
+    }
+    if (m.t === 'stop') return this.broadcast(ws, { t: 'stop', u: a.uuid });
+  }
+
+  async webSocketClose(ws) {
+    const a = ws.deserializeAttachment();
+    if (a?.uuid) this.broadcast(ws, { t: 'leave', u: a.uuid });
+  }
+  async webSocketError(ws) { await this.webSocketClose(ws); }
+}
+
 async function getMany(env, uuids) {
   const result = {};
   await Promise.all(uuids.map(async (u) => {
@@ -175,15 +271,28 @@ export default {
         return json({ nonce: await makeNonce(env.NONCE_SECRET) });
       }
 
+      if (request.method === 'POST' && url.pathname === '/v1/live/token') {
+        const p = await proveOwner(env, await request.json().catch(() => null));
+        if (p.error) return json({ error: p.error }, p.status);
+        return json(await makeLiveToken(env.NONCE_SECRET, p.uuid));
+      }
+
+      if (url.pathname === SCHEMA.live.path) {
+        if (request.headers.get('upgrade') !== 'websocket') return json({ error: 'Expected a WebSocket' }, 426);
+        if (!env.LIVE) return json({ error: 'Live sync is not set up on this server' }, 503);
+        const uuid = await checkLiveToken(env.NONCE_SECRET, url.searchParams.get('token'));
+        if (!uuid) return json({ error: 'Bad or expired live pass' }, 401);
+        const room = /^[0-9a-f]{16}$/.test(url.searchParams.get('room') || '') ? url.searchParams.get('room') : 'lobby';
+        const headers = new Headers(request.headers);
+        headers.set('x-voidscar-uuid', uuid);
+        return env.LIVE.get(env.LIVE.idFromName(room)).fetch(new Request(request.url, { headers }));
+      }
+
       if (request.method === 'PUT' && url.pathname === '/v1/me') {
         const body = await request.json().catch(() => null);
-        if (!body) return json({ error: 'Bad request' }, 400);
-        if (!(await checkNonce(env.NONCE_SECRET, body.nonce))) return json({ error: 'That code expired. Try again.' }, 400);
-        const used = `n:${body.nonce}`;
-        if (await env.COSMETICS.get(used)) return json({ error: 'That code was already used. Try again.' }, 400);
-        let uuid;
-        try { uuid = await verifyPlayer(await mojangKeys(env), body); } catch (e) { return json({ error: e.message }, e.message === 'Bad request' ? 400 : 403); }
-        await env.COSMETICS.put(used, '1', { expirationTtl: 300 });
+        const p = await proveOwner(env, body);
+        if (p.error) return json({ error: p.error }, p.status);
+        const uuid = p.uuid;
         const cosmetics = clean(body.cosmetics);
         if (body.capeImage && cosmetics.cloak) {
           let img;

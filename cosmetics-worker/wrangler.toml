@@ -10,3 +10,12 @@ id = "PUT_YOUR_KV_NAMESPACE_ID_HERE"
 
 # Then add the secret once:  npx wrangler secret put NONCE_SECRET
 # And route it to api.catgirlclient.lol in the dashboard (Worker → Settings → Domains & Routes).
+
+# Live emotes and looks between players on the same server (WebSocket + one Durable Object per server).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+
+[[migrations]]
+tag = "v1-live"
+new_sqlite_classes = ["LiveRoom"]

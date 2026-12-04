@@ -6,24 +6,17 @@ const fs = require('fs');
 const path = require('path');
 const paths = require('./paths');
 
-// Each item's styles (the first is the default) and, for some, a second colour. Same as the service.
-const STYLES = {
-  horns: ['swept', 'ram'],
-  cloak: ['rift', 'sigil', 'scar', 'plain'],
-  scarf: ['void', 'tattered', 'crimson'],
-  crown: ['crown', 'halo'],
-  wings: ['seraph', 'fallen'],
-  aura: ['embers', 'rift', 'sparks', 'runes'],
-};
-const DEFAULTS = {
-  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3', glow: 70 },
-  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea', glow: 70 },
-  scarf: { on: false, color: '#171226', style: 'void', trim: '#a855f7', glow: 70 },
-  crown: { on: false, color: '#c4b5fd', style: 'crown', glow: 70 },
-  wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
-  aura: { on: false, color: '#9333ea', style: 'embers', accent: '#f43f5e', glow: 70 },
-};
-const SECOND = { horns: 'tip', cloak: 'trim', scarf: 'trim', aura: 'accent' };
+// Everything that can be worn, every walk style and emote: shared/cosmetics-schema.ts (via schema.json).
+const SCHEMA = require('./schema.json');
+const STYLES = {}, DEFAULTS = {}, SECOND = {};
+for (const it of SCHEMA.items) {
+  STYLES[it.id] = it.styles.map((s) => s.id);
+  DEFAULTS[it.id] = { on: false, color: it.color, style: it.styles[0].id, ...(it.second ? { [it.second[0]]: it.second[2] } : {}), glow: 70 };
+  if (it.second) SECOND[it.id] = it.second[0];
+}
+const WALK_IDS = SCHEMA.walks.map((w) => w.id), EMOTE_IDS = SCHEMA.emotes.map((e) => e.id);
+const WALK_DEFAULT = { style: 'default', color: '#9333ea', accent: '#c026d3', glow: 60 };
+const EMOTES_DEFAULT = { color: '#9333ea', accent: '#c026d3', glow: 75 };
 const ITEMS = Object.keys(DEFAULTS);
 const UA = 'VoidscarLauncher (+https://catgirlclient.lol)';
 const hexColor = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
@@ -53,6 +46,15 @@ function normalize(input) {
   // Your own cloak picture (from before the cloak had its name, it lived on "cape": keep it).
   const c = (src.cloak && src.cloak.custom) || (!src.cloak && src.cape && src.cape.custom);
   if (c && /^[0-9a-f]{64}$/.test(c.sha || '')) out.cloak.custom = { sha: c.sha, frames: clampInt(c.frames, 1, MAX_FRAMES, 1), delay: clampInt(c.delay, 20, 2000, 100) };
+  // how you walk, and your emotes' colours and wheel
+  const w = src.walk && typeof src.walk === 'object' ? src.walk : {};
+  out.walk = { style: WALK_IDS.includes(w.style) ? w.style : 'default', color: hexColor(w.color, WALK_DEFAULT.color), accent: hexColor(w.accent, WALK_DEFAULT.accent), glow: glowOf(w.glow, WALK_DEFAULT.glow) };
+  const e = src.emotes && typeof src.emotes === 'object' ? src.emotes : {};
+  const wheel = Array.isArray(e.wheel) ? e.wheel : SCHEMA.wheel.defaults;
+  out.emotes = {
+    color: hexColor(e.color, EMOTES_DEFAULT.color), accent: hexColor(e.accent, EMOTES_DEFAULT.accent), glow: glowOf(e.glow, EMOTES_DEFAULT.glow),
+    wheel: Array.from({ length: SCHEMA.wheel.slots }, (_, i) => (EMOTE_IDS.includes(wheel[i]) ? wheel[i] : null)),
+  };
   return out;
 }
 
@@ -143,6 +145,32 @@ function signWithPlayerKey(cert, nonce) {
   };
 }
 
+// A one-time code from the service, signed with your Minecraft chat key: proves the account is yours.
+async function prove(api, account) {
+  if (!api) throw new Error('No cosmetics service is set up yet.');
+  const base = api.replace(/\/+$/, '');
+  let res;
+  try { res = await fetch(`${base}/v1/challenge`, { method: 'POST', headers: { 'User-Agent': UA } }); } catch { throw new Error("Couldn't reach the Voidscar cosmetics service."); }
+  const ch = await asJson(res);
+  if (!res.ok || !ch?.nonce) throw new Error(`The cosmetics service isn't answering right now (${res.status}).`);
+  return { base, body: { uuid: String(account.uuid).replace(/-/g, ''), nonce: ch.nonce, ...signWithPlayerKey(await playerCertificate(account), ch.nonce) } };
+}
+
+// The pass the game uses for live emotes (valid a day; kept in memory and reused).
+const livePasses = new Map();
+async function liveToken(api, account) {
+  const uuid = String(account.uuid).replace(/-/g, '').toLowerCase();
+  const have = livePasses.get(uuid);
+  if (have && have.expires - Date.now() > 2 * 60 * 60 * 1000) return have;
+  const { base, body } = await prove(api, account);
+  const res = await fetch(`${base}/v1/live/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body) });
+  const r = await asJson(res);
+  if (!res.ok || !r?.token) throw new Error(r?.error || `No live pass (${res.status}).`);
+  const pass = { token: r.token, expires: r.expires, url: `${base.replace(/^http/, 'ws')}${SCHEMA.live.path}` };
+  livePasses.set(uuid, pass);
+  return pass;
+}
+
 async function upload(api, account, items) {
   if (!api) throw new Error('No cosmetics service is set up yet.');
   const base = api.replace(/\/+$/, '');
@@ -195,7 +223,7 @@ async function retryIfNeeded(api, account) {
 // Changes made in game (Voidscar menu, Right Shift) land in <game>/config/voidscar-cosmetics-edit.json.
 // Merge them into what's saved for this account (keeping things the game can't change, like your
 // cloak picture) and remove the file. Returns the merged items, or null if there was nothing to apply.
-const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent', 'glow'];
+const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent', 'lens', 'glow'];
 const editFile = (gameDir) => path.join(gameDir, 'config', 'voidscar-cosmetics-edit.json');
 function hasGameEdits(gameDir) { return fs.existsSync(editFile(gameDir)); }
 function applyGameEdits(gameDir, account) {
@@ -225,7 +253,12 @@ function writeForGame(gameDir, api, account, { showCapePictures = true } = {}) {
   // The game reads your own cloak picture straight from this PC, so it shows even before it's online.
   const c = items.cloak.custom;
   if (c) { Object.assign(items.cloak, { image: c.sha, frames: c.frames, delay: c.delay, file: capeFile(c.sha) }); delete items.cloak.custom; }
-  fs.writeFileSync(f, JSON.stringify({ api: api || '', uuid, showCapePictures: showCapePictures !== false, items }, null, 2));
+  const live = uuid ? livePasses.get(uuid) : null;
+  fs.writeFileSync(f, JSON.stringify({
+    api: api || '', uuid, showCapePictures: showCapePictures !== false, items,
+    live: live ? { url: live.url, token: live.token, expires: live.expires } : null,
+    wheelKey: SCHEMA.wheel.key,
+  }, null, 2));
 }
 
-module.exports = { STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };
+module.exports = { SCHEMA, liveToken, STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };

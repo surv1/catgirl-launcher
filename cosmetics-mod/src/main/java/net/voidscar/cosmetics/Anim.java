@@ -1,0 +1,283 @@
+package net.voidscar.cosmetics;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.entity.player.Player;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Walk styles and emotes, played from the keyframes in shared/cosmetics-schema.ts (schema.json in
+ * this jar) — the same data and the same maths as the launcher's 3D studio (studio.js), so what you
+ * preview there is what other players see here.
+ *
+ * A key is [t, rotX, rotY, rotZ, posX, posY, posZ] in degrees and model pixels; between keys the
+ * value eases with smoothstep. "root" moves the whole body, turning around a pivot (pixels below
+ * the neck: 24 = the feet, 12 = the hips).
+ */
+public final class Anim {
+    record Fx(float at, float every, String kind, String color, int count, float height, float spread) {}
+    record Clip(float length, boolean loop, float pivot, float look, Map<String, float[][]> tracks, List<Fx> fx) {}
+    record Walk(String id, String name, Clip cycle, float drag) {}
+    record Emote(String id, String name, Clip clip, float blend, boolean cancelOnMove, int primary, int accent, float bloom) {}
+    /** An emote someone is playing: when it started, and when it was told to stop (or -1). */
+    static final class Playing {
+        final Emote emote; final long start; long end = -1; float lastU = -1;
+        Playing(Emote e, long start) { this.emote = e; this.start = start; }
+    }
+
+    static final List<Walk> WALKS = new ArrayList<>();
+    static final Map<String, Emote> EMOTES = new LinkedHashMap<>();
+    private static String[] defaultWheel = new String[6];
+    static final Map<UUID, Playing> PLAYING = new ConcurrentHashMap<>();
+    private static final String[] BONES = {"head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"};
+    private static final float D2R = (float) (Math.PI / 180);
+
+    private Anim() {}
+
+    // ------------------------------------------------------------------ the schema
+    static void load() {
+        try (InputStream in = Anim.class.getResourceAsStream("/assets/voidscar_cosmetics/schema.json")) {
+            JsonObject s = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (JsonElement el : s.getAsJsonArray("walks")) {
+                JsonObject w = el.getAsJsonObject();
+                WALKS.add(new Walk(w.get("id").getAsString(), w.get("name").getAsString(), w.get("cycle").isJsonNull() ? null : clip(w.getAsJsonObject("cycle")), w.get("drag").getAsFloat()));
+            }
+            for (JsonElement el : s.getAsJsonArray("emotes")) {
+                JsonObject e = el.getAsJsonObject(), d = e.getAsJsonObject("defaults");
+                EMOTES.put(e.get("id").getAsString(), new Emote(e.get("id").getAsString(), e.get("name").getAsString(), clip(e.getAsJsonObject("clip")),
+                    e.get("blend").getAsFloat(), e.get("cancelOnMove").getAsBoolean(), hex(d.get("primary").getAsString()), hex(d.get("accent").getAsString()), d.get("bloom").getAsFloat() / 100F));
+            }
+            JsonArray w = s.getAsJsonObject("wheel").getAsJsonArray("defaults");
+            for (int i = 0; i < 6 && i < w.size(); i++) defaultWheel[i] = w.get(i).isJsonNull() ? null : w.get(i).getAsString();
+        } catch (Exception ex) {
+            VoidscarCosmetics.LOG.error("[Voidscar] Couldn't read the animation schema", ex);
+        }
+    }
+
+    private static Clip clip(JsonObject c) {
+        Map<String, float[][]> tracks = new HashMap<>();
+        for (Map.Entry<String, JsonElement> t : c.getAsJsonObject("tracks").entrySet()) {
+            JsonArray keys = t.getValue().getAsJsonArray();
+            float[][] k = new float[keys.size()][7];
+            for (int i = 0; i < keys.size(); i++) {
+                JsonArray key = keys.get(i).getAsJsonArray();
+                for (int j = 0; j < 7 && j < key.size(); j++) k[i][j] = key.get(j).getAsFloat();
+            }
+            tracks.put(t.getKey(), k);
+        }
+        List<Fx> fx = new ArrayList<>();
+        for (JsonElement el : c.getAsJsonArray("fx")) {
+            JsonObject f = el.getAsJsonObject();
+            fx.add(new Fx(f.has("at") ? f.get("at").getAsFloat() : -1, f.has("every") ? f.get("every").getAsFloat() : 0, f.get("kind").getAsString(),
+                f.get("color").getAsString(), f.get("count").getAsInt(), f.get("height").getAsFloat(), f.get("spread").getAsFloat()));
+        }
+        return new Clip(c.get("length").getAsFloat(), c.get("loop").getAsBoolean(), c.get("pivot").getAsFloat(), c.get("look").getAsFloat(), tracks, fx);
+    }
+
+    private static int hex(String s) { return 0xFF000000 | Integer.parseInt(s.substring(1), 16); }
+
+    static Emote emote(String id) { return id == null ? null : EMOTES.get(id); }
+    static String[] defaultWheel() { return defaultWheel.clone(); }
+    static int walkIndex(String id) { for (int i = 0; i < WALKS.size(); i++) if (WALKS.get(i).id.equals(id)) return i; return 0; }
+    static Walk walk(int idx) { return idx >= 0 && idx < WALKS.size() ? WALKS.get(idx) : null; }
+    /** How much a player's walk style makes their scarf and wings stream behind. */
+    static float walkDrag(Cosmetics.Look look) { Walk w = look == null ? null : walk(look.walk().style()); return w == null ? 1F : w.drag; }
+
+    // ------------------------------------------------------------------ sampling (as in studio.js)
+    private static float smooth(float u) { return u * u * (3 - 2 * u); }
+
+    /** [rx, ry, rz, px, py, pz] in degrees and pixels at time u (0..1). */
+    static float[] sample(float[][] keys, float u) {
+        float[] out = new float[6];
+        if (u <= keys[0][0]) { System.arraycopy(keys[0], 1, out, 0, 6); return out; }
+        for (int i = 1; i < keys.length; i++) {
+            float[] b = keys[i];
+            if (u <= b[0]) {
+                float[] a = keys[i - 1];
+                float k = smooth((u - a[0]) / (b[0] - a[0]));
+                for (int j = 0; j < 6; j++) out[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * k;
+                return out;
+            }
+        }
+        System.arraycopy(keys[keys.length - 1], 1, out, 0, 6);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ playing
+    static void play(UUID who, String id) {
+        Emote e = emote(id);
+        if (who == null || e == null) return;
+        PLAYING.put(who, new Playing(e, System.currentTimeMillis()));
+        if (who.equals(Cosmetics.mine())) lookAtYourself();
+    }
+
+    static void stop(UUID who) {
+        Playing p = who == null ? null : PLAYING.get(who);
+        if (p != null && p.end < 0) p.end = System.currentTimeMillis();
+    }
+
+    /** Where the clip is (0..1) and how strongly it shows (0..1); null when it has finished. */
+    private static float[] progress(Playing p, long now) {
+        Clip c = p.emote.clip;
+        float el = (now - p.start) / 1000F;
+        float u = el / c.length;
+        if (!c.loop && u >= 1) return null;
+        if (c.loop) u %= 1F;
+        float k = Math.min(1F, el / p.emote.blend);
+        if (p.end >= 0) {
+            k = Math.min(k, Math.max(0F, 1F - (now - p.end) / 1000F / p.emote.blend));
+            if (k <= 0) return null;
+        }
+        return new float[] {u, k};
+    }
+
+    // You can't see your own emote from inside your head: turn the camera round while it plays.
+    private static CameraType cameraBefore = null;
+    private static void lookAtYourself() {
+        Minecraft mc = Minecraft.getInstance();
+        if (cameraBefore == null && mc.options.getCameraType().isFirstPerson()) {
+            cameraBefore = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        }
+    }
+
+    /** Every client tick: end finished emotes, stop them when the player walks off, give off particles. */
+    static void tick(Minecraft mc) {
+        long now = System.currentTimeMillis();
+        UUID me = Cosmetics.mine();
+        PLAYING.entrySet().removeIf(en -> progress(en.getValue(), now) == null);
+        if (mc.level == null) { PLAYING.clear(); return; }
+        for (Player pl : mc.level.players()) {
+            UUID id = pl.getUUID();
+            Playing p = PLAYING.get(id);
+            Cosmetics.Look look = Cosmetics.forUuid(id);
+            if (p != null) {
+                boolean moving = pl.walkAnimation.speed() > 0.25F || !pl.onGround() && pl.getDeltaMovement().y > 0.2;
+                if (moving && p.end < 0 && (p.emote.cancelOnMove || p.emote.clip.loop)) {
+                    p.end = now;
+                    if (id.equals(me)) Live.sendStop();
+                }
+                float[] pr = progress(p, now);
+                if (pr != null) {
+                    float u = pr[0];
+                    for (Fx f : p.emote.clip.fx) {
+                        boolean crossed = u >= p.lastU ? p.lastU < f.at && u >= f.at : f.at > p.lastU || f.at <= u;
+                        if (crossed && pr[1] > 0.5F) {
+                            Cosmetics.Part c = look == null ? null : look.emotes();
+                            Particles.spawn(mc.level, pl, f, c == null ? p.emote.primary : c.color(), c == null ? p.emote.accent : c.second(), c == null ? p.emote.bloom : c.glow());
+                        }
+                    }
+                    p.lastU = u;
+                }
+            }
+            // walk trails
+            Walk w = look == null ? null : walk(look.walk().style());
+            if (w != null && w.cycle != null && pl.onGround() && pl.walkAnimation.speed() > 0.35F && !pl.isCrouching() && !pl.isInvisible()) {
+                float stride = pl.walkAnimation.position() * 0.6662F / (float) (Math.PI * 2);
+                float before = (pl.walkAnimation.position() - pl.walkAnimation.speed()) * 0.6662F / (float) (Math.PI * 2);
+                for (Fx f : w.cycle.fx) {
+                    if (f.every > 0 && Math.floor(stride / f.every) != Math.floor(before / f.every))
+                        Particles.spawn(mc.level, pl, f, look.walk().color(), look.walk().second(), look.walk().glow());
+                }
+            }
+        }
+        if (cameraBefore != null && (me == null || !PLAYING.containsKey(me))) {
+            mc.options.setCameraType(cameraBefore);
+            cameraBefore = null;
+        }
+    }
+
+    // ------------------------------------------------------------------ posing the model
+    /** Called at the end of HumanoidModel.setupAnim for players (and their armour and cape models). */
+    static void apply(HumanoidModel<?> model, AvatarRenderState s) {
+        if (s.isInvisible) return;
+        UUID id = Cosmetics.uuidOf(s.id);
+        if (id == null) return;
+        Cosmetics.Look look = Cosmetics.forUuid(id);
+        Playing p = PLAYING.get(id);
+        float[] pr = p == null ? null : progress(p, System.currentTimeMillis());
+        Walk w = look == null ? null : walk(look.walk().style());
+        boolean plain = s.isCrouching || s.isFallFlying || s.isPassenger || s.swimAmount > 0;
+        float amount = Math.min(1F, s.walkAnimationSpeed * 1.25F);
+        if (pr == null && (w == null || w.cycle == null || plain || amount < 0.01F)) return;
+
+        ModelPart[] parts = {model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg};
+        float[][] pose = new float[6][];
+        for (int i = 0; i < 6; i++) pose[i] = new float[] {parts[i].xRot, parts[i].yRot, parts[i].zRot, parts[i].x, parts[i].y, parts[i].z};
+        float[] root = new float[6];
+        float pivot = 24;
+        boolean holdRight = s.rightArmPose != HumanoidModel.ArmPose.EMPTY && s.rightArmPose != HumanoidModel.ArmPose.ITEM;
+        boolean holdLeft = s.leftArmPose != HumanoidModel.ArmPose.EMPTY && s.leftArmPose != HumanoidModel.ArmPose.ITEM;
+        boolean swinging = s.attackTime > 0;
+
+        // the walk style replaces the limbs' swing, as much as the player is walking
+        if (w != null && w.cycle != null && !plain && amount > 0.01F) {
+            float phase = s.walkAnimationPos * 0.6662F / (float) (Math.PI * 2);
+            phase -= (float) Math.floor(phase);
+            for (Map.Entry<String, float[][]> t : w.cycle.tracks.entrySet()) {
+                float[] v = sample(t.getValue(), phase);
+                if (t.getKey().equals("root")) { for (int j = 0; j < 6; j++) root[j] = v[j] * amount; continue; }
+                int b = bone(t.getKey());
+                if (b < 0 || (b == 2 && (holdRight || swinging)) || (b == 3 && (holdLeft || swinging))) continue;
+                if (b == 0) { for (int j = 0; j < 3; j++) pose[0][j] += v[j] * D2R * amount; continue; } // the head still looks around
+                for (int j = 0; j < 3; j++) pose[b][j] += (v[j] * D2R - pose[b][j]) * amount;
+                if ((b == 2 && s.rightArmPose == HumanoidModel.ArmPose.ITEM) || (b == 3 && s.leftArmPose == HumanoidModel.ArmPose.ITEM)) pose[b][0] -= 0.314F * amount;
+                for (int j = 3; j < 6; j++) pose[b][j] += v[j] * amount;
+            }
+        }
+
+        // an emote takes over the bones it moves
+        if (pr != null) {
+            Clip c = p.emote.clip;
+            float k = pr[1];
+            for (Map.Entry<String, float[][]> t : c.tracks.entrySet()) {
+                float[] v = sample(t.getValue(), pr[0]);
+                if (t.getKey().equals("root")) { for (int j = 0; j < 6; j++) root[j] += (v[j] - root[j]) * k; continue; }
+                int b = bone(t.getKey());
+                if (b < 0) continue;
+                float[] target = new float[6];
+                for (int j = 0; j < 3; j++) target[j] = v[j] * D2R + (b == 0 ? pose[0][j] * c.look : 0);
+                for (int j = 0; j < 3; j++) pose[b][j] += (target[j] - pose[b][j]) * k;
+                for (int j = 3; j < 6; j++) pose[b][j] += v[j] * k;
+            }
+            if (k > 0.5F) pivot = c.pivot;
+        }
+
+        for (int i = 0; i < 6; i++) {
+            ModelPart part = parts[i];
+            part.xRot = pose[i][0]; part.yRot = pose[i][1]; part.zRot = pose[i][2];
+            part.x = pose[i][3]; part.y = pose[i][4]; part.z = pose[i][5];
+        }
+        boolean moved = false;
+        for (float v : root) if (Math.abs(v) > 1e-4F) { moved = true; break; }
+        if (moved) {
+            // the whole body turns around the pivot: lift the root to it, and the parts back down
+            ModelPart r = model.root();
+            r.xRot += root[0] * D2R; r.yRot += root[1] * D2R; r.zRot += root[2] * D2R;
+            r.x += root[3]; r.y += pivot + root[4]; r.z += root[5];
+            for (ModelPart part : parts) part.y -= pivot;
+        }
+    }
+
+    private static int bone(String name) {
+        for (int i = 0; i < BONES.length; i++) if (BONES[i].equals(name)) return i;
+        return -1;
+    }
+}

@@ -2,7 +2,8 @@
 // the player opens microsoft.com/link, types a short code, and we poll until done.
 // Needs an Azure app registration (Personal Microsoft accounts, "Allow public client flows" ON)
 // that Mojang has approved for Minecraft login. See README.md.
-const { safeStorage } = require('electron');
+const { safeStorage, app } = require('electron');
+const oldKeys = require('./oldKeys');
 const paths = require('./paths');
 const { fetchJson } = require('./net');
 
@@ -132,10 +133,18 @@ function enc(s) {
   if (safeStorage.isEncryptionAvailable()) return 'enc:' + safeStorage.encryptString(s).toString('base64');
   return 'raw:' + s;
 }
+// Throws SignInAgain when the text can't be read on this PC any more (it was saved by another
+// Windows account, or by the launcher under its old name and the old key is gone).
+class SignInAgain extends Error {}
+let recovered = false; // decrypted with the old app's key: re-save with the current one
 function dec(s) {
   if (!s) return s;
-  if (s.startsWith('enc:')) return safeStorage.decryptString(Buffer.from(s.slice(4), 'base64'));
-  return s.replace(/^raw:/, '');
+  if (!s.startsWith('enc:')) return s.replace(/^raw:/, '');
+  const buf = Buffer.from(s.slice(4), 'base64');
+  try { return safeStorage.decryptString(buf); } catch { /* saved under the old app name? */ }
+  const old = oldKeys.decryptOld(buf, app.getPath('appData'));
+  if (old !== null) { recovered = true; return old; }
+  throw new SignInAgain('dec');
 }
 
 function loadStore() { return paths.readJson(paths.dirs().accounts, { selected: null, accounts: [] }); }
@@ -143,7 +152,9 @@ function saveStore(store) { paths.writeJson(paths.dirs().accounts, store); }
 
 function saveAccount(acc) {
   const store = loadStore();
-  const stored = { ...acc, mcToken: enc(acc.mcToken), refreshToken: enc(acc.refreshToken) };
+  const { needsLogin, ...rest } = acc;
+  void needsLogin;
+  const stored = { ...rest, mcToken: enc(acc.mcToken), refreshToken: enc(acc.refreshToken) };
   store.accounts = store.accounts.filter((a) => a.uuid !== acc.uuid);
   store.accounts.push(stored);
   store.selected = acc.uuid;
@@ -152,7 +163,7 @@ function saveAccount(acc) {
 
 function listAccounts() {
   const store = loadStore();
-  return { selected: store.selected, accounts: store.accounts.map(({ uuid, name, skinUrl }) => ({ uuid, name, skinUrl })) };
+  return { selected: store.selected, accounts: store.accounts.map(({ uuid, name, skinUrl, needsLogin }) => ({ uuid, name, skinUrl, needsLogin: !!needsLogin })) };
 }
 
 function selectAccount(uuid) { const s = loadStore(); s.selected = uuid; saveStore(s); }
@@ -169,7 +180,21 @@ async function getLaunchAccount() {
   const s = loadStore();
   const stored = s.accounts.find((a) => a.uuid === s.selected);
   if (!stored) throw new Error('Sign in with a Microsoft account first.');
-  const acc = { ...stored, mcToken: dec(stored.mcToken), refreshToken: dec(stored.refreshToken) };
+  const again = () => {
+    stored.needsLogin = true;
+    saveStore(s);
+    return new Error(`Your sign-in for ${stored.name} needs refreshing. Open Accounts and press "Sign in again".`);
+  };
+  if (stored.needsLogin) throw again();
+  let acc;
+  recovered = false;
+  try {
+    acc = { ...stored, mcToken: dec(stored.mcToken), refreshToken: dec(stored.refreshToken) };
+  } catch (e) {
+    if (e instanceof SignInAgain) throw again();
+    throw e;
+  }
+  if (recovered) saveAccount(acc); // now readable with this launcher's own key
   if (Date.now() < acc.mcTokenExpires) return acc;
 
   checkClientId();
@@ -181,7 +206,7 @@ async function getLaunchAccount() {
       body: form({ grant_type: 'refresh_token', client_id: clientId, refresh_token: acc.refreshToken, scope: SCOPE }),
     });
   } catch {
-    throw new Error(`Login for ${acc.name} expired. Remove the account and sign in again.`);
+    throw again();
   }
   const fresh = await finishLogin(tok.access_token, tok.refresh_token || acc.refreshToken);
   saveAccount(fresh);

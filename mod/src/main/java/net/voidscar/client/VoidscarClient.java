@@ -134,9 +134,12 @@ public class VoidscarClient implements ClientModInitializer {
 
         // Free Voidscar cosmetics on every player who picked some in Voidscar Launcher.
         Cosmetics.init(FabricLoader.getInstance().getConfigDir().resolve("voidscar-cosmetics.json").toFile());
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-            if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticsLayer(avatar));
-        });
+        // (with the Voidscar Cosmetics companion installed, it draws them, with walk styles and emotes)
+        if (!FabricLoader.getInstance().isModLoaded("voidscar-cosmetics")) {
+            LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+                if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticsLayer(avatar));
+            });
+        }
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             tick++;

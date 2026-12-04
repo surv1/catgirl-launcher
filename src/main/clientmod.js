@@ -85,4 +85,33 @@ async function sync(inst, { enabled, github, settings, discord, launcherCommand 
   return installed();
 }
 
-module.exports = { sync, writeConfig };
+// voidscar-cosmetics: the small in-game companion (cosmetics, walk styles and emotes only: no title
+// screen, no menu, no gameplay changes). Published as voidscar-cosmetics-v<version>-mc<minecraft>.jar.
+const COS_PREFIX = 'voidscar-cosmetics-';
+function removeCosmeticsJars(dir, keep) {
+  if (!fs.existsSync(dir)) return;
+  for (const f of fs.readdirSync(dir)) if (f.startsWith(COS_PREFIX) && f.endsWith('.jar') && f !== keep) fs.rmSync(path.join(dir, f), { force: true });
+}
+async function syncCosmetics(inst, { enabled, github }, log) {
+  const dir = path.join(instances.gameDir(inst.id), 'mods');
+  if (!enabled || inst.loader !== 'fabric') { removeCosmeticsJars(dir); return false; }
+  const installed = () => fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.startsWith(COS_PREFIX) && f.endsWith('.jar'));
+  if (!github?.owner || !github?.repo) return installed();
+  try {
+    const rel = await latestRelease(github);
+    const asset = rel.assets?.find((a) => a.name.startsWith(`${COS_PREFIX}v`) && a.name.endsWith(`-mc${inst.mcVersion}.jar`));
+    if (!asset) { log(`[Voidscar] Voidscar Cosmetics isn't built for Minecraft ${inst.mcVersion} yet, skipping.`); removeCosmeticsJars(dir); return false; }
+    fs.mkdirSync(dir, { recursive: true });
+    removeCosmeticsJars(dir, asset.name);
+    if (!fs.existsSync(path.join(dir, asset.name))) {
+      log(`[Voidscar] Installing Voidscar Cosmetics ${rel.tag_name}`);
+      await download(asset.browser_download_url, path.join(dir, asset.name), { size: asset.size });
+    }
+    if (!fs.readdirSync(dir).some((f) => /^fabric-api.*\.jar$/i.test(f))) await mods.install(inst.id, 'fabric-api');
+  } catch (e) {
+    log(`[Voidscar] Couldn't update Voidscar Cosmetics: ${e.message}`);
+  }
+  return installed();
+}
+
+module.exports = { sync, syncCosmetics, writeConfig };

@@ -11,14 +11,23 @@ const settings = require('../src/main/settings');
 // old flat settings are moved into sections once
 fs.writeFileSync(paths.dirs().settings, JSON.stringify({ theme: 'sakura', javaArgs: '-XX:+UseG1GC', javaPath: 'C:\\java\\bin\\javaw.exe', customResolution: true, width: 1920, height: 1080, discordPresence: false, shareServers: false, background: 'paws' }));
 let s = settings.get();
-assert.strictEqual(s.v, 2);
+assert.strictEqual(s.v, 3);
 assert.strictEqual(s.appearance.theme, 'voidscar');
 assert.strictEqual(s.appearance.backdrop, 'crystal');
 assert.strictEqual(s.performance.jvmPreset, 'custom');
 assert.strictEqual(s.performance.customArgs, '-XX:+UseG1GC');
 assert.deepStrictEqual(s.java.paths, { any: 'C:\\java\\bin\\javaw.exe' });
 assert.deepStrictEqual([s.game.width, s.game.height, s.game.shareServers, s.network.discordEnabled], [1920, 1080, false, false]);
-assert.strictEqual(JSON.parse(fs.readFileSync(paths.dirs().settings, 'utf8')).v, 2, 'saved in the new format');
+assert.strictEqual(JSON.parse(fs.readFileSync(paths.dirs().settings, 'utf8')).v, 3, 'saved in the new format');
+// v2 → v3: kept as it was, except the old title screen/menu goes off and the companion comes on
+{
+  const m = settings.migrate({ v: 2, game: { voidscarMenu: true, width: 1600, shareOptions: false }, network: { threads: 8 } });
+  assert.strictEqual(m.v, 3);
+  assert.strictEqual(m.game.voidscarMenu, false);
+  assert.strictEqual(m.game.cosmeticsMod, true);
+  assert.strictEqual(m.game.width, 1600);
+  assert.strictEqual(m.network.threads, 8);
+}
 console.log('ok - old settings move over');
 
 // every value is checked

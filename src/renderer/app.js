@@ -77,7 +77,7 @@ async function refreshInstances() {
 async function refreshAccounts() {
   state.accounts = (await safe(() => window.voidscar.auth.list())) || { selected: null, accounts: [] };
   const sel = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
-  $('#accountName').textContent = sel ? sel.name : 'Not signed in';
+  $('#accountName').textContent = sel ? (sel.needsLogin ? `${sel.name} · sign in again` : sel.name) : 'Not signed in';
   $('#accountHead').src = sel ? head(sel.uuid) : 'assets/logo.png';
   renderHome();
   if ($('#page-accounts').classList.contains('active')) renderAccounts();
@@ -495,7 +495,8 @@ function renderAccounts() {
   $('#accountList').innerHTML = accounts.length ? accounts.map((a) => `
     <div class="account ${a.uuid === selected ? 'selected' : ''}">
       <img src="${head(a.uuid)}" alt="" />
-      <div class="info"><b>${esc(a.name)}</b><br /><small>${esc(a.uuid)}</small></div>
+      <div class="info"><b>${esc(a.name)}</b><br /><small>${a.needsLogin ? 'Sign-in needs refreshing' : esc(a.uuid)}</small></div>
+      ${a.needsLogin ? '<button class="primary small" data-relogin>Sign in again</button>' : ''}
       ${a.uuid === selected ? '<span class="tag">Active</span>' : `<button class="ghost small" data-useacc="${esc(a.uuid)}">Use</button>`}
       <button class="danger small" data-rmacc="${esc(a.uuid)}">Remove</button>
     </div>`).join('') : '<div class="empty">No accounts yet. Add your Microsoft account to play.</div>';
@@ -503,6 +504,7 @@ function renderAccounts() {
 document.addEventListener('click', async (e) => {
   const u = e.target.closest('[data-useacc]');
   if (u) { await safe(() => window.voidscar.auth.select(u.dataset.useacc)); refreshAccounts(); }
+  if (e.target.closest('[data-relogin]')) addAccount();
   const r = e.target.closest('[data-rmacc]');
   if (r && confirm('Remove this account from the launcher?')) { await safe(() => window.voidscar.auth.remove(r.dataset.rmacc)); refreshAccounts(); }
 });

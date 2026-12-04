@@ -3,6 +3,7 @@
    right and -z is the front, exactly like the in-game mod (CosmeticsLayer.java), so the shapes and
    animations here use the same numbers as the game. The root is turned over to Three's y-up world. */
 import * as THREE from '../../../node_modules/three/build/three.module.js';
+import { SCHEMA } from './schema.js';
 
 /* ======================================================================= colours */
 const hex = (s) => (typeof s === 'number' ? s : parseInt(String(s || '#888888').slice(1), 16));
@@ -27,6 +28,37 @@ class Pose {
   rotate(r) { this.m = mmul(this.m, r); return this; }
   scale(k) { this.m = this.m.map((r) => r.map((v) => v * k)); return this; }
 }
+
+/* ======================================================================= keyframed animation
+   Walk styles and emotes come from shared/cosmetics-schema.ts. A key is [t, rotX, rotY, rotZ, posX,
+   posY, posZ] in degrees and model pixels; between keys the value eases with smoothstep. The in-game
+   mod (Anim.java) samples the same data the same way. */
+export const WALKS = Object.fromEntries(SCHEMA.walks.map((w) => [w.id, w]));
+export const EMOTES = Object.fromEntries(SCHEMA.emotes.map((e) => [e.id, e]));
+const D2R = Math.PI / 180;
+const smooth = (u) => u * u * (3 - 2 * u);
+export function sampleTrack(keys, u) {
+  const val = (k, j) => k[j] || 0;
+  if (u <= keys[0][0]) return [1, 2, 3, 4, 5, 6].map((j) => val(keys[0], j));
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i];
+    if (u <= b[0]) {
+      const a = keys[i - 1], k = smooth((u - a[0]) / (b[0] - a[0]));
+      return [1, 2, 3, 4, 5, 6].map((j) => val(a, j) + (val(b, j) - val(a, j)) * k);
+    }
+  }
+  return [1, 2, 3, 4, 5, 6].map((j) => val(keys[keys.length - 1], j));
+}
+/** { bone: [rx, ry, rz (radians), px, py, pz (pixels)] } for every bone the clip moves. */
+export function sampleClip(clip, u) {
+  const out = {};
+  for (const [bone, keys] of Object.entries(clip.tracks)) {
+    const v = sampleTrack(keys, u);
+    out[bone] = [v[0] * D2R, v[1] * D2R, v[2] * D2R, v[3], v[4], v[5]];
+  }
+  return out;
+}
+const mixPose = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
 
 /* ======================================================================= voxel builder
    Collects shaded triangles (solid), glowing triangles, and soft glow "halos" for one bone. */
@@ -133,6 +165,20 @@ function crown(V, it, t) {
     }
   }
   V.p = saved;
+}
+
+// Visor: a dark band round the eyes with one glowing slit (rift), or an angled amethyst lens (shard).
+function visor(V, it, t) {
+  const g = it.glow / 100, band = hex(it.color), lens = shade(glowc(hex(it.lens), g), 1 + 0.15 * Math.sin(t * 0.13));
+  if (it.style === 'shard') {
+    V.slab(lens, [[-4.3, -5.9], [4.3, -6.2], [3.7, -3.3], [-3.9, -3.1]], -4.85, -4.45, true);
+    V.box(band, -4.5, -6.5, -4.7, 4.5, -5.9, -4.3);
+    for (const s of [-1, 1]) V.box(band, s > 0 ? 4.1 : -4.6, -6.3, -4.5, s > 0 ? 4.6 : -4.1, -5.7, 0.5);
+  } else {
+    V.box(band, -4.45, -5.4, -4.65, 4.45, -3.3, -4.15);
+    for (const s of [-1, 1]) V.box(band, s > 0 ? 4.15 : -4.65, -5.4, -4.65, s > 0 ? 4.65 : -4.15, -3.3, 1.5);
+    V.box(lens, -3.5, -4.6, -4.85, 3.5, -4.0, -4.6, true);
+  }
 }
 
 const WING = {
@@ -512,8 +558,13 @@ export class Studio {
     this.turntable = new THREE.Group(); this.scene.add(this.turntable);
     this.root = new THREE.Group(); this.root.rotation.x = Math.PI; this.root.scale.setScalar(1 / 16); this.root.position.y = 1.5;
     this.turntable.add(this.root);
-    const bone = (x, y, z) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.order = 'ZYX'; this.root.add(b); return b; };
+    // the whole body moves as one through `rig` (walk lean, backflips…), turning around a pivot
+    this.rig = new THREE.Group(); this.rig.rotation.order = 'ZYX'; this.root.add(this.rig);
+    this.rigIn = new THREE.Group(); this.rig.add(this.rigIn);
+    const bone = (x, y, z) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rest = [x, y, z]; b.rotation.order = 'ZYX'; this.rigIn.add(b); return b; };
     this.bones = { head: bone(0, 0, 0), body: bone(0, 0, 0), rightArm: bone(-5, 2, 0), leftArm: bone(5, 2, 0), rightLeg: bone(-1.9, 12, 0), leftLeg: bone(1.9, 12, 0) };
+    this.walkStyle = 'default'; this.stride = 0; this.clock = 0; this.emote = null;
+    this.drag = 0; this.dragVel = 0; this.lastRoot = null; this.parts = []; this.fxClock = { stride: 0 };
 
     // cosmetics: one dynamic mesh set per bone, rebuilt every frame from the shape code above
     this.grain = grainTexture();
@@ -541,8 +592,26 @@ export class Studio {
   }
 
   /* ---------------- state */
-  setItems(items) { this.items = items || {}; }
-  setAnim(mode) { this.walkTarget = mode === 'walk' ? 1 : 0; }
+  setItems(items) {
+    this.items = items || {};
+    if (this.items.walk?.style && WALKS[this.items.walk.style]) this.walkStyle = this.items.walk.style;
+  }
+  setAnim(mode) {
+    this.walkTarget = mode === 'walk' ? 1 : 0;
+    if (mode === 'walk' && this.emote && EMOTES[this.emote.id].cancelOnMove) this.stopEmote();
+  }
+  /** Preview a walk style (null = the one you wear). */
+  setWalkStyle(id) { this.walkStyle = WALKS[id] ? id : this.items.walk?.style && WALKS[this.items.walk.style] ? this.items.walk.style : 'default'; }
+  /** Plays an emote from the start. Looping ones run until stopEmote(). */
+  playEmote(id) {
+    const e = EMOTES[id];
+    if (!e) return;
+    if (e.cancelOnMove) this.walkTarget = 0;
+    this.emote = { id, start: this.clock, end: null, lastU: -1 };
+    this.onEmote?.(id);
+  }
+  stopEmote() { if (this.emote && this.emote.end === null) this.emote.end = this.clock; }
+  get emoteId() { return this.emote && this.emote.end === null ? this.emote.id : null; }
   setFocus(name) {
     this.focus = FOCUS[name] ? name : 'full';
     const f = FOCUS[this.focus];
@@ -640,24 +709,124 @@ export class Studio {
     this.cam.target += (f.target - this.cam.target) * k;
     this.cam.dist += (f.dist * this.zoom - this.cam.dist) * k;
     this.walk += (this.walkTarget - this.walk) * Math.min(1, dt * 4);
+    this.clock += dt;
+    this.stride += dt * 1.315 * Math.max(this.walk, 0.0001); // Minecraft: 0.62 × 0.6662 / 2π strides a tick at full speed
   }
 
-  pose(t) {
+  pose(t, dt = 1 / 60) {
     const B = this.bones, w = this.walk;
     const p = t * 0.62, swing = Math.cos(p * 0.6662);
     const idleArm = Math.cos(t * 0.09) * 0.05 + 0.05, idleX = Math.sin(t * 0.067) * 0.05;
-    B.rightArm.rotation.set(swing * 1.0 * w + idleX * (1 - w), 0, idleArm);
-    B.leftArm.rotation.set(-swing * 1.0 * w - idleX * (1 - w), 0, -idleArm);
-    B.rightLeg.rotation.set(-swing * 1.1 * w, 0, 0);
-    B.leftLeg.rotation.set(swing * 1.1 * w, 0, 0);
-    B.head.rotation.set(Math.sin(t * 0.021) * 0.05 * (1 - w), Math.sin(t * 0.013) * 0.16 * (1 - w), 0);
-    this.root.position.y = 1.5 + Math.abs(Math.sin(p * 0.6662)) * 0.035 * w;
-    this.gridMat.uniforms.offset.value = (t * 0.012 * w + (this.gridMat.uniforms.offset.value || 0) * 0) % 1;
+    // Minecraft's own pose: [rotX, rotY, rotZ, posX, posY, posZ] for every bone
+    const P = {
+      root: [0, 0, 0, 0, -Math.abs(Math.sin(p * 0.6662)) * 0.56 * w, 0],
+      head: [Math.sin(t * 0.021) * 0.05 * (1 - w), Math.sin(t * 0.013) * 0.16 * (1 - w), 0, 0, 0, 0],
+      body: [0, 0, 0, 0, 0, 0],
+      rightArm: [swing * 1.0 * w + idleX * (1 - w), 0, idleArm, 0, 0, 0],
+      leftArm: [-swing * 1.0 * w - idleX * (1 - w), 0, -idleArm, 0, 0, 0],
+      rightLeg: [-swing * 1.1 * w, 0, 0, 0, 0, 0],
+      leftLeg: [swing * 1.1 * w, 0, 0, 0, 0, 0],
+    };
+    let pivot = 24;
+    // the walk style replaces the limbs' swing, as much as you're walking
+    const style = WALKS[this.walkStyle];
+    if (style?.cycle && w > 0.001) {
+      const c = sampleClip(style.cycle, ((this.stride % 1) + 1) % 1);
+      for (const [b, v] of Object.entries(c)) P[b] = b === 'root' ? v.map((x) => x * w) : mixPose(P[b], v, w);
+    }
+    // an emote takes over the bones it moves, blending in and out
+    const em = this.emote;
+    if (em) {
+      const def = EMOTES[em.id], clip = def.clip, el = this.clock - em.start;
+      let u = el / clip.length;
+      if (!clip.loop && u >= 1) { this.emote = null; this.onEmote?.(null); }
+      else {
+        if (clip.loop) u %= 1;
+        let k = Math.min(1, el / def.blend);
+        if (em.end !== null) k = Math.min(k, Math.max(0, 1 - (this.clock - em.end) / def.blend));
+        const c = sampleClip(clip, u);
+        for (const [b, v] of Object.entries(c)) P[b] = mixPose(P[b], v, k);
+        if (k > 0.5) pivot = clip.pivot;
+        this.emoteFx(def, u, em);
+        em.lastU = u;
+        if (em.end !== null && k <= 0) { this.emote = null; this.onEmote?.(null); }
+      }
+    }
+    for (const [b, bone] of Object.entries(B)) {
+      const v = P[b];
+      bone.rotation.set(v[0], v[1], v[2]);
+      bone.position.set(bone.rest[0] + v[3], bone.rest[1] + v[4], bone.rest[2] + v[5]);
+    }
+    const r = P.root;
+    this.rig.rotation.set(r[0], r[1], r[2]);
+    this.rig.position.set(r[3], pivot + r[4], r[5]);
+    this.rigIn.position.set(0, -pivot, 0);
+    this.root.position.y = 1.5;
+    this.gridMat.uniforms.offset.value = (this.stride * 0.42) % 1;
+
+    // drag for scarves, wings and capes: a spring pulled by how fast the body moves
+    const now = [r[0], r[4]];
+    const motion = this.lastRoot && dt > 0 ? Math.min(2, Math.abs(now[0] - this.lastRoot[0]) / dt * 0.16 + Math.abs(now[1] - this.lastRoot[1]) / dt * 0.05) : 0;
+    this.lastRoot = now;
+    const target = w * (style?.drag ?? 1) + motion;
+    this.dragVel += ((target - this.drag) * 70 - this.dragVel * 11) * dt;
+    this.drag = Math.max(0, Math.min(1.8, this.drag + this.dragVel * dt));
+    if (!dt) this.drag = target;
+
+    // walk trails
+    if (style?.cycle && w > 0.5) {
+      for (const f of style.cycle.fx) {
+        const n = Math.floor(this.stride / f.every), key = `${style.id}:${f.kind}:${f.every}`;
+        if (this.fxClock[key] !== undefined && n !== this.fxClock[key]) this.spawn(f, this.items.walk, true);
+        this.fxClock[key] = n;
+      }
+    }
+    this.stepParts(dt);
+  }
+
+  emoteFx(def, u, em) {
+    for (const f of def.clip.fx) {
+      const prev = em.lastU;
+      const crossed = u >= prev ? prev < f.at && u >= f.at : f.at > prev || f.at <= u; // (looped round)
+      if (crossed) this.spawn(f, this.items.emotes ? { ...this.items.emotes, _def: def.defaults } : { color: def.defaults.primary, accent: def.defaults.accent, glow: def.defaults.bloom });
+    }
+  }
+
+  /** Particles in root space (model pixels, y down, feet at 24). */
+  spawn(f, colors, moving = false) {
+    const c = colors || {};
+    const pick = f.color === 'dark' ? 0x07050c : hex(f.color === 'accent' ? c.accent : c.color);
+    const glow = (c.glow ?? 70) / 100, y0 = 24 - f.height, rnd = Math.random;
+    for (let i = 0; i < f.count; i++) {
+      const a = rnd() * Math.PI * 2, part = { color: pick, dark: f.color === 'dark', age: 0, glow };
+      if (f.kind === 'ring') {
+        const ang = (i / f.count) * Math.PI * 2;
+        Object.assign(part, { at: [0, y0, 0], v: [Math.cos(ang) * f.spread * 1.4, -1, Math.sin(ang) * f.spread * 1.4], life: 0.9, size: 1.4 });
+      } else if (f.kind === 'burst') {
+        const e = rnd() * Math.PI - Math.PI / 2, sp = f.spread * (0.8 + rnd() * 1.4);
+        Object.assign(part, { at: [0, y0, -2], v: [Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp - 4, Math.sin(a) * Math.cos(e) * sp], life: 0.6 + rnd() * 0.5, size: 1.1 });
+      } else if (f.kind === 'rise') {
+        const rr = rnd() * f.spread;
+        Object.assign(part, { at: [Math.cos(a) * rr, y0, Math.sin(a) * rr], v: [0, -(8 + rnd() * 14), 0], life: 1.4 + rnd() * 1.2, size: 0.9 + rnd() * 0.6 });
+      } else if (f.kind === 'smoke') {
+        const rr = rnd() * f.spread;
+        Object.assign(part, { at: [Math.cos(a) * rr, y0, Math.sin(a) * rr + 2], v: [0, -(2 + rnd() * 3), moving ? 22 * this.walk : 0], life: 0.9 + rnd() * 0.6, size: 3 + rnd() * 2.5, grow: 3 });
+      } else { // trail: left on the floor, sliding away with the ground
+        Object.assign(part, { at: [(rnd() - 0.5) * f.spread + (this.stride % 1 < 0.5 ? -1.9 : 1.9), 23.6, 1], v: [0, 0, moving ? 22 * this.walk : 0], life: 1.3, size: 1.2 + rnd() * 0.5 });
+      }
+      this.parts.push(part);
+    }
+    if (this.parts.length > 600) this.parts.splice(0, this.parts.length - 600);
+  }
+  stepParts(dt) {
+    this.parts = this.parts.filter((q) => (q.age += dt) < q.life);
+    for (const q of this.parts) { q.at = [q.at[0] + q.v[0] * dt, q.at[1] + q.v[1] * dt, q.at[2] + q.v[2] * dt]; q.v = q.v.map((x) => x * (1 - dt * 1.2)); }
   }
 
   build(t) {
-    const it = this.items, w = this.walk;
+    const it = this.items, w = this.drag;
     const V = { head: new Vox(), body: new Vox(), root: new Vox() }, dust = { glow: [], dark: [] };
+    if (it.visor?.on) visor(V.head, it.visor, t);
     if (it.horns?.on) horns(V.head, it.horns, t);
     if (it.crown?.on) crown(V.head, it.crown, t);
     if (it.cloak?.on) cloak(V.body, it.cloak, t, w, !!(it.cloak.custom && this.cape));
@@ -669,6 +838,11 @@ export class Studio {
       this.upload(L.solid.geometry, v.solid);
       this.upload(L.glow.geometry, v.glow);
       fillCloud(L.halos, this.lite ? [] : v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
+    }
+    for (const q of this.parts) {
+      const life = 1 - q.age / q.life, sz = q.size * (1 + (q.grow || 0) * (q.age / q.life)) * (0.8 + q.glow * 0.6);
+      if (q.dark) dust.dark.push({ at: q.at, size: sz * 1.6, alpha: 0.5 * life });
+      else dust.glow.push({ color: q.color, at: q.at, size: sz, alpha: Math.min(1, (0.35 + q.glow * 0.8) * life) });
     }
     fillCloud(this.dustGlow, dust.glow, 0xffffff);
     fillCloud(this.dustDark, dust.dark, 0x07050c);
@@ -715,7 +889,7 @@ export class Studio {
   render(t = (performance.now() - this.t0) / 50, dt = 1 / 60) {
     this.step(dt);
     this.turntable.rotation.y = this.yaw;
-    this.pose(t);
+    this.pose(t, dt);
     this.build(t);
     const ty = this.cam.target, d = this.cam.dist;
     this.camera.position.set(0, ty + d * 0.12, d);
@@ -739,13 +913,19 @@ export class Studio {
   stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
 
   /** A still picture (for the item cards): these items, framed on one part, at a fixed moment. */
-  snapshot(items, focus, t = 40) {
+  snapshot(items, focus, t = 40, anim = null) {
     const f = typeof focus === 'string' ? { ...FOCUS[focus], yaw: FOCUS[focus].yaw ?? 0.5 } : focus;
     this.setItems(items);
     FOCUS.snap = { target: f.target, dist: f.dist, yaw: null };
     this.focus = 'snap'; this.zoom = 1; this.cam = { target: f.target, dist: f.dist };
-    this.yaw = f.yaw; this.yawGoal = null; this.yawVel = 0; this.walk = 0;
+    this.yaw = f.yaw; this.yawGoal = null; this.yawVel = 0;
+    this.walk = anim?.walk ? 1 : 0; this.walkTarget = this.walk; this.stride = anim?.stride ?? 0;
+    this.walkStyle = anim?.walk || 'default';
+    this.parts = []; this.lastRoot = null; this.drag = this.walk;
+    this.emote = anim?.emote ? { id: anim.emote, start: 0, end: null, lastU: anim.u ?? 0.5 } : null;
+    this.clock = anim?.emote ? EMOTES[anim.emote].clip.length * (anim.u ?? 0.5) : 0;
     this.render(t, 0);
+    this.emote = null; this.clock = 0; this.walk = this.walkTarget = 0;
     return this.canvas.toDataURL('image/png');
   }
 }

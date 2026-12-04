@@ -1,6 +1,7 @@
 /* Voidscar Launcher – the Cosmetics studio page: tabs of cosmetics on the right, your player in 3D on
    the left. Hover a card to try it on, click to wear it, then Save to share it with everyone. */
-import { Studio, THUMB_FOCUS } from './studio.js';
+import { Studio, THUMB_FOCUS, WALKS, EMOTES } from './studio.js';
+import { SCHEMA } from './schema.js';
 
 const q = (s, r = document) => r.querySelector(s);
 const qa = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,77 +12,30 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
 /* ======================================================================= what can be worn */
-const DEFAULTS = {
-  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3', glow: 70 },
-  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea', glow: 70 },
-  scarf: { on: false, color: '#171226', style: 'void', trim: '#a855f7', glow: 70 },
-  crown: { on: false, color: '#c4b5fd', style: 'crown', glow: 70 },
-  wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
-  aura: { on: false, color: '#9333ea', style: 'embers', accent: '#f43f5e', glow: 70 },
-};
-const SLOTS = {
-  scarf: { label: 'Scarf', second: ['trim', 'Trim'] },
-  aura: { label: 'Effect', second: ['accent', 'Accent'] },
-  wings: { label: 'Wings' },
-  cloak: { label: 'Cape', second: ['trim', 'Rift'] },
-  horns: { label: 'Horns', second: ['tip', 'Glow tip'] },
-  crown: { label: 'Crown' },
-};
-// [style, name, one line, colours it starts with]
-const STYLES = {
-  scarf: [
-    ['void', 'Void Scarf', 'Layered wrap with a glowing trim', { color: '#171226', trim: '#a855f7' }],
-    ['tattered', 'Tattered Rift Scarf', 'Torn tails split by rift light', { color: '#120e1f', trim: '#c026d3' }],
-    ['crimson', 'Crimson Wrap', 'Wrapped across the chest, long tails', { color: '#5b0f1f', trim: '#f43f5e' }],
-  ],
-  aura: [
-    ['embers', 'Void Embers', 'Sparks spiral up and fade', { color: '#9333ea', accent: '#f43f5e' }],
-    ['rift', 'Shadow Rift Aura', 'Dark smoke over a turning rift', { color: '#7c3aed', accent: '#c026d3' }],
-    ['sparks', 'Crimson Sparks', 'Bursts thrown out from your chest', { color: '#f43f5e', accent: '#fb7185' }],
-    ['runes', 'Orbiting Amethyst Runes', 'Four runes circle your waist', { color: '#a855f7', accent: '#c084fc' }],
-  ],
-  wings: [
-    ['seraph', 'Seraph Wings', 'Layered feathers, a bright edge', { color: '#e9e4f5' }],
-    ['fallen', 'Fallen Wings', 'Torn membrane, crimson veins', { color: '#2e2442' }],
-  ],
-  cloak: [
-    ['rift', 'Rift Cloak', 'A glowing rift seam down the back'],
-    ['sigil', 'Sigil Cloak', 'The Voidscar sigil'],
-    ['scar', 'Scar Cloak', 'One clean scar'],
-    ['plain', 'Plain Cloak', 'Just the cloth'],
-  ],
-  horns: [
-    ['swept', 'Swept Horns', 'Back over the head'],
-    ['ram', 'Ram Horns', 'Curled out to the sides'],
-  ],
-  crown: [
-    ['crown', 'Floating Crown', 'Spikes and a crimson gem'],
-    ['halo', 'Halo', 'A slow-turning ring of light'],
-  ],
-};
-const TABS = {
-  scarves: [['scarf', 'Scarves']],
-  effects: [['aura', 'Effects']],
-  wings: [['wings', 'Wings'], ['cloak', 'Capes']],
-  head: [['horns', 'Horns'], ['crown', 'Crown']],
-};
-const PRESETS = {
-  'scarf.color': ['#171226', '#120e1f', '#5b0f1f', '#2e2442', '#0f172a', '#f8fafc'],
-  'scarf.trim': ['#a855f7', '#c026d3', '#f43f5e', '#22d3ee', '#fbbf24', '#f8fafc'],
-  'aura.color': ['#9333ea', '#7c3aed', '#f43f5e', '#a855f7', '#22d3ee', '#34d399'],
-  'aura.accent': ['#f43f5e', '#c026d3', '#fb7185', '#c084fc', '#f8fafc', '#fbbf24'],
-  'wings.color': ['#2e2442', '#e9e4f5', '#09080d', '#4c1d95', '#7f1d1d', '#c4b5fd'],
-  'cloak.color': ['#12101a', '#09080d', '#2e2442', '#4c1d95', '#7f1d1d', '#f8fafc'],
-  'cloak.trim': ['#9333ea', '#c026d3', '#f43f5e', '#22d3ee', '#f8fafc', '#fbbf24'],
-  'horns.color': ['#1a1524', '#09080d', '#2e2442', '#f8fafc', '#7f1d1d', '#4c1d95'],
-  'horns.tip': ['#c026d3', '#9333ea', '#f43f5e', '#22d3ee', '#f8fafc', '#fbbf24'],
-  'crown.color': ['#c4b5fd', '#f8fafc', '#fbbf24', '#f43f5e', '#9333ea', '#22d3ee'],
-};
+// Everything comes from shared/cosmetics-schema.ts, the same data the game and the service use.
+const DEFAULTS = {}, SLOTS = {}, STYLES = {}, PRESETS = {}, TABS = { scarves: [], effects: [], wings: [], head: [] };
+for (const it of SCHEMA.items) {
+  const [skey, slabel, sdef] = it.second || [];
+  DEFAULTS[it.id] = { on: false, color: it.color, style: it.styles[0].id, ...(skey ? { [skey]: sdef } : {}), glow: 70 };
+  SLOTS[it.id] = { label: it.label, second: skey ? [skey, slabel] : null };
+  STYLES[it.id] = it.styles.map((st) => [st.id, st.name, st.about, st.colors ? { color: st.colors.color, ...(skey && st.colors.second ? { [skey]: st.colors.second } : {}) } : undefined]);
+  PRESETS[`${it.id}.color`] = it.presets.color;
+  if (skey && it.presets.second) PRESETS[`${it.id}.${skey}`] = it.presets.second;
+  TABS[it.tab].push([it.id, { scarf: 'Scarves', aura: 'Effects', cloak: 'Capes' }[it.id] || it.label]);
+}
+// how you walk, and your emotes' colours and wheel (not "worn", so never off)
+DEFAULTS.walk = { style: 'default', color: '#9333ea', accent: '#c026d3', glow: 60 };
+DEFAULTS.emotes = { color: '#9333ea', accent: '#c026d3', glow: 75, wheel: [...SCHEMA.wheel.defaults] };
+SLOTS.walk = { label: 'Walk style', second: ['accent', 'Accent'] };
+SLOTS.emotes = { label: 'Emotes', second: ['accent', 'Accent'] };
+PRESETS['walk.color'] = PRESETS['emotes.color'] = ['#9333ea', '#a855f7', '#c026d3', '#f43f5e', '#22d3ee', '#1a1524'];
+PRESETS['walk.accent'] = PRESETS['emotes.accent'] = ['#c026d3', '#e9d5ff', '#f43f5e', '#fb7185', '#34d399', '#fbbf24'];
+const isOn = (slot) => (slot === 'walk' ? st.items.walk.style !== 'default' : slot === 'emotes' ? true : st.items[slot].on);
 
 /* ======================================================================= state */
 const st = {
   items: clone(DEFAULTS), saved: null, skin: null, savedSkin: null, history: [], outfits: [],
-  tab: 'scarves', slot: 'scarf', loaded: false, saving: false, account: null, capeImg: null, renaming: null,
+  tab: 'scarves', slot: 'scarf', wheelSlot: null, loaded: false, saving: false, account: null, capeImg: null, renaming: null,
 };
 let studio = null, thumbs = null;
 const skinImgs = new Map(); // dataUrl → Image
@@ -90,6 +44,9 @@ function normalise(items) {
   const out = clone(DEFAULTS);
   for (const k of Object.keys(DEFAULTS)) Object.assign(out[k], items?.[k] || {});
   if (items?.cloak?.custom) out.cloak.custom = items.cloak.custom;
+  if (!WALKS[out.walk.style]) out.walk.style = 'default';
+  const wheel = Array.isArray(items?.emotes?.wheel) ? items.emotes.wheel : SCHEMA.wheel.defaults;
+  out.emotes.wheel = Array.from({ length: SCHEMA.wheel.slots }, (_, i) => (EMOTES[wheel[i]] ? wheel[i] : null));
   return out;
 }
 const dirty = () => JSON.stringify(st.items) !== JSON.stringify(st.saved) || (st.skin?.dataUrl || null) !== (st.savedSkin?.dataUrl || null);
@@ -140,10 +97,10 @@ qa('#animSeg button').forEach((b) => b.addEventListener('click', () => {
 const thumbCache = new Map();
 const queue = [];
 let pumping = false;
-function thumbFor(key, items, skin, focus) {
-  const id = `${key}|${skin?.dataUrl?.length || 0}:${(skin?.dataUrl || '').slice(-40)}|${JSON.stringify(items)}`;
+function thumbFor(key, items, skin, focus, anim = null) {
+  const id = `${key}|${skin?.dataUrl?.length || 0}:${(skin?.dataUrl || '').slice(-40)}|${JSON.stringify(items)}|${JSON.stringify(anim)}`;
   if (thumbCache.has(id)) return { id, url: thumbCache.get(id) };
-  queue.push({ id, items, skin, focus });
+  queue.push({ id, items, skin, focus, anim });
   if (!pumping) pump();
   return { id, url: null };
 }
@@ -155,15 +112,15 @@ async function pump() {
     if (thumbCache.has(job.id)) continue;
     const img = await skinImage(job.skin?.dataUrl);
     thumbs.setSkin(img, job.skin?.variant || 'classic');
-    const url = thumbs.snapshot(job.items, job.focus);
+    const url = thumbs.snapshot(job.items, job.focus, 40, job.anim);
     thumbCache.set(job.id, url);
     qa(`img[data-thumb="${CSS.escape(job.id)}"]`).forEach((el) => { el.src = url; el.classList.add('ready'); });
     await new Promise((r) => setTimeout(r, 0)); // let the page breathe between pictures
   }
   pumping = false;
 }
-function thumbImg(key, items, skin, focus) {
-  const t = thumbFor(key, items, skin, focus);
+function thumbImg(key, items, skin, focus, anim = null) {
+  const t = thumbFor(key, items, skin, focus, anim);
   return `<img alt="" data-thumb="${escape(t.id)}" ${t.url ? `src="${t.url}" class="ready"` : ''} />`;
 }
 
@@ -208,6 +165,8 @@ function renderGrid() {
   qa('#studioTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === st.tab));
   if (st.tab === 'outfits') { grid.innerHTML = outfitsGrid(); return; }
   if (st.tab === 'skins') { grid.innerHTML = skinsGrid(); return; }
+  if (st.tab === 'walk') { grid.innerHTML = walkGrid(); return; }
+  if (st.tab === 'emotes') { grid.innerHTML = emotesGrid(); return; }
   let html = '';
   for (const [slot, title] of TABS[st.tab]) {
     const it = st.items[slot];
@@ -228,6 +187,42 @@ function renderGrid() {
     }
   }
   grid.innerHTML = html;
+}
+
+// Wearing your cosmetics while you show off a walk or an emote, so the scarf and wings move with it.
+const showItems = () => Object.fromEntries(Object.entries(st.items).filter(([k, v]) => !v || v.on !== false || k === 'walk' || k === 'emotes'));
+const SIDE = { target: 1.05, dist: 5.8, yaw: 1.2 };
+const EMOTE_VIEW = { target: 1.15, dist: 5.6, yaw: 0.5 };
+function walkGrid() {
+  const cur = st.items.walk.style;
+  let html = `<div class="grid-head"><b>Walk style</b><small>Hover to see it, click to walk that way. Everyone with Voidscar sees it in game.</small></div>`;
+  for (const w of SCHEMA.walks) {
+    const on = cur === w.id;
+    const thumb = thumbImg(`walk:${w.id}`, { ...showItems(), walk: { ...st.items.walk, style: w.id } }, st.skin, SIDE, { walk: w.id, stride: 0.12 });
+    html += card({ on, name: w.name, sub: w.about, badge: on ? 'Walking' : '', thumb, glyph: '⟿', attrs: `data-walk="${w.id}"` });
+  }
+  return html;
+}
+function emotesGrid() {
+  const wheel = st.items.emotes.wheel, sel = st.wheelSlot;
+  let html = `<div class="grid-head"><b>Emotes</b><small>${sel === null ? 'Hover to play one. Pick a wheel slot below, then an emote to put it there.' : `Pick an emote for slot ${sel + 1}.`}</small></div>`;
+  for (const e of SCHEMA.emotes) {
+    const slots = wheel.map((id, i) => (id === e.id ? i + 1 : 0)).filter(Boolean);
+    html += card({
+      on: sel !== null && wheel[sel] === e.id, name: `${e.icon}  ${e.name}`, sub: e.about, badge: slots.length ? `Slot ${slots.join(', ')}` : '',
+      thumb: thumbImg(`emote:${e.id}`, showItems(), st.skin, EMOTE_VIEW, { emote: e.id, u: e.id === 'backflip' ? 0.42 : e.id === 'wave' ? 0.33 : 0.5 }), attrs: `data-emote="${e.id}"`,
+    });
+  }
+  // the wheel you get on B in game: six slots round a ring
+  const R = 122;
+  const slots = wheel.map((id, i) => {
+    const a = (i / SCHEMA.wheel.slots) * Math.PI * 2 - Math.PI / 2, e = EMOTES[id];
+    return `<button type="button" class="wheel-slot${sel === i ? ' sel' : ''}${e ? '' : ' empty'}" data-wslot="${i}" style="left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)" aria-label="Slot ${i + 1}: ${e ? escape(e.name) : 'empty'}">
+      <i aria-hidden="true">${e ? e.icon : '+'}</i><small>${e ? escape(e.name) : `Slot ${i + 1}`}</small>${e ? `<span class="clear" data-wclear="${i}" title="Empty this slot">✕</span>` : ''}</button>`;
+  }).join('');
+  html += `<div class="wheel-config"><div class="wheel-head"><b>Emote wheel</b><small>Hold <kbd>${SCHEMA.wheel.key}</kbd> in game, point at an emote, let go. Players near you with Voidscar see it.</small><button type="button" class="ghost small" data-act="wheel-reset">Reset wheel</button></div>
+    <div class="wheel"><div class="wheel-ring"></div><div class="wheel-core"><kbd>${SCHEMA.wheel.key}</kbd></div>${slots}</div></div>`;
+  return html;
 }
 
 function skinsGrid() {
@@ -276,19 +271,48 @@ grid.addEventListener('pointerover', (e) => {
   if (c.dataset.slot) previewItems({ ...st.items, [c.dataset.slot]: withStyle(c.dataset.slot, c.dataset.style || null) });
   else if (c.dataset.outfit) { const o = st.outfits.find((x) => x.id === c.dataset.outfit); if (o) { previewItems(normalise(o.items)); if (o.skin) showSkin(o.skin); } }
   else if (c.dataset.skin) showSkin(st.skinList[+c.dataset.skin]);
+  else if (c.dataset.walk) { studio?.setWalkStyle(c.dataset.walk); studio?.setAnim('walk'); }
+  else if (c.dataset.emote && studio?.emoteId !== c.dataset.emote) studio?.playEmote(c.dataset.emote);
 });
 grid.addEventListener('pointerout', (e) => {
   const c = e.target.closest('.item-card');
   if (!c || c.contains(e.relatedTarget)) return;
   previewItems(st.items);
   if (c.dataset.outfit || c.dataset.skin) showSkin(st.skin);
+  if (c.dataset.walk) { studio?.setWalkStyle(null); studio?.setAnim(q('#animSeg .on')?.dataset.v || 'idle'); }
+  if (c.dataset.emote && EMOTES[c.dataset.emote].clip.loop) studio?.stopEmote();
 });
 grid.addEventListener('click', async (e) => {
+  const wc = e.target.closest('[data-wclear]');
+  if (wc) { e.stopPropagation(); const wheel = [...st.items.emotes.wheel]; wheel[+wc.dataset.wclear] = null; st.items.emotes = { ...st.items.emotes, wheel }; return changed(); }
+  const ws = e.target.closest('[data-wslot]');
+  if (ws) { st.wheelSlot = st.wheelSlot === +ws.dataset.wslot ? null : +ws.dataset.wslot; st.slot = 'emotes'; return renderGrid(); }
   const tool = e.target.closest('[data-oact]');
   if (tool) { e.stopPropagation(); return outfitTool(tool.dataset.oact, tool.dataset.id); }
   const c = e.target.closest('.item-card');
   if (!c) return;
   if (c.dataset.slot) return equip(c.dataset.slot, c.dataset.style || null);
+  if (c.dataset.walk) {
+    const w = WALKS[c.dataset.walk], cur = st.items.walk, prev = WALKS[cur.style];
+    // a new style brings its own colours, unless you picked your own
+    const own = prev && (cur.color !== prev.defaults.primary || cur.accent !== prev.defaults.accent);
+    st.items.walk = { ...cur, style: w.id, ...(own ? {} : { color: w.defaults.primary, accent: w.defaults.accent, glow: w.defaults.bloom || cur.glow }) };
+    st.slot = 'walk';
+    studio?.setWalkStyle(null);
+    return changed();
+  }
+  if (c.dataset.emote) {
+    studio?.playEmote(c.dataset.emote);
+    st.slot = 'emotes';
+    if (st.wheelSlot !== null) {
+      const wheel = st.items.emotes.wheel.map((id) => (id === c.dataset.emote ? null : id));
+      wheel[st.wheelSlot] = c.dataset.emote;
+      st.items.emotes = { ...st.items.emotes, wheel };
+      st.wheelSlot = null;
+      return changed();
+    }
+    return renderCustomise();
+  }
   if (c.dataset.skin) { st.skin = { ...st.skinList[+c.dataset.skin] }; delete st.skin.current; showSkin(st.skin); return changed(); }
   if (c.dataset.outfit) return applyOutfit(c.dataset.outfit);
   const act = c.dataset.act;
@@ -306,6 +330,7 @@ grid.addEventListener('click', async (e) => {
     } catch (err) { say(err.message, 'err'); }
   }
   if (act === 'outfit-save') saveOutfit();
+  if (act === 'wheel-reset') { st.items.emotes = { ...st.items.emotes, wheel: [...SCHEMA.wheel.defaults] }; st.wheelSlot = null; changed(); }
 });
 grid.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('item-card')) { e.preventDefault(); e.target.click(); return; }
@@ -321,8 +346,11 @@ q('#studioTabs').addEventListener('click', (e) => {
   st.tab = b.dataset.tab;
   const slots = TABS[st.tab];
   if (slots && !slots.some(([s]) => s === st.slot)) st.slot = (slots.find(([s]) => st.items[s].on) || slots[0])[0];
+  if (st.tab === 'walk') st.slot = 'walk';
+  if (st.tab === 'emotes') st.slot = 'emotes';
+  if (st.tab !== 'emotes') st.wheelSlot = null;
   // point the camera where the tab's things are
-  const focus = { scarves: 'upper', head: 'upper', wings: 'back', effects: 'full', outfits: 'full', skins: 'full' }[st.tab];
+  const focus = { scarves: 'upper', head: 'upper', wings: 'back', effects: 'full', outfits: 'full', skins: 'full', walk: 'full', emotes: 'full' }[st.tab];
   qa('#focusSeg button').forEach((x) => x.classList.toggle('on', x.dataset.v === focus));
   studio?.setFocus(focus);
   q('.studio-grid-wrap').scrollTop = 0;
@@ -338,10 +366,11 @@ function colourRow(el, slot, key) {
   el.dataset.slot = slot; el.dataset.field = key;
 }
 function renderCustomise() {
-  const slot = st.slot, meta = SLOTS[slot], it = st.items[slot];
-  q('#customise').classList.toggle('off', !it.on);
+  const slot = st.slot, meta = SLOTS[slot], it = st.items[slot], on = isOn(slot);
+  q('#customise').classList.toggle('off', !on);
   q('#czSlot').textContent = meta.label;
-  q('#czName').textContent = it.on ? styleInfo(slot, it.style)?.[1] || meta.label : `Pick a ${meta.label.toLowerCase()} to customise it`;
+  q('#czName').textContent = slot === 'walk' ? (on ? `${WALKS[it.style].name} trail` : 'Pick a walk style to colour its trail')
+    : slot === 'emotes' ? 'Emote colours' : on ? styleInfo(slot, it.style)?.[1] || meta.label : `Pick a ${meta.label.toLowerCase()} to customise it`;
   colourRow(q('.cz-colors[data-key="color"]'), slot, 'color');
   q('#czSecondField').classList.toggle('hidden', !meta.second);
   if (meta.second) { q('#czSecondLabel').textContent = meta.second[1]; colourRow(q('.cz-colors[data-key="second"]'), slot, meta.second[0]); }
@@ -483,7 +512,10 @@ async function pickCapePicture() {
 /* ======================================================================= loading */
 async function load() {
   let data;
-  try { data = await api().cosmetics.get(); } catch {
+  try { data = await api().cosmetics.get(); } catch (e) {
+    const again = /needs refreshing/.test(e?.message || '');
+    q('#cosSignin p').textContent = again ? 'Your Microsoft sign-in needs refreshing before you can pick cosmetics.' : 'Sign in with your Microsoft account to pick your cosmetics.';
+    q('#cosSignin button').textContent = again ? 'Sign in again' : 'Sign in';
     q('#cosSignin').classList.remove('hidden');
     st.loaded = false; renderCustomise();
     return;

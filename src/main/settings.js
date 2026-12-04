@@ -3,7 +3,7 @@
 const os = require('os');
 const paths = require('./paths');
 
-const VERSION = 2;
+const VERSION = 3; // 3: the in-game side is the small Voidscar Cosmetics companion; the old menu is opt-in
 const THEMES = ['voidscar', 'crimson', 'abyssal', 'obsidian', 'eclipse', 'wraith', 'ash', 'custom'];
 const BACKDROPS = ['crystal', 'abyssal-rift', 'obsidian-grid', 'crimson-eclipse', 'custom', 'none'];
 const PRESETS = ['ultra-zgc', 'g1-low-latency', 'heavy-modpack', 'custom'];
@@ -35,7 +35,8 @@ const SCHEMA = {
     shareServers: ['bool', true],
     sharePacks: ['bool', false],
     showSnapshots: ['bool', false],
-    voidscarMenu: ['bool', true],
+    cosmeticsMod: ['bool', true],    // Voidscar Cosmetics in game: cosmetics, walk styles and emotes only
+    voidscarMenu: ['bool', false],   // the old Voidscar Client (title screen + Right Shift menu)
     readyAddons: ['bool', true],
     splashes: ['bool', true],
     nowPlaying: ['bool', true],
@@ -116,6 +117,8 @@ const OLD_THEMES = ['sakura', 'lavender', 'midnight', 'strawberry', 'mint', 'pea
 function migrate(old) {
   if (!old || typeof old !== 'object') return defaults();
   if (old.v === VERSION) return normalize(old);
+  // v2 → v3: everything stays, but the old title screen and menu are switched off
+  if (old.v === 2) return normalize({ ...old, v: VERSION, game: { ...(old.game || {}), voidscarMenu: false } });
   const pick = (k, d) => (k in old ? old[k] : d);
   const theme = OLD_THEMES.includes(old.theme) ? 'voidscar' : old.theme;
   const backdrop = { none: 'none', custom: 'custom', 'abyssal-rift': 'abyssal-rift', 'obsidian-grid': 'obsidian-grid', 'crimson-eclipse': 'crimson-eclipse' }[old.background] || 'crystal';
@@ -127,7 +130,7 @@ function migrate(old) {
     game: {
       windowMode: 'custom', width: old.customResolution ? old.width : 1280, height: old.customResolution ? old.height : 720,
       shareOptions: old.shareOptions, shareServers: old.shareServers, showSnapshots: old.showSnapshots,
-      voidscarMenu: pick('voidscarMenu', pick('catgirlMenu', true)), readyAddons: old.readyAddons, splashes: old.splashes,
+      voidscarMenu: false, readyAddons: old.readyAddons, splashes: old.splashes,
       nowPlaying: old.nowPlaying, nowPlayingPos: old.nowPlayingPos, menuPosition: old.menuPosition, menuIconsOnly: old.menuIconsOnly,
       showCapePictures: old.showCapePictures,
     },

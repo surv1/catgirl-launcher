@@ -211,9 +211,14 @@ async function startGame(id) {
     if (g.fixed.length) send('mods:fixed', { instId: id, updated: g.fixed, disabled: [] });
     if (!g.ok) throw new Error(`${g.message} Fix this in the instance's Mods tab, or turn off the Mod Conflict Guard in Settings → Java & Engine.`);
   }
-  if (inst.loader === 'fabric' && s.game.voidscarMenu) {
+  const cosmeticsInGame = inst.loader === 'fabric' && (await clientmod.syncCosmetics(inst, { enabled: s.game.cosmeticsMod, github: config.github }, log));
+  if (inst.loader === 'fabric' && (s.game.voidscarMenu || cosmeticsInGame)) {
     // Anything you changed in the game's Voidscar menu last time (if the launcher was closed then).
     try { const edited = cosmetics.applyGameEdits(instances.gameDir(id), account); if (edited) cosmetics.save(account.uuid, edited, false); } catch {}
+    // a pass for live emotes (best effort: without it you still see everyone's cosmetics)
+    if (cosmeticsInGame && config.cosmeticsApi) {
+      try { await Promise.race([cosmetics.liveToken(config.cosmeticsApi, account), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); } catch (e) { log(`[Voidscar] Live emotes are off this time: ${e.message}`); }
+    }
     try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
