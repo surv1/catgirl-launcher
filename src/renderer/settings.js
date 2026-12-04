@@ -179,6 +179,14 @@ function gameHtml() {
       + toggle('game', 'shareServers', 'Share servers.dat', 'One multiplayer server list everywhere.', { disabled: !g.shareOptions })
       + toggle('game', 'sharePacks', 'Share resource packs & shader packs', 'One real folder for each, linked into every instance, so a pack is stored once. Turning it off gives each instance its own copy back.')
       + toggle('game', 'showSnapshots', 'Show snapshot versions', 'Test versions of Minecraft in the version list.'))
+    + group('In-game theme', toggle('game', 'themeInGame', 'Voidscar theme in game', 'Glass buttons and a dark, themed title screen, pause menu and loading screen. Works next to Essential. Needs Voidscar Cosmetics.', { disabled: !g.cosmeticsMod })
+      + (g.themeInGame && g.cosmeticsMod ? `<div class="game-themes">${set.s.meta.themes.map((t) => {
+        const c1 = t.id === 'custom' ? g.inGamePrimary : t.primary, c2 = t.id === 'custom' ? g.inGameAccent : t.accent;
+        return `<button type="button" class="game-theme ${g.inGameTheme === t.id ? 'on' : ''}" data-gtheme="${t.id}" style="--c1:${c1};--c2:${c2}">
+          <span class="gt-art"><i></i><b>VOIDSCAR</b><span class="gt-btn"></span><span class="gt-btn"></span></span><span class="gt-name">${esc(t.name)}</span><small>${esc(t.about)}</small></button>`;
+      }).join('')}</div>
+      ${g.inGameTheme === 'custom' ? `<div class="custom-colors"><label class="color-pick"><input type="color" id="gPrimary" value="${g.inGamePrimary}" /> Primary</label><label class="color-pick"><input type="color" id="gAccent" value="${g.inGameAccent}" /> Accent</label></div>` : ''}
+      <p class="muted small-note">Changes show straight away in a game that's running. A theme you pick on the pause menu comes back here when the game closes.</p>` : ''))
     + group('In game (Fabric)', toggle('game', 'cosmeticsMod', 'Voidscar Cosmetics', `Your cosmetics, walk style and emotes in Minecraft, and every other Voidscar player's. Hold ${'B'} for your emote wheel. Nothing else in the game changes.`)
       + toggle('game', 'showCapePictures', 'Show other players\' cloak pictures', 'Off shows their cloaks in plain colours.')
       + toggle('game', 'voidscarMenu', 'Classic Voidscar Client', 'The old void title screen and Right Shift menu of built-in mods. Off unless you want them.')
@@ -294,6 +302,7 @@ content.addEventListener('change', (e) => {
   }
   if (e.target.id === 'gameW' || e.target.id === 'gameH') save('game', { width: +$('#gameW').value, height: +$('#gameH').value }, { rerender: true });
   if (e.target.id === 'customBg' || e.target.id === 'customAccent') save('appearance', { [e.target.id]: e.target.value });
+  if (e.target.id === 'gPrimary' || e.target.id === 'gAccent') save('game', { [e.target.id === 'gPrimary' ? 'inGamePrimary' : 'inGameAccent']: e.target.value }, { rerender: true });
   if (['bgDim', 'bgBlur', 'threads'].includes(e.target.id)) flashSaved();
 });
 content.addEventListener('input', (e) => {
@@ -319,6 +328,8 @@ content.addEventListener('click', async (e) => {
     if (bd.dataset.backdrop === 'custom' && !set.bgUrl) return pickBackdrop();
     return save('appearance', { backdrop: bd.dataset.backdrop }, { rerender: true });
   }
+  const gt = e.target.closest('[data-gtheme]');
+  if (gt) return save('game', { inGameTheme: gt.dataset.gtheme }, { rerender: true });
   const sz = e.target.closest('[data-size]');
   if (sz) { const [w, h] = sz.dataset.size.split('x').map(Number); return save('game', { width: w, height: h }, { rerender: true }); }
   const dl = e.target.closest('[data-java-dl]');
@@ -382,3 +393,5 @@ async function loadSettings() {
   if ($('#page-settings').classList.contains('active')) { set.usage = null; render(); }
 }
 function currentSettings() { return set.s; }
+// a theme picked in game came back when it closed
+window.voidscar.settings.onChanged?.((next) => { if (!set.s) return; set.s = { ...next, meta: set.s.meta }; if ($('#page-settings').classList.contains('active')) render(); });

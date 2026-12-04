@@ -3,19 +3,28 @@
   "id": "voidscar-cosmetics",
   "version": "${version}",
   "name": "Voidscar Cosmetics",
-  "description": "The in-game side of Voidscar Launcher: Voidscar cosmetics, walk styles and emotes (yours and other Voidscar players'), with an emote wheel on B. Cosmetic only: no title screen, no menu, nothing that changes gameplay.",
-  "authors": ["Jerrix"],
+  "description": "The in-game side of Voidscar Launcher: Voidscar cosmetics, walk styles and emotes (yours and other Voidscar players'), an emote wheel on B, and the Voidscar theme on the title screen, pause menu and loading screen. Cosmetic only: nothing that changes how the game plays.",
+  "authors": [
+    "Jerrix"
+  ],
   "license": "MIT",
   "icon": "assets/voidscar_cosmetics/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["net.voidscar.cosmetics.VoidscarCosmetics"] },
-  "mixins": ["voidscar_cosmetics.mixins.json"],
+  "entrypoints": {
+    "client": [
+      "net.voidscar.cosmetics.VoidscarCosmetics"
+    ]
+  },
+  "mixins": [
+    "voidscar_cosmetics.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~${minecraft_version}",
     "java": ">=21",
     "fabric-lifecycle-events-v1": "*",
     "fabric-rendering-v1": "*",
-    "fabric-key-binding-api-v1": "*"
+    "fabric-key-binding-api-v1": "*",
+    "fabric-screen-api-v1": "*"
   }
 }

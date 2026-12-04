@@ -98,6 +98,9 @@ export interface Emote {
   cancelOnMove: boolean;
 }
 
+/** A theme for the game's title screen, pause menu and loading screen (and the launcher's picker). */
+export interface Theme { id: string; name: string; primary: Hex; accent: Hex; particles: 'motes' | 'embers' | 'dust' | 'none'; about: string }
+
 export interface Schema {
   version: number;
   items: readonly Item[];
@@ -105,6 +108,7 @@ export interface Schema {
   emotes: readonly Emote[];
   wheel: { slots: 6; defaults: readonly (string | null)[]; key: string };
   live: { path: string; heartbeatSeconds: number; maxEmotesPerMinute: number };
+  themes: readonly Theme[];
 }
 
 /* ------------------------------------------------------------------ data
@@ -327,6 +331,15 @@ export const SCHEMA = /* @data-start */ {
 
   wheel: { slots: 6, defaults: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', null], key: 'B' },
   live: { path: '/v1/live', heartbeatSeconds: 25, maxEmotesPerMinute: 20 },
+
+  // In-game themes (config/voidscar-theme.json). "custom" takes your own two colours from the launcher.
+  themes: [
+    { id: 'amethyst', name: 'Voidscar Amethyst', primary: '#9333ea', accent: '#c026d3', particles: 'motes', about: 'Violet glass and drifting amethyst motes' },
+    { id: 'crimson', name: 'Crimson Rift', primary: '#f43f5e', accent: '#9333ea', particles: 'embers', about: 'Crimson edges and rising embers' },
+    { id: 'abyssal', name: 'Abyssal Cyan', primary: '#22d3ee', accent: '#6366f1', particles: 'dust', about: 'Deep-sea cyan and slow void dust' },
+    { id: 'obsidian', name: 'Obsidian Minimal', primary: '#e4e4e7', accent: '#a855f7', particles: 'none', about: 'Quiet black glass, nothing moving' },
+    { id: 'custom', name: 'Custom', primary: '#9333ea', accent: '#c026d3', particles: 'motes', about: 'Your own primary and accent colours' },
+  ],
 } /* @data-end */ as const satisfies Schema;
 
 /* ------------------------------------------------------------------ what a player saves

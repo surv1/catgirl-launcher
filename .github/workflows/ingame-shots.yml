@@ -13,6 +13,9 @@ on:
       addons:
         description: "Modrinth add-ons to install too (space-separated slugs)"
         default: ""
+      mod:
+        description: "Which mod to test: mod (classic Voidscar Client) or cosmetics-mod (Voidscar Cosmetics)"
+        default: "mod"
 
 permissions:
   contents: write
@@ -35,7 +38,7 @@ jobs:
         with:
           gradle-version: current
       - name: Build the mod
-        working-directory: mod
+        working-directory: ${{ inputs.mod || 'mod' }}
         run: |
           set -euo pipefail
           LOADER=$(curl -fsSL "https://meta.fabricmc.net/v2/versions/loader/$MC" | jq -r '([.[] | select(.loader.stable)][0] // .[0]).loader.version')
@@ -52,7 +55,7 @@ jobs:
           set -euo pipefail
           G=$PWD/game S=$PWD/server
           mkdir -p $G/mods $G/resourcepacks $S
-          cp "$(ls mod/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/voidscar-client.jar
+          cp "$(ls ${{ inputs.mod || 'mod' }}/build/libs/*.jar | grep -v -- '-sources' | head -1)" $G/mods/${{ inputs.mod == 'cosmetics-mod' && 'voidscar-cosmetics' || 'voidscar-client' }}.jar
           FURL=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].files[0].url')
           curl -fsSL "$FURL" -o $G/mods/fabric-api.jar
           # add-ons and whatever they need (Fabric API is already there)

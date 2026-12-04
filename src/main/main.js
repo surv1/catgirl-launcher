@@ -27,6 +27,7 @@ const sharedFolders = require('./sharedFolders');
 const storage = require('./storage');
 const inspector = require('./inspector');
 const net = require('./net');
+const gameTheme = require('./gameTheme');
 const os = require('os');
 
 let autoUpdater = null;
@@ -220,6 +221,7 @@ async function startGame(id) {
       try { await Promise.race([cosmetics.liveToken(config.cosmeticsApi, account), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); } catch (e) { log(`[Voidscar] Live emotes are off this time: ${e.message}`); }
     }
     try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
+    if (cosmeticsInGame) { try { gameTheme.write(instances.gameDir(id), s.game); } catch (e) { log(`[Voidscar] Couldn't write the in-game theme: ${e.message}`); } }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
   await launcher.launch(id, account, s, {
@@ -237,6 +239,9 @@ async function startGame(id) {
     },
     exit: (x) => {
       send('launch:exit', x);
+      // a theme picked in game (pause menu or the Voidscar screen) becomes the launcher's setting
+      const picked = gameTheme.pickedInGame(instances.gameDir(id));
+      if (picked && picked.inGameTheme !== settings().game.inGameTheme) { settingsStore.set('game', picked); send('settings:changed', settings()); }
       if (settings().game.shareOptions) { try { sharedOptions.collect(); } catch {} }
       if (playing.inst?.id === id) { Object.assign(playing, { inst: null, server: null, startedAt: 0, gameHandlesDiscord: false }); updatePresence(); }
       updateEco();
@@ -266,11 +271,13 @@ function registerIpc() {
   }));
   handle('app:openExternal', (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); });
   handle('app:copy', (text) => clipboard.writeText(String(text)));
-  handle('settings:get', () => ({ ...settings(), meta: { totalMemMB: Math.round(os.totalmem() / 1048576), cpus: os.cpus().length, platform: process.platform, defaultRamMB: settingsStore.defaultRamMB(), presets: jvm.PRESETS } }));
+  handle('settings:get', () => ({ ...settings(), meta: { themes: cosmetics.SCHEMA.themes, totalMemMB: Math.round(os.totalmem() / 1048576), cpus: os.cpus().length, platform: process.platform, defaultRamMB: settingsStore.defaultRamMB(), presets: jvm.PRESETS } }));
   const afterSettings = (section) => {
     const s = settings();
     if (section === 'network') { net.setThreads(s.network.threads); updatePresence(); }
     if (section === 'performance') updateEco();
+    // the in-game theme changes live in any game that's running
+    if (section === 'game') for (const id of launcher.runningIds()) { try { gameTheme.write(instances.gameDir(id), s.game); } catch { /* next launch */ } }
     return s;
   };
   handle('settings:set', (section, patch) => { settingsStore.set(section, patch); return afterSettings(section); });

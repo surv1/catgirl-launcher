@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld('voidscar', {
     get: () => call('settings:get'),
     set: (section, patch) => call('settings:set', section, patch),
     reset: (section) => call('settings:reset', section),
+    onChanged: on('settings:changed'),
     pickJava: () => call('settings:pickJava'),
   },
   jvm: {

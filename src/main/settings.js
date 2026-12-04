@@ -35,7 +35,12 @@ const SCHEMA = {
     shareServers: ['bool', true],
     sharePacks: ['bool', false],
     showSnapshots: ['bool', false],
-    cosmeticsMod: ['bool', true],    // Voidscar Cosmetics in game: cosmetics, walk styles and emotes only
+    cosmeticsMod: ['bool', true],
+    // the Voidscar theme in game (title screen, pause menu, loading screen): config/voidscar-theme.json
+    themeInGame: ['bool', true],
+    inGameTheme: ['enum', 'amethyst', ['amethyst', 'crimson', 'abyssal', 'obsidian', 'custom']],
+    inGamePrimary: ['color', '#9333ea'],
+    inGameAccent: ['color', '#c026d3'],    // Voidscar Cosmetics in game: cosmetics, walk styles and emotes only
     voidscarMenu: ['bool', false],   // the old Voidscar Client (title screen + Right Shift menu)
     readyAddons: ['bool', true],
     splashes: ['bool', true],
