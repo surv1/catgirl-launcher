@@ -53,7 +53,8 @@ function outputs() {
 if (require.main === module) {
   const out = outputs();
   if (process.argv[2] === '--check') {
-    const stale = Object.entries(out).filter(([f, c]) => !fs.existsSync(path.join(root, f)) || fs.readFileSync(path.join(root, f), 'utf8') !== c).map(([f]) => f);
+    const lf = (t) => t.replace(/\r\n/g, '\n'); // Windows checkouts may have CRLF line endings
+    const stale = Object.entries(out).filter(([f, c]) => !fs.existsSync(path.join(root, f)) || lf(fs.readFileSync(path.join(root, f), 'utf8')) !== c).map(([f]) => f);
     if (stale.length) { console.error(`Out of date: ${stale.join(', ')}. Run node tools/build-schema.js`); process.exit(1); }
     console.log('cosmetics schema copies are up to date');
   } else {
