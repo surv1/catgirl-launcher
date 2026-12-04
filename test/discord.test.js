@@ -40,7 +40,8 @@ server.listen(sockPath, async () => {
   assert.strictEqual(act.details, 'Playing on play.voidrealm.net');
   assert.strictEqual(act.state, 'Minecraft 1.21.11 / Fabric 0.17.3');
   assert.strictEqual(act.timestamps.start, 1700000000);
-  assert.strictEqual(act.assets.large_image, 'logo');
+  assert.strictEqual(act.assets.large_image, 'voidscar_logo');
+  assert.strictEqual(act.assets.large_text, 'Voidscar Launcher');
   assert.strictEqual(act.buttons[0].label, 'Get Voidscar Launcher');
   const hidden = buildActivity({ playing: true, inst: { mcVersion: '1.21.11', loader: 'vanilla' }, server: 'x.net', showServer: false });
   assert.strictEqual(hidden.details, 'Playing Minecraft');

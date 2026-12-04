@@ -108,7 +108,7 @@ class DiscordPresence {
 // What we show for each launcher state.
 function buildActivity({ playing, inst, server, startedAt, showServer, showPlaytime = true, downloadUrl }) {
   const a = {
-    assets: { large_image: 'logo', large_text: 'Voidscar Launcher' },
+    assets: { large_image: 'voidscar_logo', large_text: 'Voidscar Launcher' },
     instance: false,
   };
   if (playing && inst) {
