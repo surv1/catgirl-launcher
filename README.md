@@ -1,97 +1,91 @@
 <div align="center">
 
-<img src="docs/logo.png" width="140" alt="Catgirl Client logo" />
+<img src="docs/logo.png" width="128" alt="Voidscar logo" />
 
-# Catgirl Client
+# Voidscar
 
-**Catgirl Client is a Minecraft client that makes playing Minecraft cute, cosy and easy.**
+**Voidscar Launcher and Voidscar Client: a dark, fast Minecraft launcher with its own Fabric client.**
 
-Play any version, add mods in one click, and make the whole launcher your own. Nya~ 🐾
+Any version, one-click mods, a Right Shift menu of built-in mods, and free cosmetics everyone can see.
 
-### [⬇️ Download for Windows](https://github.com/surv1/catgirl-launcher/releases/latest) · [🌸 catgirlclient.lol](https://catgirlclient.lol)
-
-<img src="docs/home.png" width="820" alt="Catgirl Client home screen" />
+### [Download for Windows](https://github.com/surv1/catgirl-launcher/releases/latest) · [catgirlclient.lol](https://catgirlclient.lol)
 
 </div>
 
 ---
 
-## ✨ Features
+## Features
 
-**🎮 Play any Minecraft version**
+**Play any Minecraft version**
 - Make as many **instances** as you like. Each one has its own version, mods, worlds and settings.
 - **Vanilla** or **Fabric** for every version.
 - **Join a server automatically** when you press Play.
-- Sign in with your **Microsoft account**. Your login is stored safely on your own PC.
-- **Java is downloaded for you.** No setup needed.
+- Sign in with your **Microsoft account**. Your login is stored on your own PC.
+- **Java is downloaded for you.** Nothing to set up.
 
-**🧩 Mods & modpacks**
+**Mods and modpacks**
 - Browse and install **mods from Modrinth** in one click. Anything a mod needs is installed too.
-- You only ever see mods made for **your instance's version**.
-- Change an instance's Minecraft version and its **mods update to match** automatically.
-- **Mods are checked every time you press Play:** any mod made for a different Minecraft version is updated to the right one (even mods you added yourself), and mods that can't work yet are switched off instead of crashing your game.
+- You only see mods made for **your instance's version**.
+- Change an instance's Minecraft version and its **mods update to match**.
+- **Mods are checked every time you press Play:** a mod made for a different version is updated (even ones you added yourself), and mods that can't work yet are switched off instead of crashing the game.
 - Install whole **Modrinth modpacks** in one click.
-- Turn mods on or off, or remove them, from the launcher.
 
-**🎀 Make it yours**
-- **12 themes**, plus a **custom colour picker** for any colour you want.
-- **Backgrounds:** cute built-in art, your own picture, or any image link, with dim and blur sliders.
-- **Fonts:** pick from cute fonts or use any font on your PC.
+**Make it yours**
+- **Themes:** Voidscar (the default), Crimson Rift, Abyssal, Obsidian, Eclipse, Wraith and Ash, plus your own colours.
+- **Backgrounds:** Abyssal Rift, Obsidian Grid, Crimson Eclipse, your own picture or any image link, with dim and blur.
+- **Fonts:** Inter with Space Grotesk headings by default, or JetBrains Mono, Pixelify Sans, or any font on your PC.
 - Put the menu on the **left, right, top or bottom**, with or without labels.
 
-**🐱 Inside Minecraft**
-- A **CatGirl title screen** with "CatGirl Launcher" in the corner and a quick menu (screenshots, mods folder, resource packs, wardrobe, settings).
-- **Wardrobe:** search skins on The Skindex, NameMC or Planet Minecraft in a little Catgirl window, click Download on one you like and wear it in one click. Every skin you've worn is kept under **Old skins used**, so you can always switch back. You can also paste a skin link, pick a file, or copy a player's skin.
-- **Free cosmetics:** cat ears, a swishy tail, a hair bow, angel or demon wings, a glowing halo, devil horns, capes (with a paw, heart or cat face, or **your own picture or GIF**), a glowing **trim** on the armor you wear (Paws, Starlight, Heartbeat or Circuit), and a little angel buddy that floats next to you, in any colours you like (or one click to match your hair). **Everyone playing with Catgirl Client sees them on you.**
-- **Now playing:** a little card in game shows the song you're listening to on Spotify (or any music app), with the cover, artist and time. Turn it on or off and pick a corner in Settings. (Windows)
-- **Catgirl fun facts** in the yellow splash text. Over 90 of them!
-- The game window is called **CatGirl Client**.
-- **Discord status:** your friends see *Catgirl Launcher – Playing on (server)*, with a timer and a download button.
+**Voidscar Client (in game, Fabric)**
+- A **void island title screen**: a floating obsidian island with a glowing rift, drifting motes and Voidscar splash text.
+- The **Right Shift menu**, "Everything Voidscar can do": HUD pieces, Zoom, Freelook, Fullbright, a minimap and waypoints, crosshair and hit colours, and more, on dark glass with clean category tabs. Only fair mods: nothing that shows you things the game hides.
+- **Auto-install the Voidscar performance pack:** Sodium, Lithium, FerriteCore, ImmediatelyFast, Entity Culling, Iris and Continuity, ready to switch on without restarting.
+- **Free cosmetics:** Void Horns (swept or ram), a Rift Cloak (rift seam, sigil, scar or your own picture or GIF) or a Rift Scarf, a Floating Crown or Halo, Abyssal Wings (Seraph or Fallen) and a Void Aura (orbit, embers or rift). **Everyone playing with Voidscar Client sees them on you in game.**
+- **Wardrobe:** find a skin on The Skindex, NameMC or Planet Minecraft and wear it in one click. Every skin you've worn is kept, so you can switch back.
+- **Now playing:** a small card shows the song you're listening to (Spotify or any music app, Windows).
+- The game window is called **Voidscar Client**, and the title screen says **Voidscar Launcher, playing as you**.
+- **Discord status:** *Voidscar Launcher, playing on (server)*, with a timer and a download button.
 
-**💖 Comfy extras**
+**Extras**
 - Your **settings follow you to every instance**: controls, FOV, sensitivity, graphics, sound and your server list.
-- The home screen shows **the last server you played on**, with its icon, message of the day and player count.
+- The home screen shows **the last server you played on**, with its icon, message and player count.
 - **Closing the launcher never closes your game.**
-- **Automatic updates.** You'll always have the newest version.
-
-<div align="center">
-<img src="docs/themes.png" width="410" alt="Custom colours and the menu at the top" />
-<img src="docs/layout.png" width="410" alt="Ocean theme with a background and icon-only menu" />
-<img src="docs/settings.png" width="820" alt="Themes and custom colours" />
-</div>
+- **Automatic updates.**
 
 ---
 
-## 📥 How to install
+## How to install
 
 **You need:** a Windows 10 or 11 PC and a Microsoft account that owns **Minecraft: Java Edition**.
 
-1. Go to the **[latest release](https://github.com/surv1/catgirl-launcher/releases/latest)** and download **`Catgirl-Launcher-Setup-….exe`**.
+1. Go to the **[latest release](https://github.com/surv1/catgirl-launcher/releases/latest)** and download **`Voidscar-Launcher-Setup-….exe`**.
 2. Open the file you downloaded.
-   - If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. This happens because the launcher is new and isn't code-signed yet.
+   - If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. The launcher isn't code-signed yet.
 3. Choose **Only for me**, click **Next**, then **Install**.
-4. Open **Catgirl Launcher** from your Start menu or desktop.
+4. Open **Voidscar Launcher** from your Start menu or desktop.
 
-## 🚀 Getting started
+Coming from the old launcher? It updates itself to Voidscar Launcher, and your instances, accounts, settings and cosmetics come with you.
+
+## Getting started
 
 1. Click your profile in the bottom-left, then **+ Add Microsoft account**.
 2. Click **Open login page**, type in the code the launcher shows you, and sign in.
-3. Go to **Instances → + New instance**, pick a name and a Minecraft version (choose **Fabric** if you want mods), and click **Create**.
-4. Press **Play!** The first launch takes a few minutes while Minecraft downloads. After that it's quick.
-5. Visit **Settings** to pick your theme, background and font. 🎀
+3. Go to **Instances → + New instance**, pick a name and a Minecraft version (choose **Fabric** for mods and Voidscar Client), and click **Create**.
+4. Press **Play**. The first launch takes a few minutes while Minecraft downloads.
+5. In game, press **Right Shift** to open the Voidscar menu.
 
 ---
 
-## ❓ Questions
+## Questions
 
 **Do I need to install Java?**
-No. The launcher downloads the right Java for each Minecraft version by itself.
+No. The launcher downloads the right Java for each Minecraft version.
 
 **Do I need to update it myself?**
-No. When a new version comes out, the launcher downloads it in the background and shows a **Restart to update** button.
+No. New versions download in the background and the launcher shows a **Restart to update** button.
 
-**Why don't I see the CatGirl title screen?**
-It works in **Fabric** instances. Edit your instance (✎), switch it to **Fabric**, and make sure **CatGirl title screen & menu** is on in **Settings**.
+**Why don't I see the Voidscar title screen?**
+It works in **Fabric** instances. Edit your instance, switch it to **Fabric**, and make sure **Voidscar title screen & menu** is on in **Settings**.
 
 **Why isn't my Discord status showing?**
 Make sure the **Discord desktop app** is open (not Discord in a browser), and that **Share my activity** is on in Discord's *Activity Privacy* settings.
@@ -100,14 +94,14 @@ Make sure the **Discord desktop app** is open (not Discord in a browser), and th
 There's a Linux version (`.AppImage`) on the releases page. A Mac version isn't available yet.
 
 **How do I uninstall it?**
-Windows **Settings → Apps → Installed apps → Catgirl Launcher → Uninstall**.
+Windows **Settings → Apps → Installed apps → Voidscar Launcher → Uninstall**.
 
 ---
 
 <div align="center">
 
-Made with 💗 by **Jerrix**
+Made by **Jerrix**
 
-*Catgirl Client is not affiliated with Mojang or Microsoft.*
+*Voidscar is not affiliated with Mojang or Microsoft.*
 
 </div>

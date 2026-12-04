@@ -6,4 +6,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'catgirl-client'
+rootProject.name = 'voidscar-client'

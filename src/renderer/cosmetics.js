@@ -211,20 +211,20 @@ function crownFaces(F, it, t) {
   F.p = saved;
 }
 
-// Void Horns: swept back over the head, or curling like a ram's, with glowing tips.
+// Void Horns: swept back over the head, or a ram's curl out to the sides, with glowing tips.
 function hornFaces(F, it, t) {
   const ram = it.style === 'ram', n = ram ? 9 : 7;
   const lit = shade(it.tip, 1 + 0.2 * Math.sin(t * 0.11));
   for (const s of [-1, 1]) {
     const saved = F.p.copy();
-    F.p.translate(s * 2.4, -7.6, -2.2).rotate(rz(s * (ram ? 0.9 : 0.3))).rotate(rx(ram ? 0.4 : 1.15));
+    F.p.translate(s * 2.6, -7.8, -1.6);
+    if (ram) F.p.rotate(ry(s * 1.25)).rotate(rx(0.75)); else F.p.rotate(ry(s * 0.35)).rotate(rx(0.6));
     for (let i = 0; i < n; i++) {
       const w = (ram ? 1.7 - 0.15 * i : 1.5 - 0.17 * i) / 2;
       if (i >= n - 2) F.box(lit, -w, -w, -0.1, w, w, 1.15, true);
       else F.box(i % 2 === 0 ? it.color : shade(it.color, 1.12), -w, -w, -0.1, w, w, 1.15);
       F.p.translate(0, 0, 1.05);
-      if (ram) F.p.rotate(ry(-s * 0.55)).rotate(rx(0.25));
-      else F.p.rotate(rx(-0.24));
+      if (ram) F.p.rotate(rx(-0.42)).rotate(ry(-s * 0.12)); else F.p.rotate(rx(-0.1));
     }
     F.p = saved;
   }

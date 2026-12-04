@@ -88,15 +88,16 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
     // ------------------------------------------------------------------ shapes
 
-    // ---- Void Horns: two horns from the brow, swept back (or curling like a ram's), with glowing tips
+    // ---- Void Horns: from the brow, either swept back over the head and drooping a little, or a
+    // ram's curl out to the sides. The last two pieces glow.
     private static void horns(Mesh m, Mesh glow, int color, int tip, boolean ram, float t) {
         int lit = shade(tip, 1F + 0.2F * (float) Math.sin(t * 0.11F));
         int n = ram ? 9 : 7;
         for (int s = -1; s <= 1; s += 2) {
             PoseStack.Pose saved = m.p.copy();
-            m.p.translate(s * 2.4F, -7.6F, -2.2F);
-            m.p.rotate(Axis.ZP.rotation(s * (ram ? 0.9F : 0.3F)));
-            m.p.rotate(Axis.XP.rotation(ram ? 0.4F : 1.15F)); // swept: leans back over the head
+            m.p.translate(s * 2.6F, -7.8F, -1.6F);
+            if (ram) { m.p.rotate(Axis.YP.rotation(s * 1.25F)); m.p.rotate(Axis.XP.rotation(0.75F)); }
+            else { m.p.rotate(Axis.YP.rotation(s * 0.35F)); m.p.rotate(Axis.XP.rotation(0.6F)); }
             for (int i = 0; i < n; i++) {
                 float w = (ram ? 1.7F - 0.15F * i : 1.5F - 0.17F * i) / 2F;
                 if (i >= n - 2) {
@@ -106,8 +107,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     m.box(i % 2 == 0 ? color : shade(color, 1.12F), -w, -w, -0.1F, w, w, 1.15F);
                 }
                 m.p.translate(0F, 0F, 1.05F);
-                if (ram) { m.p.rotate(Axis.YP.rotation(-s * 0.55F)); m.p.rotate(Axis.XP.rotation(0.25F)); }
-                else m.p.rotate(Axis.XP.rotation(-0.24F));
+                if (ram) { m.p.rotate(Axis.XP.rotation(-0.42F)); m.p.rotate(Axis.YP.rotation(-s * 0.12F)); }
+                else m.p.rotate(Axis.XP.rotation(-0.1F));
             }
             m.p = saved;
         }

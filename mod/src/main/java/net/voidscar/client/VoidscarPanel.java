@@ -268,7 +268,7 @@ public final class VoidscarPanel extends Screen {
     private static final Nav[] NAV = {
         new Nav("Mods", Ui.G_MODS, "mods"),
         new Nav("Configs", Ui.G_CONFIGS, "configs"),
-        new Nav("Cosmetics", Ui.G_HEART, "cosmetics"),
+        new Nav("Cosmetics", Ui.G_CROWN, "cosmetics"),
         null,
         new Nav("Edit HUD", Ui.G_HUD, "hud"),
         new Nav("Keybinds", Ui.G_KEYS, "keys"),

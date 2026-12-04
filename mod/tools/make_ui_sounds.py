@@ -1,4 +1,4 @@
-"""Catgirl menu sounds (made from scratch): the bloom when the menu opens, a soft pop when you
+"""Voidscar menu sounds (made from scratch): a low swell when the menu opens, a soft click when you
 pick something, a two-note tick for switches, and a gentle close. Writes mono .ogg files.
 Usage: python3 make_ui_sounds.py <out_dir>   (needs numpy, scipy, ffmpeg)"""
 import os
