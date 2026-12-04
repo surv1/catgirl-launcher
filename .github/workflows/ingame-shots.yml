@@ -13,6 +13,9 @@ on:
       addons:
         description: "Modrinth add-ons to install too (space-separated slugs)"
         default: ""
+      server_mods:
+        description: "Run a Fabric server with these Modrinth mods (e.g. carpet for fake players); empty = vanilla server"
+        default: ""
       mod:
         description: "Which mod to test: mod (classic Voidscar Client) or cosmetics-mod (Voidscar Cosmetics)"
         default: "mod"
@@ -69,7 +72,20 @@ jobs:
             QUEUE="$QUEUE $(echo "$V" | jq -r '[.dependencies[] | select(.dependency_type=="required") | .project_id] | join(" ")')"
           done
           V=$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r --arg v "$MC" '.versions[] | select(.id==$v) | .url')
-          curl -fsSL "$(curl -fsSL "$V" | jq -r .downloads.server.url)" -o $S/server.jar
+          if [ -n "${{ inputs.server_mods }}" ]; then
+            # a Fabric server (it fetches the vanilla server itself), with its mods
+            L=$(curl -fsSL "https://meta.fabricmc.net/v2/versions/loader/$MC" | jq -r '.[0].loader.version')
+            I=$(curl -fsSL https://meta.fabricmc.net/v2/versions/installer | jq -r '.[0].version')
+            curl -fsSL "https://meta.fabricmc.net/v2/versions/loader/$MC/$L/$I/server/jar" -o $S/server.jar
+            mkdir -p $S/mods
+            for A in fabric-api ${{ inputs.server_mods }}; do
+              V=$(curl -fsSL -A 'voidscar-launcher-ci' "https://api.modrinth.com/v2/project/$A/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq '.[0]')
+              [ "$V" = null ] && { echo "::warning title=server mod::$A has no $MC build"; continue; }
+              curl -fsSL "$(echo "$V" | jq -r '.files[0].url')" -o "$S/mods/$A.jar" && echo "::notice title=server mod::$A $(echo "$V" | jq -r .version_number)"
+            done
+          else
+            curl -fsSL "$(curl -fsSL "$V" | jq -r .downloads.server.url)" -o $S/server.jar
+          fi
           portablemc --main-dir $G --work-dir $G start --dry "fabric:$MC" > /dev/null
       - name: Play and take pictures
         run: |

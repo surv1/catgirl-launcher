@@ -49,9 +49,12 @@ public final class HudEditorScreen extends Screen {
         // faint centre lines, so it's easy to see the middle of the screen
         for (int y = 0; y < height; y += 6) g.fill(width / 2, y, width / 2 + 1, y + 2, 0x18FFFFFF);
         for (int x = 0; x < width; x += 6) g.fill(x, height / 2, x + 2, height / 2 + 1, 0x18FFFFFF);
+        // while you drag: the grid the pieces snap to, as faint dots
+        if (dragging != null) for (int y = 0; y < height; y += GRID) for (int x = 0; x < width; x += GRID) g.fill(x, y, x + 1, y + 1, 0x22FFFFFF);
     }
 
-    private static final String HINT = "Drag · Scroll: size · Arrows: nudge · Double-click: settings · Del: hide";
+    static final int GRID = 8;
+    private static final String HINT = "Drag (snaps to the grid, Alt: free) · Scroll: size · Arrows: nudge · Double-click: settings · Del: hide";
     private int barW() { return font.width(HINT) + 16 + 46 + 66; }
     private int barX() { return (width - barW()) / 2; }
     private int[] doneButton() { return new int[] {barX() + barW() - 48, 8, 42, 14}; }
@@ -193,6 +196,11 @@ public final class HudEditorScreen extends Screen {
                 int[][] ys = {{top, top}, {bottom - h, bottom}, {bottom + 2, bottom}, {top - h - 2, top}};
                 for (int[] t : ys) if (Math.abs(y - t[0]) < SNAP) { y = t[0]; snappedY = true; guides.add(new int[] {0, t[1]}); break; }
             }
+        }
+        // anything not lined up with something above lands on the grid (hold Alt to place freely)
+        if (!net.minecraft.client.Minecraft.getInstance().hasAltDown()) {
+            if (!snappedX && x != 0 && x != width - w) x = Math.round(x / (float) GRID) * GRID;
+            if (!snappedY && y != 0 && y != height - h) y = Math.round(y / (float) GRID) * GRID;
         }
         x = Math.max(0, Math.min(width - w, x));
         y = Math.max(0, Math.min(height - h, y));

@@ -45,6 +45,9 @@ public final class VoidscarPanel extends Screen {
     private double scroll = 0;                 // where the grid is scrolling to (it glides there)
     private double shownScroll = 0;            // where it is this frame
     private long openedAt, pageAt;
+    // opening and closing: a spring with a little overshoot (frame-rate independent)
+    private final Spring opening = new Spring(0F, 340F, 0.68F);
+    private boolean closing = false;
     private int px, py, pw, ph, sb;
     private String settingsFor = null;
     private double setScroll = 0, shownSetScroll = 0;
@@ -88,6 +91,8 @@ public final class VoidscarPanel extends Screen {
         py = (height - ph) / 2;
         sb = 0;
         openedAt = pageAt = System.currentTimeMillis();
+        if (!closing) opening.to(1F);
+        if (!Anim.on()) opening.snap(1F);
         Addons.rescan(true);
         Anim.set("mods.scroll", (float) scroll);
         shownScroll = scroll;
@@ -95,6 +100,22 @@ public final class VoidscarPanel extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    /** Closes with the panel shrinking away (straight away with animations off). */
+    private void close() {
+        if (!Anim.on()) { minecraft.setScreen(null); return; }
+        closing = true;
+        opening.to(0F);
+    }
+
+    @Override
+    public void onClose() { close(); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (closing && opening.value() < 0.05F && minecraft.screen == this) minecraft.setScreen(null);
+    }
 
     private void go(Page p) {
         if (page != p) pageAt = System.currentTimeMillis();
@@ -256,7 +277,7 @@ public final class VoidscarPanel extends Screen {
         for (int j = 0; j < i; j++) x += chipW(j) + 4;
         return new int[] {x, top(), chipW(i), 16};
     }
-    private int chipW(int i) { return this.font.width(CATEGORIES[i]) + 14 + (CATEGORIES[i].equals("Favourites") ? 9 : 0); }
+    private int chipW(int i) { return Ui.typeWidth(CATEGORIES[i], false) + 14 + (CATEGORIES[i].equals("Favourites") ? 9 : 0); }
     private int chipsShown() {
         int n = 0, limit = searchBox()[0] - 6;
         for (int i = 0; i < CATEGORIES.length; i++) { int[] b = chipBox(i); if (b[0] + b[2] > limit) break; n++; }
@@ -286,7 +307,7 @@ public final class VoidscarPanel extends Screen {
     }
 
     private int navItemW(Nav n) {
-        return n.action().equals(activeNav()) ? NAV_ICON + this.font.width(n.label()) + 10 : NAV_ICON;
+        return n.action().equals(activeNav()) ? NAV_ICON + Ui.typeWidth(n.label(), true) + 10 : NAV_ICON;
     }
 
     /** x, y, w, h of each item of the top bar (null for the gaps), and the bar itself last. */
@@ -337,9 +358,10 @@ public final class VoidscarPanel extends Screen {
     private void draw(GuiGraphics g, int mx, int my) {
         Font f = this.font;
         long now = System.currentTimeMillis();
-        // pop in: grows from 94% and drops into place
-        float k = Anim.since(openedAt, 220);
+        // springs open from 94% (with a hint of overshoot) and shrinks away when it closes
+        float k = Math.max(0F, opening.value());
         float s = 0.94F + 0.06F * k;
+        k = Math.min(1F, k);
         g.pose().pushMatrix();
         g.pose().translate(width / 2F, height / 2F + (1 - k) * 6);
         g.pose().scale(s, s);
@@ -349,10 +371,11 @@ public final class VoidscarPanel extends Screen {
         Page base = !modal ? page : settingsFrom == Page.COSMETICS ? Page.COSMETICS : settingsFrom == Page.CONFIGS ? Page.CONFIGS : Page.MODS;
         int bmx = modal ? -1000 : mx, bmy = modal ? -1000 : my;   // nothing under the settings card reacts to the mouse
 
-        // the panel: see-through glass in the glass style, with a soft glow of your colour around it
+        // the panel: Voidscar glass (72% over the one blurred background), a 1px gloss along the top,
+        // and a soft glow of your theme colour around it
         if (Ui.glass) {
             for (int i = 3; i >= 1; i--) Glass.fill(g, px - i * 2, py - i * 2, pw + i * 4, ph + i * 4, 14 + i * 2, Ui.alpha(accent, (int) (9 * k)));
-            Ui.panel(g, px, py, pw, ph, Ui.alpha(Ui.mix(Glass.base(accent), Ui.INK, 0.62F), 0xD8), Glass.rim(accent));
+            Ui.panel(g, px, py, pw, ph, Ui.face(accent, k), Ui.alpha(Ui.mix(accent, Ui.MILK, 0.2F), Math.round(0x50 * k)));
         } else {
             for (int i = 3; i >= 1; i--) Ui.round(g, px - i * 2, py - i * 2, pw + i * 4, ph + i * 4, Ui.alpha(accent, (int) (10 * k)));
             Ui.panel(g, px, py, pw, ph, 0xF612101A, Ui.RAISED);
@@ -387,7 +410,7 @@ public final class VoidscarPanel extends Screen {
         g.pose().pushMatrix();
         g.pose().translate(tx + slide, py + 40);
         g.pose().scale(1.6F, 1.6F);
-        g.drawString(f, Component.literal(title).withStyle(ChatFormatting.BOLD), 0, 0, Ui.MILK, false);
+        g.drawString(f, Ui.type(title, true), 0, 0, Ui.MILK, false);
         g.pose().popMatrix();
         Ui.small(g, sub, tx + slide, py + 58, Ui.HAZE);
         if (base == Page.MODS) {
@@ -485,7 +508,7 @@ public final class VoidscarPanel extends Screen {
             g.pose().translate(px + 12, py + 13);
             Ui.sigil(g, 0, 0, accent, now);
             g.pose().popMatrix();
-            g.drawString(f, Component.literal("Voidscar").withStyle(ChatFormatting.BOLD), px + 32, py + 17, accent, false);
+            g.drawString(f, Ui.type("Voidscar", true), px + 32, py + 17, accent, false);
         }
         Ui.round(g, bar[0], bar[1], bar[2], bar[3], Ui.alpha(Ui.INK, 0xA0));
         Ui.roundFrame(g, bar[0], bar[1], bar[2], bar[3], Ui.glass ? Glass.rim(accent) : Ui.HOVER);
@@ -503,7 +526,7 @@ public final class VoidscarPanel extends Screen {
             if (on) {
                 Ui.round(g, b[0], b[1], b[2], b[3], Ui.alpha(accent, 0xE8));
                 Ui.glyph(g, n.glyph(), b[0] + 6, b[1] + 6, Ui.onAccent(accent));
-                g.drawString(f, n.label(), b[0] + NAV_ICON + 2, b[1] + 5, Ui.onAccent(accent), false);
+                g.drawString(f, Ui.type(n.label(), true), b[0] + NAV_ICON + 2, b[1] + 5, Ui.onAccent(accent), false);
             } else {
                 if (hk > 0.02F) Ui.round(g, b[0], b[1], b[2], b[3], Ui.alpha(Ui.RAISED, (int) (220 * hk)));
                 Ui.glyph(g, n.glyph(), b[0] + 6, b[1] + 6, Ui.mix(Ui.HAZE, Ui.MILK, hk));
@@ -552,7 +575,7 @@ public final class VoidscarPanel extends Screen {
             }
             int tx = b[0] + 7;
             if (CATEGORIES[i].equals("Favourites")) { Ui.glyph(g, Ui.G_FAV_ON, tx, b[1] + 5, sel ? Ui.onAccent(accent) : Ui.SCAR); tx += 9; }
-            g.drawString(f, CATEGORIES[i], tx, b[1] + 4, sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
+            g.drawString(f, Ui.type(CATEGORIES[i], false), tx, b[1] + (Ui.glass ? 3 : 4), sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
         }
 
         // cards
@@ -641,9 +664,12 @@ public final class VoidscarPanel extends Screen {
         boolean pending = st == Addons.State.STARTS_NEXT_TIME || st == Addons.State.STOPS_NEXT_TIME || st == Addons.State.DOWNLOADING;
 
         if (Ui.glass) {
-            int body = Ui.alpha(Ui.mix(Ui.mix(Glass.base(accent), Ui.INK, 0.35F), Ui.mix(Glass.base(accent), accent, 0.3F), ok * 0.8F), Math.round(0x90 + 0x30 * hk));
+            // dark glass that warms towards your colour when it's on, glows when you point at it
+            if (hk > 0.02F) for (int i = 3; i >= 1; i--) Glass.ring(g, x - i, y - i, w + 2 * i, h + 2 * i, 10 + i, Ui.alpha(accent, Math.round(hk * (34 - i * 9))));
+            int body = Ui.alpha(Ui.mix(Glass.base(accent), accent, 0.06F + 0.2F * ok + 0.06F * hk), Math.round(0xA8 + 0x20 * hk));
             Glass.fill(g, x, y, w, h, 10, body);
-            Glass.ring(g, x, y, w, h, 10, Ui.alpha(Ui.mix(Ui.mix(accent, Ui.MILK, 0.6F), accent, ok), Math.round(0x30 + 0x50 * Math.max(hk, ok))));
+            Glass.ring(g, x, y, w, h, 10, Ui.alpha(Ui.mix(Ui.mix(accent, Ui.MILK, 0.6F), accent, ok), Math.round(0x30 + 0x60 * Math.max(hk, ok))));
+            Ui.gloss(g, x, y, w, 10, 0.9F + 0.6F * hk);
         } else {
             if (hk > 0.02F) Ui.round(g, x + 1, y + 3, w, h, Ui.alpha(0xFF000000, (int) (90 * hk)));
             Ui.round(g, x, y, w, h, Ui.mix(Ui.mix(Ui.CARD, Ui.HOVER, hk), Ui.mix(accent, Ui.PANEL, 0.8F), ok * 0.85F));
@@ -683,9 +709,9 @@ public final class VoidscarPanel extends Screen {
         // name and what it does (or an add-on's state)
         int room = w - 16;
         String name = c.name();
-        while (f.width(name) > room && name.length() > 3) name = name.substring(0, name.length() - 1);
+        while (Ui.typeWidth(name, true) > room && name.length() > 3) name = name.substring(0, name.length() - 1);
         if (!name.equals(c.name())) name = name.substring(0, Math.max(1, name.length() - 1)) + "…";
-        g.drawString(f, Component.literal(name).withStyle(ChatFormatting.BOLD), x + 8, y + h - 21, on || hover ? Ui.MILK : Ui.mix(Ui.HAZE, Ui.MILK, 0.5F), false);
+        g.drawString(f, Ui.type(name, true), x + 8, y + h - 21, on || hover ? Ui.MILK : Ui.mix(Ui.HAZE, Ui.MILK, 0.5F), false);
         String line = status(c, true);
         int lineColor = statusColor(c);
         if (line.isEmpty()) line = c.desc();
@@ -710,8 +736,8 @@ public final class VoidscarPanel extends Screen {
         String hint = c.addon() != null && !LiveAddons.live(c.addon()) ? "Click to download · works after a restart"
             : "Click to switch" + (hasSettings(c) || irisGear(c) ? " · right-click for settings" : "");
         float k = Anim.since(hoverSince + 550, 160);
-        int w = f.width(c.name()) + 10;
-        for (String l : lines) w = Math.max(w, f.width(l) + 10);
+        int w = Ui.typeWidth(c.name(), true) + 10;
+        for (String l : lines) w = Math.max(w, Ui.typeWidth(l, false) + 10);
         w = Math.max(w, Ui.smallWidth(hint) + 10);
         int h = 14 + lines.size() * 10 + 10;
         int x = Math.min(mx + 10, width - w - 4), y = my + 14 + h > height - 4 ? my - h - 6 : my + 14;
@@ -721,8 +747,8 @@ public final class VoidscarPanel extends Screen {
         Ui.round(g, x + 1, y + 2, w, h, 0x70000000);
         Ui.round(g, x, y, w, h, 0xFA09080D);
         Ui.roundFrame(g, x, y, w, h, Ui.mix(accent, Ui.RAISED, 0.4F));
-        g.drawString(f, Component.literal(c.name()).withStyle(ChatFormatting.BOLD), x + 5, y + 4, accent, false);
-        for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), x + 5, y + 15 + i * 10, Ui.MILK, false);
+        g.drawString(f, Ui.type(c.name(), true), x + 5, y + 4, accent, false);
+        for (int i = 0; i < lines.size(); i++) g.drawString(f, Ui.type(lines.get(i), false), x + 5, y + 15 + i * 10, Ui.MILK, false);
         Ui.small(g, hint, x + 5, y + 16 + lines.size() * 10, Ui.DIM);
         g.pose().popMatrix();
     }
@@ -790,7 +816,7 @@ public final class VoidscarPanel extends Screen {
         int ts = 26, tx = mb[0] + 12, ty = mb[1] + 10;
         Ui.round(g, tx, ty, ts, ts, Ui.alpha(accent, 0xE0));
         Ui.modIcon(g, Ui.iconPath(m.id), m.icon, tx + 4, ty + 4, 18);
-        g.drawString(f, Component.literal(m.name).withStyle(ChatFormatting.BOLD), tx + ts + 8, ty + 3, Ui.MILK, false);
+        g.drawString(f, Ui.type(m.name, true), tx + ts + 8, ty + 3, Ui.MILK, false);
         String about = client ? "how the menu looks and feels" : desc(m);
         while (Ui.smallWidth(about) > mb[2] - ts - 60 && about.length() > 3) about = about.substring(0, about.length() - 1);
         Ui.small(g, about, tx + ts + 8, ty + 15, Ui.HAZE);
@@ -839,7 +865,7 @@ public final class VoidscarPanel extends Screen {
             float hk = Anim.to("set.h." + m.id + "." + st.key(), hover ? 1 : 0, 18);
             Ui.round(g, x, y, w, 20, Ui.mix(Ui.CARD, Ui.HOVER, hk));
             if (hk > 0.02F) g.fill(x, y + 4, x + 2, y + 16, Ui.alpha(accent, (int) (255 * hk)));
-            g.drawString(f, st.label(), x + 8, y + 6, Ui.mix(Ui.HAZE, Ui.MILK, Math.max(hk, 0.6F)), false);
+            g.drawString(f, Ui.type(st.label(), false), x + 8, y + 6, Ui.mix(Ui.HAZE, Ui.MILK, Math.max(hk, 0.6F)), false);
             int right = x + w - 6;
             switch (st.type()) {
                 case "bool" -> {
@@ -848,18 +874,18 @@ public final class VoidscarPanel extends Screen {
                 }
                 case "cycle" -> {
                     String v = Hud.optStr(m.id, st.key());
-                    int vw = f.width(v);
+                    int vw = Ui.typeWidth(v, false);
                     boolean l = hover && mx < right - vw / 2 - 6;
                     Ui.glyph(g, ARROW_L, right - vw - 16, y + 7, hover && l ? accent : Ui.DIM);
-                    g.drawString(f, v, right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(v, false), right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                     Ui.glyph(g, ARROW_R, right - 3, y + 7, hover && !l ? accent : Ui.DIM);
                 }
                 case "style" -> {
                     String v = Hud.optStr(m.id, st.key());
-                    int vw = f.width(v);
+                    int vw = Ui.typeWidth(v, false);
                     boolean l = hover && mx < right - vw / 2 - 6;
                     Ui.glyph(g, ARROW_L, right - vw - 16, y + 7, hover && l ? accent : Ui.DIM);
-                    g.drawString(f, v, right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(v, false), right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                     Ui.glyph(g, ARROW_R, right - 3, y + 7, hover && !l ? accent : Ui.DIM);
                     strip(g, right - vw - 50, y + 5, 28, 10, WorldFx.swatch(m.id, v, accent));
                 }
@@ -874,7 +900,7 @@ public final class VoidscarPanel extends Screen {
                     boolean drag = st.key().equals(draggingSlider);
                     int r = drag || hover ? 4 : 3;
                     Ui.round(g, hx - r + 1, sy + 1 - r, r * 2, r * 2 + 1, drag ? accent : Ui.MILK);
-                    g.drawString(f, label, right - f.width(label), y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(label, false), right - Ui.typeWidth(label, false), y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                 }
                 case "color" -> {
                     String cur = Hud.optStr(m.id, st.key());
@@ -1114,7 +1140,7 @@ public final class VoidscarPanel extends Screen {
             float hk = Anim.to("cos.h." + r.key(), hover ? 1 : 0, 18), ok = Anim.to("cos.on." + r.key(), on ? 1 : 0, 14);
             Ui.round(g, x, y, w, h, Ui.mix(Ui.mix(Ui.CARD, Ui.HOVER, hk), Ui.mix(accent, Ui.PANEL, 0.8F), ok * 0.7F));
             if (ok > 0.02F) g.fill(x, y + 3, x + 2, y + h - 3, Ui.alpha(accent, (int) (255 * ok)));
-            g.drawString(f, r.name(), x + 8, y + (h - 8) / 2, on ? Ui.MILK : Ui.HAZE, false);
+            g.drawString(f, Ui.type(r.name(), false), x + 8, y + (h - 8) / 2, on ? Ui.MILK : Ui.HAZE, false);
             int tx = x + w - 23;
             Ui.toggle(g, tx, y + (h - 10) / 2, ok, accent, hover);
             int sx = tx - 18;
@@ -1163,7 +1189,7 @@ public final class VoidscarPanel extends Screen {
         if (page == Page.SETTINGS) return settingsClick(mx, my, e.button()) || true;
 
         int[] c = closeBox();
-        if (e.button() == 0 && Ui.in(mx, my, c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6)) { Ui.sound("close"); minecraft.setScreen(null); return true; }
+        if (e.button() == 0 && Ui.in(mx, my, c[0] - 3, c[1] - 3, c[2] + 6, c[3] + 6)) { Ui.sound("close"); close(); return true; }
 
         // the bar along the top
         int[][] nb = navBoxes();
@@ -1333,7 +1359,7 @@ public final class VoidscarPanel extends Screen {
         }
         if (page == Page.SETTINGS && (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_BACKSPACE)) { back(); return true; }
         if ((page == Page.COSMETICS || page == Page.CONFIGS) && key == GLFW.GLFW_KEY_ESCAPE) { go(Page.MODS); Ui.click(); return true; }
-        if (VoidscarClient.isMenuKey(key)) { Ui.sound("close"); minecraft.setScreen(null); return true; }
+        if (VoidscarClient.isMenuKey(key)) { Ui.sound("close"); close(); return true; }
         return super.keyPressed(e);
     }
 

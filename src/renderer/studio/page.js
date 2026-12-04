@@ -222,7 +222,7 @@ function emotesGrid() {
     });
   }
   // the wheel you get on B in game: six slots round a ring
-  const R = 122;
+  const R = 150;
   const slots = wheel.map((id, i) => {
     const a = (i / SCHEMA.wheel.slots) * Math.PI * 2 - Math.PI / 2, e = EMOTES[id];
     return `<button type="button" class="wheel-slot${sel === i ? ' sel' : ''}${e ? '' : ' empty'}" data-wslot="${i}" style="left:calc(50% + ${Math.round(Math.cos(a) * R)}px);top:calc(50% + ${Math.round(Math.sin(a) * R)}px)" aria-label="Slot ${i + 1}: ${e ? escape(e.name) : 'empty'}">

@@ -717,10 +717,10 @@ body.perf .insp-body, body.perf .insp-tabs { background: rgba(18, 13, 32, .97); 
 .wheel-head b { font: 700 15px var(--display); }
 .wheel-head small { color: var(--muted); flex: 1; min-width: 220px; }
 kbd { display: inline-grid; place-items: center; min-width: 22px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-bottom-width: 2px; font: 700 12px var(--display); color: var(--text); }
-.wheel { position: relative; height: 340px; margin: 6px auto 0; max-width: 420px; }
-.wheel-ring { position: absolute; left: 50%; top: 50%; width: 244px; height: 244px; translate: -50% -50%; border-radius: 50%; border: 1px dashed rgba(168, 85, 247, .35); box-shadow: 0 0 60px -20px var(--accent) inset; }
+.wheel { position: relative; height: 400px; margin: 6px auto 0; max-width: 420px; }
+.wheel-ring { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; translate: -50% -50%; border-radius: 50%; border: 1px dashed rgba(168, 85, 247, .35); box-shadow: 0 0 60px -20px var(--accent) inset; }
 .wheel-core { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 35%, #120e1f), #0c0a14); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); }
-.wheel-slot { position: absolute; translate: -50% -50%; width: 96px; height: 70px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: #120e1f; border: 1px solid rgba(168, 85, 247, .25); color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.wheel-slot { position: absolute; translate: -50% -50%; width: 90px; height: 62px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: #120e1f; border: 1px solid rgba(168, 85, 247, .25); color: var(--text); transition: border-color .15s, box-shadow .15s, transform .15s; }
 .wheel-slot:hover { border-color: var(--accent); transform: scale(1.04); }
 .wheel-slot.sel { border-color: var(--accent-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 24px -4px var(--accent); }
 .wheel-slot.empty { border-style: dashed; color: var(--muted); }
@@ -849,3 +849,25 @@ body.nav-right .wardrobe-pane { right: 90px; }
 .cz-save #cosSave { border-radius: 999px; padding: 9px 22px; }
 .stage::after { height: 22%; }
 body.perf .sidebar.dock, body.perf .wardrobe-pane, body.perf .customise { background: rgba(18, 13, 32, .96) !important; }
+
+/* =====================================================================================
+   Gloss: the same glass as in game — rgba(12, 10, 22, 0.72) over the one blurred backdrop (no
+   per-card blur), a 1px specular highlight along the top edge, and springy switches.
+   ===================================================================================== */
+:root { --glass: rgba(12, 10, 22, 0.72); --gloss: rgba(255, 255, 255, 0.14); }
+.icard, .ibox, .stats-row .stat, .boost, .wheel-config, .item-card, .preset, .game-theme, .java-chip, .disk-legend div,
+.set-row, .hero, .card, .account, .mod, .world, .java-row, .ram, .insp-tabs, .insp-body, .seg.pill, .art-tile, .bg-tile, .theme-swatch {
+  border-top-color: var(--gloss) !important;
+}
+.icard, .ibox, .stats-row .stat, .world, .java-chip, .disk-legend div, .preset, .game-theme, .set-row, .ram, .java-row { background-color: var(--glass); }
+.icard, .ibox, .stats-row .stat, .set-row, .preset, .game-theme, .ram, .java-row { border: 1px solid rgba(168, 85, 247, .14); }
+.set-shell, .wardrobe-pane, .customise, .sidebar.dock, .insp-head { box-shadow: inset 0 1px 0 var(--gloss), 0 30px 80px -30px rgba(0,0,0,.9) !important; }
+.sidebar.dock { box-shadow: inset 0 1px 0 var(--gloss), 0 24px 60px -24px rgba(0,0,0,.85) !important; }
+.item-card { background: var(--glass); }
+.item-card .thumb { background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.05), transparent 60%); }
+button.primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 22px -10px var(--accent); }
+button.ghost { box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.switch i::after { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background .2s; }
+.switch i { box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.dock-pill { box-shadow: 0 6px 20px -6px var(--accent), inset 0 1px 0 rgba(255,255,255,.35); }
+body.perf .icard, body.perf .ibox, body.perf .item-card { background-color: rgba(16, 12, 28, .96); }

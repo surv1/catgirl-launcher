@@ -19,6 +19,17 @@ public final class Freelook {
     public static float yaw() { return yaw; }
     public static float pitch() { return pitch; }
 
+    /** Servers that don't allow freelook (it's off there, as in Lunar Client). */
+    private static final String[] NOT_ALLOWED = {"hypixel.net", "hypixel.io"};
+
+    static boolean allowedHere(Minecraft mc) {
+        var server = mc.getCurrentServer();
+        if (server == null || server.ip == null) return true;
+        String ip = server.ip.toLowerCase(java.util.Locale.ROOT);
+        for (String s : NOT_ALLOWED) if (ip.endsWith(s) || ip.contains(s + ":")) return false;
+        return true;
+    }
+
     /** Same maths the game uses when the mouse turns you. */
     public static void turn(double dy, double dx) {
         yaw += (float) dy * 0.15F;
@@ -32,7 +43,7 @@ public final class Freelook {
         wasHeld = held;
         if (!toggle) toggled = false;
         if (!Hud.on("freelook") || mc.player == null || mc.screen != null) toggled = false;
-        boolean want = (toggle ? toggled : held) && Hud.on("freelook") && mc.player != null && mc.screen == null;
+        boolean want = (toggle ? toggled : held) && Hud.on("freelook") && mc.player != null && mc.screen == null && allowedHere(mc);
         if (want && !active) {
             yaw = mc.player.getYRot();
             pitch = mc.player.getXRot();

@@ -37,13 +37,13 @@ export const WALKS = Object.fromEntries(SCHEMA.walks.map((w) => [w.id, w]));
 export const EMOTES = Object.fromEntries(SCHEMA.emotes.map((e) => [e.id, e]));
 const D2R = Math.PI / 180;
 const smooth = (u) => u * u * (3 - 2 * u);
-export function sampleTrack(keys, u) {
+export function sampleTrack(keys, u, linear = false) {
   const val = (k, j) => k[j] || 0;
   if (u <= keys[0][0]) return [1, 2, 3, 4, 5, 6].map((j) => val(keys[0], j));
   for (let i = 1; i < keys.length; i++) {
     const b = keys[i];
     if (u <= b[0]) {
-      const a = keys[i - 1], k = smooth((u - a[0]) / (b[0] - a[0]));
+      const a = keys[i - 1], f = (u - a[0]) / (b[0] - a[0]), k = linear ? f : smooth(f);
       return [1, 2, 3, 4, 5, 6].map((j) => val(a, j) + (val(b, j) - val(a, j)) * k);
     }
   }
@@ -53,7 +53,7 @@ export function sampleTrack(keys, u) {
 export function sampleClip(clip, u) {
   const out = {};
   for (const [bone, keys] of Object.entries(clip.tracks)) {
-    const v = sampleTrack(keys, u);
+    const v = sampleTrack(keys, u, clip.ease === 'linear');
     out[bone] = [v[0] * D2R, v[1] * D2R, v[2] * D2R, v[3], v[4], v[5]];
   }
   return out;

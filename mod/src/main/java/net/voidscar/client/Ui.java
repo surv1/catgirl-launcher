@@ -19,6 +19,17 @@ final class Ui {
     static final int VIOLET = 0xFF9333EA, VIOLET2 = 0xFFC026D3, SCAR = 0xFFF43F5E;
     /** The edge on cards: violet at 18%, like the launcher's 1px rgba(168, 85, 247, 0.18). */
     static final int EDGE = 0x2EA855F7;
+    /** Voidscar glass: rgba(12, 10, 22, 0.72), and the 1px gloss along its top, rgba(255, 255, 255, 0.14). */
+    static final int FACE = 0xB80C0A16, GLOSS = 0x24FFFFFF;
+
+    /** The glass face tinted a touch towards the theme colour. */
+    static int face(int accent, float alpha) { return alpha(mix(FACE, accent, 0.05F), Math.round(0xB8 * alpha)); }
+
+    /** The specular line along the top of a glass shape (inside its rounded corners). */
+    static void gloss(GuiGraphics g, int x, int y, int w, int r, float a) {
+        int al = Math.round(0x24 * Math.max(0F, Math.min(1.6F, a)));
+        if (al > 0 && w > 2 * r + 2) g.fill(x + r + 1, y + 1, x + w - r - 1, y + 2, alpha(0xFFFFFF, al));
+    }
 
     /** Text that sits on your theme colour: white on dark colours, void-black on light ones. */
     static int onAccent(int accent) {
@@ -127,6 +138,7 @@ final class Ui {
         if (glass) {
             Glass.fill(g, x, y, w, h, 5, fill);
             Glass.ring(g, x, y, w, h, 5, edge);
+            gloss(g, x, y, w, 5, 1F);
             return;
         }
         g.fill(x + 2, y + h, x + w + 1, y + h + 2, 0x66000000);   // shadow, bottom
@@ -172,11 +184,13 @@ final class Ui {
     static void toggle(GuiGraphics g, int x, int y, float k, int accent, boolean hover) {
         boolean on = k >= 0.5F;
         if (glass) { // a smooth pill switch with a round knob that slides across
-            int track = mix(hover ? RAISED : HOVER, accent, k);
-            Glass.fill(g, x, y, 18, 10, 3, track);
-            Glass.ring(g, x, y, 18, 10, 3, alpha(MILK, hover ? 0x50 : 0x28));
+            int track = mix(alpha(0x221C30, 0xE0), accent, k);
+            if (k > 0.05F) Glass.fill(g, x - 2, y - 2, 22, 14, 7, alpha(accent, Math.round(0x30 * k))); // a soft glow when on
+            Glass.fill(g, x, y, 18, 10, 5, track);
+            Glass.ring(g, x, y, 18, 10, 5, alpha(MILK, hover ? 0x48 : 0x22));
+            gloss(g, x, y, 18, 4, 0.8F);
             int kx = x + 1 + Math.round(8 * k);
-            Glass.fill(g, kx, y + 1, 8, 8, 2, mix(HAZE, MILK, k));
+            Glass.fill(g, kx, y + 1, 8, 8, 4, mix(0xFFC9C2D6, MILK, k));
             return;
         }
         int off = hover ? RAISED : HOVER;
@@ -201,7 +215,7 @@ final class Ui {
             Glass.fill(g, x, y, w, h, r, face);
             Glass.ring(g, x, y, w, h, r, primary ? alpha(mix(accent, MILK, 0.45F), 0xC0) : hover ? Glass.rimHover(accent) : Glass.rim(accent));
             Font f = font();
-            g.drawString(f, label, x + (w - f.width(label)) / 2, y + (h - 8) / 2, primary ? onAccent(accent) : MILK, false);
+            g.drawString(f, type(label, false), x + (w - typeWidth(label, false)) / 2, y + (h - 8) / 2, primary ? onAccent(accent) : MILK, false);
             return;
         }
         int face = primary ? (hover ? mix(accent, MILK, 0.2F) : accent) : (hover ? RAISED : HOVER);
@@ -215,15 +229,31 @@ final class Ui {
     }
 
     /** Text at 75% size. */
+    // Clean type for the menus in the glass style: Outfit (SIL Open Font License), shipped as a
+    // TrueType font in assets/voidscar/font. The HUD keeps Minecraft's pixel font.
+    static final net.minecraft.network.chat.FontDescription OUTFIT =
+        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidscar", "outfit"));
+    static final net.minecraft.network.chat.FontDescription OUTFIT_BOLD =
+        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidscar", "outfit_bold"));
+
+    /** Text in the menu's typeface (Outfit in the glass style, the pixel font otherwise). */
+    static net.minecraft.network.chat.Component type(String s, boolean bold) {
+        net.minecraft.network.chat.MutableComponent c = net.minecraft.network.chat.Component.literal(s);
+        if (glass) return c.withStyle(st -> st.withFont(bold ? OUTFIT_BOLD : OUTFIT));
+        return bold ? c.withStyle(net.minecraft.ChatFormatting.BOLD) : c;
+    }
+    static int typeWidth(String s, boolean bold) { return font().width(type(s, bold)); }
+
     static void small(GuiGraphics g, String s, int x, int y, int color) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(0.75F, 0.75F);
-        g.drawString(font(), s, 0, 0, color, false);
+        if (glass) g.drawString(font(), type(s, false), 0, 0, color, false);
+        else g.drawString(font(), s, 0, 0, color, false);
         g.pose().popMatrix();
     }
 
-    static int smallWidth(String s) { return (int) Math.ceil(font().width(s) * 0.75F); }
+    static int smallWidth(String s) { return (int) Math.ceil((glass ? typeWidth(s, false) : font().width(s)) * 0.75F); }
 
     // The Voidscar sigil (16 x 14): a violet diamond torn by a crimson scar, with a core that
     // breathes slowly. Drawn from maths, so it stays crisp at any spot.

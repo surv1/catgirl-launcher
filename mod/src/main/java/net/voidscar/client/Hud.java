@@ -56,6 +56,9 @@ final class Hud {
         final JsonObject opts = new JsonObject();
         boolean on;
         float x = Float.NaN, y = Float.NaN, scale = 1F;
+        // colours parsed once, not every frame (cleared whenever any setting changes)
+        final java.util.Map<String, Integer> colors = new java.util.HashMap<>();
+        int colorsRev = -1;
 
         Module(String id, String name, String desc, String category, ItemStack icon, boolean hud) {
             this.id = id; this.name = name; this.desc = desc; this.category = category; this.icon = icon; this.hud = hud;
@@ -185,8 +188,8 @@ final class Hud {
         // Every HUD piece also gets the same "Look" settings (like Lunar's background / text options).
         for (Module m : MODULES.values()) {
             if (!m.hud || m.id.equals("nowplaying") || m.id.equals("minimap")) continue;
-            m.with(Setting.header("Look"), Setting.bool("st_bg", "Background", true), Setting.color("st_bgcolor", "Background colour", "#09080d"),
-                Setting.slider("st_bgalpha", "Background opacity", 0.1, 1, 0.05, 0.6), Setting.color("st_text", "Text colour", "#f8fafc"),
+            m.with(Setting.header("Look"), Setting.bool("st_bg", "Background", true), Setting.color("st_bgcolor", "Background colour", "#0c0a16"),
+                Setting.slider("st_bgalpha", "Background opacity", 0.1, 1, 0.05, 0.72), Setting.color("st_text", "Text colour", "#f8fafc"),
                 Setting.bool("st_shadow", "Text shadow", false), Setting.bool("st_bar", "Coloured tick", true), Setting.bool("st_brackets", "[Brackets]", false));
         }
         MODULES.get("zoom").on = true;
@@ -236,12 +239,24 @@ final class Hud {
         String hex = optStr(id, key);
         return hex.equals("accent") ? accent : optColor(id, key);
     }
+    /** Bumped whenever a setting changes, so cached values are worked out again. */
+    static int rev = 0;
+    static void changed() { rev++; }
+
     static int optColor(String id, String key) {
+        Module m = MODULES.get(id);
+        if (m.colorsRev != rev) { m.colors.clear(); m.colorsRev = rev; }
+        Integer c = m.colors.get(key);
+        if (c != null) return c;
         String hex = optStr(id, key);
-        try { return 0xFF000000 | Integer.parseInt(hex.substring(1), 16); } catch (Exception e) { return 0xFFFFFFFF; }
+        int v;
+        try { v = 0xFF000000 | Integer.parseInt(hex.substring(1), 16); } catch (Exception e) { v = 0xFFFFFFFF; }
+        m.colors.put(key, v);
+        return v;
     }
     /** Changes a setting without saving yet (while dragging a slider or colour); setOpt saves. */
     static void setOptQuiet(String id, String key, Object value) {
+        changed();
         Module m = MODULES.get(id);
         if (value instanceof Boolean b) m.opts.addProperty(key, b);
         else if (value instanceof Number n) m.opts.addProperty(key, n);
@@ -249,6 +264,7 @@ final class Hud {
     }
 
     static void setOpt(String id, String key, Object value) {
+        changed();
         Module m = MODULES.get(id);
         if (value instanceof Boolean b) m.opts.addProperty(key, b);
         else if (value instanceof Number n) m.opts.addProperty(key, n);
@@ -257,6 +273,7 @@ final class Hud {
     }
     static void resetOpts(String id) {
         Module m = MODULES.get(id);
+        changed();
         for (String k : new ArrayList<>(m.opts.keySet())) m.opts.remove(k);
         save();
     }
@@ -282,6 +299,7 @@ final class Hud {
                         if (j.has("x") && j.has("y")) { m.x = clamp01(j.get("x").getAsFloat()); m.y = clamp01(j.get("y").getAsFloat()); }
                         if (j.has("scale")) m.scale = clampScale(j.get("scale").getAsFloat());
                         if (j.has("opts") && j.get("opts").isJsonObject()) for (var e : j.getAsJsonObject("opts").entrySet()) m.opts.add(e.getKey(), e.getValue());
+                        changed();
                     }
                 }
                 if (o.has("zoom")) MODULES.get("zoom").on = o.get("zoom").getAsBoolean(); // older files
@@ -355,6 +373,7 @@ final class Hud {
                 m.x = j.has("x") ? clamp01(j.get("x").getAsFloat()) : Float.NaN;
                 m.y = j.has("y") ? clamp01(j.get("y").getAsFloat()) : Float.NaN;
                 m.scale = j.has("scale") ? clampScale(j.get("scale").getAsFloat()) : 1F;
+                changed();
                 for (String k : new ArrayList<>(m.opts.keySet())) if (!k.equals("_mine")) m.opts.remove(k);
             }
             if (j != null && j.has("opts") && j.get("opts").isJsonObject()) for (var e : j.getAsJsonObject("opts").entrySet()) m.opts.add(e.getKey(), e.getValue());
@@ -531,8 +550,9 @@ final class Hud {
         switch (m.id) {
             case "fps" -> {
                 int fps = mc.getFps();
+                if (fps != lastFps) { lastFps = fps; lastFpsText = String.valueOf(fps); }
                 int c = !optBool("fps", "colour") ? Ui.MILK : fps >= 60 ? 0xFF8CE99A : fps >= 30 ? Ui.SCAR : 0xFFFF8A8A;
-                chip(g, f, s, String.valueOf(fps), optBool("fps", "label") ? " fps" : "", accent, c);
+                chip(g, f, s, lastFpsText, optBool("fps", "label") ? " fps" : "", accent, c);
             }
             case "cps" -> {
                 String show = optStr("cps", "show");
@@ -582,13 +602,19 @@ final class Hud {
     static void text(GuiGraphics g, Font f, String t, int x, int y, int c) { g.drawString(f, t, x, y, textColor(c), shadow()); }
     static void tick(GuiGraphics g, int h, int c) { if (showTick()) g.fill(0, 3, 1, h - 3, c); }
 
+    private static int lastFps = -1;
+    private static String lastFpsText = "0";
+
     static void bg(GuiGraphics g, int w, int h) { bgAt(g, 0, 0, w, h); }
 
+    /** A HUD piece's background: dark glass with a 1px gloss along the top and a faint theme edge. */
     static void bgAt(GuiGraphics g, int x, int y, int w, int h) {
         int c = bgColor();
         if ((c >>> 24) == 0) return;
-        g.fill(x + 1, y, x + w - 1, y + h, c);
-        g.fill(x, y + 1, x + w, y + h - 1, c);
+        int a = c >>> 24, r = Math.min(4, h / 2);
+        Glass.fill(g, x, y, w, h, r, c);
+        Glass.ring(g, x, y, w, h, r, Ui.alpha(VoidscarClient.accent(), Math.round(a * 0.28F)));
+        g.fill(x + r, y + 1, x + w - r, y + 2, Ui.alpha(0xFFFFFF, Math.round(a * 0.19F))); // rgba(255,255,255,.14) at full glass
     }
 
     /** Value, then the unit in soft lavender, with a coloured tick on the left. Fixed width, so it doesn't jitter. */

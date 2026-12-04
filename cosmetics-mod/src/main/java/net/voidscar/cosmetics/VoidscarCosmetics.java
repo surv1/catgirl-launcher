@@ -39,6 +39,7 @@ public final class VoidscarCosmetics implements ClientModInitializer {
     public void onInitializeClient() {
         Anim.load();
         Theme.init();
+        Bench.init();
         Cosmetics.init(FabricLoader.getInstance().getConfigDir().resolve("voidscar-cosmetics.json").toFile());
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticsLayer(avatar));
@@ -49,7 +50,9 @@ public final class VoidscarCosmetics implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             tick++;
             Cosmetics.tick(tick);
+            CapeTextures.tick();
             Theme.tick(tick);
+            Bench.tick(mc, tick);
             Live.tick(mc);
             Anim.tick(mc);
             while (wheelKey.consumeClick()) {

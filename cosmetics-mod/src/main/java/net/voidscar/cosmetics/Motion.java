@@ -9,7 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * cloth overshoots and settles instead of snapping. The launcher's studio does the same.
  */
 final class Motion {
-    private record State(float drag, float vel, float t, float rootX, float rootY) {}
+    private static final class State { float drag, vel, t; }
+    private static final float[] A = new float[6], B = new float[6];
     private static final Map<Integer, State> BY_ENTITY = new ConcurrentHashMap<>();
     private Motion() {}
 
@@ -24,19 +25,19 @@ final class Motion {
             if (root != null) {
                 float el = (System.currentTimeMillis() - p.start) / 1000F, len = p.emote.clip().length();
                 float u = Math.min(1F, el / len), du = 0.05F;
-                float[] a = Anim.sample(root, Math.max(0, u - du)), b = Anim.sample(root, Math.min(1, u + du));
+                float[] a = Anim.sampleInto(root, Math.max(0, u - du), A), b = Anim.sampleInto(root, Math.min(1, u + du), B);
                 spin = Math.min(2F, Math.abs(b[0] - a[0]) * (float) Math.PI / 180F / (2 * du * len) * 0.16F + Math.abs(b[4] - a[4]) / (2 * du * len) * 0.05F);
             }
         }
         target += spin;
         State s = BY_ENTITY.get(entity);
-        if (s == null || t < s.t || t - s.t > 40) { s = new State(target, 0, t, 0, 0); BY_ENTITY.put(entity, s); return Math.min(1.8F, target); }
+        if (s == null) { if (BY_ENTITY.size() > 512) BY_ENTITY.clear(); s = new State(); BY_ENTITY.put(entity, s); s.t = -1000; }
+        if (t < s.t || t - s.t > 40) { s.drag = target; s.vel = 0; s.t = t; return Math.min(1.8F, target); }
         float dt = Math.min(0.1F, (t - s.t) / 20F);
         if (dt <= 0) return Math.min(1.8F, s.drag);
-        float vel = s.vel + ((target - s.drag) * 70F - s.vel * 11F) * dt;
-        float drag = Math.max(0F, Math.min(1.8F, s.drag + vel * dt));
-        BY_ENTITY.put(entity, new State(drag, vel, t, 0, 0));
-        if (BY_ENTITY.size() > 512) BY_ENTITY.clear();
-        return drag;
+        s.vel += ((target - s.drag) * 70F - s.vel * 11F) * dt;
+        s.drag = Math.max(0F, Math.min(1.8F, s.drag + s.vel * dt));
+        s.t = t;
+        return s.drag;
     }
 }

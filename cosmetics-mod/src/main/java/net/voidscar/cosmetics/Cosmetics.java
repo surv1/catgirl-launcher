@@ -70,7 +70,7 @@ public final class Cosmetics {
     private static volatile Look myLook = null;
     private static volatile JsonObject myItems = null;
     private static volatile boolean showOthersPictures = true;
-    private static volatile String[] wheel = new String[6];
+    private static volatile String[] wheel = new String[Anim.SLOTS];
     private static volatile String liveUrl = "", liveToken = "";
 
     private Cosmetics() {}
@@ -79,7 +79,7 @@ public final class Cosmetics {
     static UUID mine() { return mine; }
     static String liveUrl() { return liveUrl; }
     static String liveToken() { return liveToken; }
-    /** The six emote ids on your wheel (null for an empty slot). */
+    /** The eight emote ids on your wheel (null for an empty slot). */
     static String[] wheel() { return wheel; }
     /** What you wear, as the service stores it (for the live connection). */
     static JsonObject myItems() { return myItems; }
@@ -111,6 +111,7 @@ public final class Cosmetics {
 
     static Look forUuid(UUID id) {
         if (id.equals(mine)) return myLook;
+        if (Bench.ON) { Look b = Bench.lookFor(id); if (b != null) return b; }
         Cached c = CACHE.get(id);
         if (c == null || System.currentTimeMillis() - c.at > REFRESH_MS) WANTED.add(id);
         if (c == null || c.look == null) return null;
@@ -146,11 +147,11 @@ public final class Cosmetics {
             myItems = items;
             Look l = parseLook(items);
             myLook = l; // kept even with nothing worn: your emote colours live here too
-            String[] w = new String[6];
+            String[] w = new String[Anim.SLOTS];
             JsonObject em = items == null ? null : obj(items, "emotes");
             if (em != null && em.has("wheel") && em.get("wheel").isJsonArray()) {
                 JsonArray a = em.getAsJsonArray("wheel");
-                for (int i = 0; i < 6 && i < a.size(); i++) w[i] = a.get(i).isJsonPrimitive() && Anim.emote(a.get(i).getAsString()) != null ? a.get(i).getAsString() : null;
+                for (int i = 0; i < Anim.SLOTS && i < a.size(); i++) w[i] = a.get(i).isJsonPrimitive() && Anim.emote(a.get(i).getAsString()) != null ? a.get(i).getAsString() : null;
             } else {
                 w = Anim.defaultWheel();
             }
