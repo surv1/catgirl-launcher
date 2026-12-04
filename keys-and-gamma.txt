@@ -1,0 +1,6 @@
+gamma:0.5
+key_key.voidscar.menu:key.keyboard.right.shift
+key_key.voidscar.zoom:key.keyboard.c
+key_key.voidscar.snaplook:key.keyboard.v
+key_key.voidscar.freelook:key.keyboard.left.alt
+key_key.voidscar.waypoint:key.keyboard.b
