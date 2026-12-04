@@ -575,7 +575,7 @@ public final class VoidscarPanel extends Screen {
             }
             int tx = b[0] + 7;
             if (CATEGORIES[i].equals("Favourites")) { Ui.glyph(g, Ui.G_FAV_ON, tx, b[1] + 5, sel ? Ui.onAccent(accent) : Ui.SCAR); tx += 9; }
-            g.drawString(f, Ui.type(CATEGORIES[i], false), tx, b[1] + 4, sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
+            g.drawString(f, Ui.type(CATEGORIES[i], false), tx, b[1] + (Ui.glass ? 3 : 4), sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
         }
 
         // cards
@@ -736,8 +736,8 @@ public final class VoidscarPanel extends Screen {
         String hint = c.addon() != null && !LiveAddons.live(c.addon()) ? "Click to download · works after a restart"
             : "Click to switch" + (hasSettings(c) || irisGear(c) ? " · right-click for settings" : "");
         float k = Anim.since(hoverSince + 550, 160);
-        int w = f.width(c.name()) + 10;
-        for (String l : lines) w = Math.max(w, f.width(l) + 10);
+        int w = Ui.typeWidth(c.name(), true) + 10;
+        for (String l : lines) w = Math.max(w, Ui.typeWidth(l, false) + 10);
         w = Math.max(w, Ui.smallWidth(hint) + 10);
         int h = 14 + lines.size() * 10 + 10;
         int x = Math.min(mx + 10, width - w - 4), y = my + 14 + h > height - 4 ? my - h - 6 : my + 14;
@@ -748,7 +748,7 @@ public final class VoidscarPanel extends Screen {
         Ui.round(g, x, y, w, h, 0xFA09080D);
         Ui.roundFrame(g, x, y, w, h, Ui.mix(accent, Ui.RAISED, 0.4F));
         g.drawString(f, Ui.type(c.name(), true), x + 5, y + 4, accent, false);
-        for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), x + 5, y + 15 + i * 10, Ui.MILK, false);
+        for (int i = 0; i < lines.size(); i++) g.drawString(f, Ui.type(lines.get(i), false), x + 5, y + 15 + i * 10, Ui.MILK, false);
         Ui.small(g, hint, x + 5, y + 16 + lines.size() * 10, Ui.DIM);
         g.pose().popMatrix();
     }
