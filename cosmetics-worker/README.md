@@ -18,6 +18,20 @@ own their account the same way Minecraft servers check it (Mojang's `join` / `ha
    down a cape picture someone shouldn't have uploaded (see below).
 7. Visit https://api.catgirlclient.lol/v1, it should say `"ok": true`.
 
+## Live emotes (WebSocket + Durable Object)
+
+Walk styles, emotes and outfit changes reach other players instantly through one small Durable Object
+per Minecraft server (`LiveRoom`). The worker now imports `schema.js` and declares the Durable Object in
+`wrangler.toml`, so deploy it with Wrangler from this folder instead of pasting into the dashboard:
+
+```
+npx wrangler deploy
+```
+
+Keep your real KV namespace `id` in `wrangler.toml` (the `[[durable_objects.bindings]]` and `[[migrations]]`
+blocks at the bottom are new; the free plan supports them). Then `https://api.catgirlclient.lol/v1/live`
+should answer `Expected a WebSocket` (426) — that means it's live.
+
 ## Taking down a cape picture
 
 Players can upload their own picture or GIF as a cape, and everyone sees it. If someone uploads something
@@ -38,6 +52,8 @@ The launcher already points at `https://api.catgirlclient.lol` (see `cosmeticsAp
 | Call | What it does |
 | --- | --- |
 | `GET /v1/cosmetics?uuids=a,b,c` | Cosmetics for up to 60 players (cached 30 s) |
+| `POST /v1/live/token` | A 24-hour pass for the live connection (same ownership proof as saving) |
+| `GET /v1/live?token=…&room=…` | WebSocket: emotes, stops and looks between players on one server |
 | `POST /v1/challenge` | A one-time code, valid 2 minutes |
 | `PUT /v1/me` `{ username, nonce, cosmetics, capeImage? }` | Save your cosmetics (and optional cape picture), after the launcher has "joined" `sha1(nonce)` with Mojang |
 | `GET /v1/cape/<sha256>.png` | A cape picture: frames of 60×96 stacked top to bottom |
