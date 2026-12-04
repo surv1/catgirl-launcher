@@ -277,7 +277,7 @@ public final class VoidscarPanel extends Screen {
         for (int j = 0; j < i; j++) x += chipW(j) + 4;
         return new int[] {x, top(), chipW(i), 16};
     }
-    private int chipW(int i) { return this.font.width(CATEGORIES[i]) + 14 + (CATEGORIES[i].equals("Favourites") ? 9 : 0); }
+    private int chipW(int i) { return Ui.typeWidth(CATEGORIES[i], false) + 14 + (CATEGORIES[i].equals("Favourites") ? 9 : 0); }
     private int chipsShown() {
         int n = 0, limit = searchBox()[0] - 6;
         for (int i = 0; i < CATEGORIES.length; i++) { int[] b = chipBox(i); if (b[0] + b[2] > limit) break; n++; }
@@ -307,7 +307,7 @@ public final class VoidscarPanel extends Screen {
     }
 
     private int navItemW(Nav n) {
-        return n.action().equals(activeNav()) ? NAV_ICON + this.font.width(n.label()) + 10 : NAV_ICON;
+        return n.action().equals(activeNav()) ? NAV_ICON + Ui.typeWidth(n.label(), true) + 10 : NAV_ICON;
     }
 
     /** x, y, w, h of each item of the top bar (null for the gaps), and the bar itself last. */
@@ -508,7 +508,7 @@ public final class VoidscarPanel extends Screen {
             g.pose().translate(px + 12, py + 13);
             Ui.sigil(g, 0, 0, accent, now);
             g.pose().popMatrix();
-            g.drawString(f, Component.literal("Voidscar").withStyle(ChatFormatting.BOLD), px + 32, py + 17, accent, false);
+            g.drawString(f, Ui.type("Voidscar", true), px + 32, py + 17, accent, false);
         }
         Ui.round(g, bar[0], bar[1], bar[2], bar[3], Ui.alpha(Ui.INK, 0xA0));
         Ui.roundFrame(g, bar[0], bar[1], bar[2], bar[3], Ui.glass ? Glass.rim(accent) : Ui.HOVER);
@@ -526,7 +526,7 @@ public final class VoidscarPanel extends Screen {
             if (on) {
                 Ui.round(g, b[0], b[1], b[2], b[3], Ui.alpha(accent, 0xE8));
                 Ui.glyph(g, n.glyph(), b[0] + 6, b[1] + 6, Ui.onAccent(accent));
-                g.drawString(f, n.label(), b[0] + NAV_ICON + 2, b[1] + 5, Ui.onAccent(accent), false);
+                g.drawString(f, Ui.type(n.label(), true), b[0] + NAV_ICON + 2, b[1] + 5, Ui.onAccent(accent), false);
             } else {
                 if (hk > 0.02F) Ui.round(g, b[0], b[1], b[2], b[3], Ui.alpha(Ui.RAISED, (int) (220 * hk)));
                 Ui.glyph(g, n.glyph(), b[0] + 6, b[1] + 6, Ui.mix(Ui.HAZE, Ui.MILK, hk));
@@ -575,7 +575,7 @@ public final class VoidscarPanel extends Screen {
             }
             int tx = b[0] + 7;
             if (CATEGORIES[i].equals("Favourites")) { Ui.glyph(g, Ui.G_FAV_ON, tx, b[1] + 5, sel ? Ui.onAccent(accent) : Ui.SCAR); tx += 9; }
-            g.drawString(f, CATEGORIES[i], tx, b[1] + 4, sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
+            g.drawString(f, Ui.type(CATEGORIES[i], false), tx, b[1] + 4, sel ? Ui.onAccent(accent) : (hover ? Ui.MILK : Ui.HAZE), false);
         }
 
         // cards
@@ -747,7 +747,7 @@ public final class VoidscarPanel extends Screen {
         Ui.round(g, x + 1, y + 2, w, h, 0x70000000);
         Ui.round(g, x, y, w, h, 0xFA09080D);
         Ui.roundFrame(g, x, y, w, h, Ui.mix(accent, Ui.RAISED, 0.4F));
-        g.drawString(f, Component.literal(c.name()).withStyle(ChatFormatting.BOLD), x + 5, y + 4, accent, false);
+        g.drawString(f, Ui.type(c.name(), true), x + 5, y + 4, accent, false);
         for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), x + 5, y + 15 + i * 10, Ui.MILK, false);
         Ui.small(g, hint, x + 5, y + 16 + lines.size() * 10, Ui.DIM);
         g.pose().popMatrix();
@@ -816,7 +816,7 @@ public final class VoidscarPanel extends Screen {
         int ts = 26, tx = mb[0] + 12, ty = mb[1] + 10;
         Ui.round(g, tx, ty, ts, ts, Ui.alpha(accent, 0xE0));
         Ui.modIcon(g, Ui.iconPath(m.id), m.icon, tx + 4, ty + 4, 18);
-        g.drawString(f, Component.literal(m.name).withStyle(ChatFormatting.BOLD), tx + ts + 8, ty + 3, Ui.MILK, false);
+        g.drawString(f, Ui.type(m.name, true), tx + ts + 8, ty + 3, Ui.MILK, false);
         String about = client ? "how the menu looks and feels" : desc(m);
         while (Ui.smallWidth(about) > mb[2] - ts - 60 && about.length() > 3) about = about.substring(0, about.length() - 1);
         Ui.small(g, about, tx + ts + 8, ty + 15, Ui.HAZE);
@@ -865,7 +865,7 @@ public final class VoidscarPanel extends Screen {
             float hk = Anim.to("set.h." + m.id + "." + st.key(), hover ? 1 : 0, 18);
             Ui.round(g, x, y, w, 20, Ui.mix(Ui.CARD, Ui.HOVER, hk));
             if (hk > 0.02F) g.fill(x, y + 4, x + 2, y + 16, Ui.alpha(accent, (int) (255 * hk)));
-            g.drawString(f, st.label(), x + 8, y + 6, Ui.mix(Ui.HAZE, Ui.MILK, Math.max(hk, 0.6F)), false);
+            g.drawString(f, Ui.type(st.label(), false), x + 8, y + 6, Ui.mix(Ui.HAZE, Ui.MILK, Math.max(hk, 0.6F)), false);
             int right = x + w - 6;
             switch (st.type()) {
                 case "bool" -> {
@@ -874,18 +874,18 @@ public final class VoidscarPanel extends Screen {
                 }
                 case "cycle" -> {
                     String v = Hud.optStr(m.id, st.key());
-                    int vw = f.width(v);
+                    int vw = Ui.typeWidth(v, false);
                     boolean l = hover && mx < right - vw / 2 - 6;
                     Ui.glyph(g, ARROW_L, right - vw - 16, y + 7, hover && l ? accent : Ui.DIM);
-                    g.drawString(f, v, right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(v, false), right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                     Ui.glyph(g, ARROW_R, right - 3, y + 7, hover && !l ? accent : Ui.DIM);
                 }
                 case "style" -> {
                     String v = Hud.optStr(m.id, st.key());
-                    int vw = f.width(v);
+                    int vw = Ui.typeWidth(v, false);
                     boolean l = hover && mx < right - vw / 2 - 6;
                     Ui.glyph(g, ARROW_L, right - vw - 16, y + 7, hover && l ? accent : Ui.DIM);
-                    g.drawString(f, v, right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(v, false), right - vw - 6, y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                     Ui.glyph(g, ARROW_R, right - 3, y + 7, hover && !l ? accent : Ui.DIM);
                     strip(g, right - vw - 50, y + 5, 28, 10, WorldFx.swatch(m.id, v, accent));
                 }
@@ -900,7 +900,7 @@ public final class VoidscarPanel extends Screen {
                     boolean drag = st.key().equals(draggingSlider);
                     int r = drag || hover ? 4 : 3;
                     Ui.round(g, hx - r + 1, sy + 1 - r, r * 2, r * 2 + 1, drag ? accent : Ui.MILK);
-                    g.drawString(f, label, right - f.width(label), y + 6, hover ? Ui.MILK : Ui.HAZE, false);
+                    g.drawString(f, Ui.type(label, false), right - Ui.typeWidth(label, false), y + 6, hover ? Ui.MILK : Ui.HAZE, false);
                 }
                 case "color" -> {
                     String cur = Hud.optStr(m.id, st.key());
@@ -1140,7 +1140,7 @@ public final class VoidscarPanel extends Screen {
             float hk = Anim.to("cos.h." + r.key(), hover ? 1 : 0, 18), ok = Anim.to("cos.on." + r.key(), on ? 1 : 0, 14);
             Ui.round(g, x, y, w, h, Ui.mix(Ui.mix(Ui.CARD, Ui.HOVER, hk), Ui.mix(accent, Ui.PANEL, 0.8F), ok * 0.7F));
             if (ok > 0.02F) g.fill(x, y + 3, x + 2, y + h - 3, Ui.alpha(accent, (int) (255 * ok)));
-            g.drawString(f, r.name(), x + 8, y + (h - 8) / 2, on ? Ui.MILK : Ui.HAZE, false);
+            g.drawString(f, Ui.type(r.name(), false), x + 8, y + (h - 8) / 2, on ? Ui.MILK : Ui.HAZE, false);
             int tx = x + w - 23;
             Ui.toggle(g, tx, y + (h - 10) / 2, ok, accent, hover);
             int sx = tx - 18;

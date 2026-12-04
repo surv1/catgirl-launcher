@@ -215,7 +215,7 @@ final class Ui {
             Glass.fill(g, x, y, w, h, r, face);
             Glass.ring(g, x, y, w, h, r, primary ? alpha(mix(accent, MILK, 0.45F), 0xC0) : hover ? Glass.rimHover(accent) : Glass.rim(accent));
             Font f = font();
-            g.drawString(f, label, x + (w - f.width(label)) / 2, y + (h - 8) / 2, primary ? onAccent(accent) : MILK, false);
+            g.drawString(f, type(label, false), x + (w - typeWidth(label, false)) / 2, y + (h - 8) / 2, primary ? onAccent(accent) : MILK, false);
             return;
         }
         int face = primary ? (hover ? mix(accent, MILK, 0.2F) : accent) : (hover ? RAISED : HOVER);
