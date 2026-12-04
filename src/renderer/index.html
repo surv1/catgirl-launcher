@@ -107,23 +107,38 @@
         <pre class="console" id="consoleOut"></pre>
       </section>
 
-      <!-- COSMETICS -->
+      <!-- COSMETICS: the studio -->
       <section class="page" id="page-cosmetics">
-        <div class="section-head"><h2>Cosmetics</h2><span class="pill">Free for everyone</span></div>
-        <p class="muted cos-intro">Void Horns, Rift Cloaks, Floating Crowns, Abyssal Wings and Void Auras. Everyone playing with Voidscar Client sees them on you in game.</p>
-        <div class="cos-signin hidden" id="cosSignin"><p>Sign in with your Microsoft account to pick your cosmetics.</p><button class="primary" data-page="accounts">Sign in</button></div>
-        <div class="cos-wrap" id="cosWrap">
-          <div class="cos-stage">
-            <div class="cos-views">
-              <figure><canvas id="cosFront"></canvas><figcaption>Front</figcaption></figure>
-              <figure><canvas id="cosSide"></canvas><figcaption><span class="seg cos-view" id="cosView2"><button data-v="back" class="on">Back</button><button data-v="side">Side</button></span></figcaption></figure>
+        <div class="studio">
+          <div class="stage" id="stage">
+            <div class="stage-bg" aria-hidden="true"></div>
+            <canvas id="studioCanvas" aria-label="Your player in 3D. Drag to turn, scroll to zoom."></canvas>
+            <div class="stage-top">
+              <div><span class="eyebrow">Studio</span><b id="studioWho">Your look</b></div>
+              <div class="seg stage-seg" id="animSeg" role="group" aria-label="Animation"><button data-v="idle" class="on">Idle</button><button data-v="walk">Walk</button></div>
             </div>
+            <div class="stage-bottom">
+              <div class="seg stage-seg" id="focusSeg" role="group" aria-label="Camera"><button data-v="full" class="on">Full</button><button data-v="upper">Upper</button><button data-v="back">Back</button></div>
+              <small class="stage-hint">Drag to turn · scroll to zoom</small>
+            </div>
+            <div class="stage-signin hidden" id="cosSignin"><p>Sign in with your Microsoft account to pick your cosmetics.</p><button class="primary" data-page="accounts">Sign in</button></div>
           </div>
-          <div class="cos-side">
-            <div class="cos-items" id="cosItems"></div>
-            <div class="cos-actions">
-              <button class="primary" id="cosSave">Save</button>
-              <span class="muted" id="cosStatus"></span>
+          <div class="wardrobe-pane">
+            <div class="studio-tabs" role="tablist" id="studioTabs">
+              <button role="tab" data-tab="outfits">Outfits</button>
+              <button role="tab" data-tab="scarves" class="on">Scarves</button>
+              <button role="tab" data-tab="effects">Effects</button>
+              <button role="tab" data-tab="wings">Wings &amp; Capes</button>
+              <button role="tab" data-tab="head">Head</button>
+              <button role="tab" data-tab="skins">Skins</button>
+            </div>
+            <div class="studio-grid-wrap"><div class="studio-grid" id="studioGrid"></div></div>
+            <div class="customise" id="customise">
+              <div class="cz-slot"><span class="eyebrow" id="czSlot">Scarf</span><b id="czName">Void Scarf</b></div>
+              <div class="cz-field"><span>Primary</span><div class="cz-colors" data-key="color"></div></div>
+              <div class="cz-field" id="czSecondField"><span id="czSecondLabel">Trim</span><div class="cz-colors" data-key="second"></div></div>
+              <div class="cz-field cz-glow"><span>Glow <b class="num" id="czGlowVal">70%</b></span><input type="range" id="czGlow" min="0" max="100" step="5" /></div>
+              <div class="cz-save"><span class="muted" id="cosStatus"></span><button class="primary" id="cosSave">Save</button></div>
             </div>
           </div>
         </div>
@@ -262,6 +277,6 @@
   <div class="toasts" id="toasts"></div>
   <script src="app.js"></script>
   <script src="gif.js"></script>
-  <script src="cosmetics.js"></script>
+  <script type="module" src="studio/page.js"></script>
 </body>
 </html>

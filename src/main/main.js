@@ -15,6 +15,7 @@ const sharedOptions = require('./sharedOptions');
 const skins = require('./skins');
 const wardrobe = require('./wardrobe');
 const cosmetics = require('./cosmetics');
+const outfits = require('./outfits');
 const launcher = require('./launch');
 
 let autoUpdater = null;
@@ -346,6 +347,12 @@ function registerIpc() {
     const type = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
     return { name: path.basename(f), type, base64: fs.readFileSync(f).toString('base64') };
   });
+  // ---------- saved outfits ----------
+  handle('outfits:list', async () => outfits.list((await auth.getLaunchAccount()).uuid));
+  handle('outfits:save', async (o) => outfits.save((await auth.getLaunchAccount()).uuid, o));
+  handle('outfits:rename', async (id, name) => outfits.rename((await auth.getLaunchAccount()).uuid, id, name));
+  handle('outfits:update', async (id, o) => outfits.update((await auth.getLaunchAccount()).uuid, id, o));
+  handle('outfits:remove', async (id) => outfits.remove((await auth.getLaunchAccount()).uuid, id));
   handle('cosmetics:saveCapePicture', ({ png, frames, delay }) => cosmetics.saveCapePicture(png, frames, delay));
   handle('skins:fromUrl', (url) => skins.fromUrl(url));
   handle('skins:fromPlayer', (name) => skins.fromPlayer(name));

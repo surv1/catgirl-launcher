@@ -64,6 +64,13 @@ contextBridge.exposeInMainWorld('voidscar', {
     saveCapePicture: (d) => call('cosmetics:saveCapePicture', d),
     onChanged: on('cosmetics:changed'),
   },
+  outfits: {
+    list: () => call('outfits:list'),
+    save: (o) => call('outfits:save', o),
+    rename: (id, name) => call('outfits:rename', id, name),
+    update: (id, o) => call('outfits:update', id, o),
+    remove: (id) => call('outfits:remove', id),
+  },
   update: {
     check: () => call('update:check'),
     install: () => call('update:install'),
