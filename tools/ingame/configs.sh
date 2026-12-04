@@ -16,7 +16,7 @@ shot pvp-in-game 1.5
 menu Configs
 btn "cfg:PvP"          # PvP again: In use
 shot configs-in-use 0.8
-btn "cfg:Cosy"
+btn "cfg:Atmosphere"
 btn "cfg:load"
 shot configs-cosy-loaded 0.8
 btn "cfg:undo"

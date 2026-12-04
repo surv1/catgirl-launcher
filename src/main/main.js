@@ -140,7 +140,7 @@ function createWindow() {
     minWidth: 940,
     minHeight: 600,
     frame: false,
-    backgroundColor: '#170d1c',
+    backgroundColor: '#09080d',
     title: 'Voidscar Launcher',
     icon: path.join(__dirname, '..', 'renderer', 'assets', 'icon.png'),
     webPreferences: {

@@ -19,7 +19,7 @@ import java.util.zip.Inflater;
 
 /**
  * Configs: saved setups of your mods (which are on, their settings, where HUD pieces sit), to
- * switch between in one click, with Undo. Three come built in (Cosy, PvP, Clean); the ones you save
+ * switch between in one click, with Undo. Three come built in (Atmosphere, PvP, Clean); the ones you save
  * live in config/voidscar-configs.json. A config can be shared as a short code you copy and paste.
  */
 final class Configs {
@@ -72,7 +72,7 @@ final class Configs {
 
     private static List<Config> builtIn() {
         return List.of(
-            new Config("Cosy", true, true, mods("sky", opts("style", "Voidscar"), "ambience", opts("kind", "Auto"), "mist", opts("when", "mornings and nights"),
+            new Config("Atmosphere", true, true, mods("sky", opts("style", "Voidscar"), "ambience", opts("kind", "Auto"), "mist", opts("when", "mornings and nights"),
                 "landing", "afterglow", "fps", "coords", "clock", "zoom"), 0),
             new Config("PvP", true, true, mods("fps", "cps", "keys", "armour", "ping", "reach", "combo", "items", "crosshair", "hitcolor", "particles", "zoom"), 0),
             new Config("Clean", true, true, mods("zoom"), 0)
