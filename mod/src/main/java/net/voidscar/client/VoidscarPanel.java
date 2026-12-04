@@ -363,24 +363,24 @@ public final class VoidscarPanel extends Screen {
         int tx = mainX() + 12;
         String title, sub;
         if (base == Page.MODS) {
-            title = CATEGORIES[category].equals("All") ? "Mods" : CATEGORIES[category];
+            title = CATEGORIES[category].equals("All") ? "Voidscar" : CATEGORIES[category];
             sub = switch (CATEGORIES[category]) {
-                case "On" -> "what you have switched on";
-                case "Favourites" -> "the ones you love";
-                case "HUD" -> "what's on your screen";
-                case "PvP" -> "for the fight";
-                case "Visual" -> "how the game looks";
-                case "World" -> "see the world in a different light";
-                case "Performance" -> "smooth and fast";
-                case "Utility" -> "handy things";
-                default -> "everything Voidscar can do";
+                case "On" -> "What you have switched on";
+                case "Favourites" -> "Your favourites";
+                case "HUD" -> "What's on your screen";
+                case "PvP" -> "For the fight. Fair mods only";
+                case "Visual" -> "How the game looks";
+                case "World" -> "See the world in a different light";
+                case "Performance" -> "Smooth and fast";
+                case "Utility" -> "Handy things";
+                default -> "Everything Voidscar can do";
             };
         } else if (base == Page.COSMETICS) {
             title = "Cosmetics";
-            sub = "what everyone sees on you";
+            sub = "What everyone sees on you";
         } else {
             title = "Configs";
-            sub = "save your setups and switch in one click";
+            sub = "Save your setups and switch in one click";
         }
         float pk = Anim.since(pageAt, 200);
         int slide = Math.round((1 - pk) * 10);

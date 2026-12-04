@@ -1,7 +1,7 @@
 # Getting along with mods you already have: a real fullbright mod (Gamma Utils, G key), AppleSkin
 # (our Food Info steps aside) and Zoomify (our zoom steps aside and our C key is freed).
 # Switching the Voidscar Fullbright on and off on top must leave their brightness exactly as it was.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 cmd "time set 18000"; cmd "gamerule doDaylightCycle false"; cmd "gamerule advance_time false"
 cmd "tp $P 0.5 -60 0.5 180 10"

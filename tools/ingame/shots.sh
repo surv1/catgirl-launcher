@@ -5,7 +5,7 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 MC=${MC:-1.21.11}
-NAME=CatTester
+NAME=VoidTester
 UUID=$(python3 -c "
 import hashlib
 b=bytearray(hashlib.md5(b'OfflinePlayer:$NAME').digest()); b[6]=(b[6]&0x0f)|0x30; b[8]=(b[8]&0x3f)|0x80

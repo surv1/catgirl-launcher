@@ -1,5 +1,5 @@
 # The shots, run by shots.sh (cmd = server console command, key = press a key, shot = screenshot).
-P=CatTester
+P=VoidTester
 G1='[enchantment_glint_override=true]'
 cmd "gamerule doDaylightCycle false"; cmd "gamerule doWeatherCycle false"; cmd "time set 6000"; cmd "weather clear"
 cmd "gamerule sendCommandFeedback false"; cmd "gamerule doImmediateRespawn true"

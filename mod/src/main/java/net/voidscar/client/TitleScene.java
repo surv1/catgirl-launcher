@@ -271,11 +271,13 @@ public final class TitleScene {
      */
     private static void skyScar(VertexConsumer vc, Matrix4f m, Vector3f eye, Sky.Style s, float secs) {
         float breathe = Anim.on() ? 0.78F + 0.22F * Mth.sin(secs * 0.9F) : 1F;
-        Random rnd = new Random(1313);
-        int steps = 46;
-        float az0 = 0.35F, az1 = 2.25F;                 // across the sky, behind the island
-        float el = 0.62F, jag = 0;
         int gr = (s.glow() >> 16) & 255, gg = (s.glow() >> 8) & 255, gb = s.glow() & 255;
+        // two tears on opposite sides of the sky, so one is in view wherever the camera turns
+        for (int tear = 0; tear < 2; tear++) {
+        Random rnd = new Random(1313 + tear * 7);
+        int steps = 46;
+        float az0 = 0.35F + tear * Mth.PI, az1 = 2.25F + tear * Mth.PI;
+        float el = tear == 0 ? 0.42F : 0.5F, jag = 0;
         for (int i = 0; i <= steps; i++) {
             float t = i / (float) steps;
             if (i % 3 == 0) jag = (rnd.nextFloat() - 0.5F) * 0.09F;
@@ -286,6 +288,7 @@ public final class TitleScene {
             glow(vc, m, eye, d, 270, 16 * taper + 2, 147, 51, 234, Math.round(34 * breathe * taper), true);   // violet haze
             glow(vc, m, eye, d, 270, 4.5F * taper + 0.8F, gr, gg, gb, Math.round(150 * breathe * flick * taper), true); // crimson edge
             glow(vc, m, eye, d, 270, 1.4F * taper + 0.3F, 255, 236, 244, Math.round(235 * breathe * taper), true);     // core
+        }
         }
     }
 

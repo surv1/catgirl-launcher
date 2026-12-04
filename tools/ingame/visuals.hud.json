@@ -1,6 +1,6 @@
 {
   "modules": {
-    "sky": {"on": true, "opts": {"style": "Sakura"}},
+    "sky": {"on": true, "opts": {"style": "Voidscar"}},
     "ambience": {"on": true, "opts": {"kind": "Auto", "amount": 7}},
     "mist": {"on": false, "opts": {"thickness": 6, "when": "always"}},
     "softfocus": {"on": false, "opts": {"mode": "where you look", "strength": "strong"}},

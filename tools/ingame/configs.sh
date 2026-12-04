@@ -1,6 +1,6 @@
 # Test of Configs: the built-in ones, loading PvP and Undo, saving your setup and naming it,
 # copying its code and pasting it back in.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 cmd "time set 6000"; cmd "weather clear"; cmd "tp $P 0.5 -60 0.5 180 0"
 sleep 2

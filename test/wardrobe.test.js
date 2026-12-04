@@ -44,8 +44,8 @@ console.log('ok - closing mid-load and late events no longer crash');
 
 // Re-open: late events from the old panel don't touch the new window.
 wardrobe.open({ fromGame: false });
-wardrobe.search('namemc', 'cat girl');
-assert.ok(views[1].webContents.url.includes('namemc.com/minecraft-skins/tag/cat-girl'));
+wardrobe.search('namemc', 'void knight');
+assert.ok(views[1].webContents.url.includes('namemc.com/minecraft-skins/tag/void-knight'));
 assert.doesNotThrow(() => firstSite.emit('did-stop-loading'));
 assert.doesNotThrow(() => wardrobe.windowCmd('close'));
 console.log('ok - re-opening after a close works\n\n3 tests passed');

@@ -1,7 +1,7 @@
 # Test of the World mods: Sky styles (day, sunset, night), Ambience (petals by day, fireflies at
 # night), Mist, Soft Focus (depth of field and dreamy edges), the Landing Ring and Afterglow,
 # plus the World tab and the Sky settings page with its style strips.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 rclick() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 3; sleep 0.5; }
 # several screenshots in quick succession (for things that only last a moment)
@@ -30,10 +30,10 @@ cmd "setblock 1 -60 -3 pink_tulip"; cmd "setblock -1 -60 -2 allium"; cmd "setblo
 cmd "time set 6000"
 cmd "tp $P 0.5 -60 0.5 180 -6"
 sleep 4
-shot sky-sakura-day 3
+shot sky-voidscar-day 3
 cmd "time set 12650"
 cmd "tp $P 0.5 -60 0.5 90 -4"
-shot sky-sakura-sunset 4
+shot sky-voidscar-sunset 4
 
 # ---- the World tab and the Sky settings page
 menu Mods

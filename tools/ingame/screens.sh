@@ -2,7 +2,7 @@
 # the list), the inventory's dim, the server list (the picked-row box), Add Server (text boxes), the
 # title screen, Create World (tabs) and the telemetry screen (a tick box).
 # Buttons are found by their label: the mod logs every screen's buttons while testing.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 hover() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.5; }
 where() { # x y w h of the button labelled $1 on the newest screen

@@ -1,6 +1,6 @@
 {
   "modules": {
-    "sky": {"on": true, "opts": {"style": "Sakura"}},
+    "sky": {"on": true, "opts": {"style": "Voidscar"}},
     "client": {"on": true, "opts": {"liveMenu": true, "menuTime": "real time"}}
   }
 }

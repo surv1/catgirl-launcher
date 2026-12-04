@@ -1,6 +1,6 @@
 # Test of the Voidscar mods (Lunar-style): HUD pieces, crosshair, scoreboard/boss bar size, fullbright
 # at midnight, hit reach/combo/particles, snaplook, zoom, and a mod's settings page.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 rclick() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 3; sleep 0.5; }
 cmd "gamerule doDaylightCycle false"; cmd "gamerule advance_time false"; cmd "weather rain"

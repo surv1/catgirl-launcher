@@ -1,5 +1,5 @@
 # Voidscar-style menus with a resource pack that brings its own buttons: ours are drawn over them.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 key Escape; sleep 1
 shot pause 1.5

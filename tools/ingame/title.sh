@@ -1,6 +1,6 @@
 # Test of the live main menu: leave the server, then the server list (the island blurred behind it),
 # the title screen, the Scene panel (time of day, trees, camera) and the trees growing again.
-P=CatTester
+P=VoidTester
 click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 where() { grep -a '\[Voidscar\] widget "' "$G/logs/latest.log" | grep -aF "widget \"$1\"" | tail -1 | sed -E 's/.*" (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+).*/\1 \2 \3 \4/'; }
 btn() { local r; r=$(where "$1"); if [ -z "$r" ]; then log "no button \"$1\""; return 1; fi; set -- $r; click $(( $1 + $3 / 2 )) $(( $2 + $4 / 2 )); }
