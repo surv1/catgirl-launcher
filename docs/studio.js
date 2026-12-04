@@ -1,0 +1,753 @@
+/* Voidscar Launcher – the cosmetics studio: a real 3D player with your skin and cosmetics.
+   Everything is built in Minecraft model pixels (1/16 of a block): y points down, -x is the player's
+   right and -z is the front, exactly like the in-game mod (CosmeticsLayer.java), so the shapes and
+   animations here use the same numbers as the game. The root is turned over to Three's y-up world. */
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+
+/* ======================================================================= colours */
+const hex = (s) => (typeof s === 'number' ? s : parseInt(String(s || '#888888').slice(1), 16));
+function shade(c, f) {
+  const ch = [(c >> 16) & 255, (c >> 8) & 255, c & 255].map((v) => Math.max(0, Math.min(255, Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f))));
+  return (ch[0] << 16) | (ch[1] << 8) | ch[2];
+}
+/** A glowing colour at a glow strength 0..1: 0.7 is the colour itself. Same as the mod. */
+const glowc = (c, g) => (g >= 0.7 ? shade(c, 1 + (g - 0.7) * 0.9) : shade(c, 0.3 + g));
+const SCAR = 0xf43f5e;
+
+/* ======================================================================= pose maths (a copy of PoseStack.Pose) */
+const mmul = (a, b) => a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
+const rx = (a) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]];
+const ry = (a) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
+const rz = (a) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
+class Pose {
+  constructor(m = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o = [0, 0, 0]) { this.m = m; this.o = o; }
+  copy() { return new Pose(this.m.map((r) => [...r]), [...this.o]); }
+  apply([x, y, z]) { const m = this.m; return [this.o[0] + m[0][0] * x + m[0][1] * y + m[0][2] * z, this.o[1] + m[1][0] * x + m[1][1] * y + m[1][2] * z, this.o[2] + m[2][0] * x + m[2][1] * y + m[2][2] * z]; }
+  translate(x, y, z) { this.o = this.apply([x, y, z]); return this; }
+  rotate(r) { this.m = mmul(this.m, r); return this; }
+  scale(k) { this.m = this.m.map((r) => r.map((v) => v * k)); return this; }
+}
+
+/* ======================================================================= voxel builder
+   Collects shaded triangles (solid), glowing triangles, and soft glow "halos" for one bone. */
+class Vox {
+  constructor() { this.p = new Pose(); this.bend = null; this.solid = []; this.glow = []; this.halos = []; this.pic = []; }
+  P(q) { return this.p.apply(this.bend ? this.bend(q) : q); }
+  // a triangle: local points (for the grain), world points, colour, which list
+  tri(list, color, L, W, inside) {
+    const [a, b, c] = W;
+    let n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const len = Math.hypot(...n);
+    if (len < 1e-7) return;
+    n = n.map((v) => v / len);
+    const mid = [(a[0] + b[0] + c[0]) / 3 - inside[0], (a[1] + b[1] + c[1]) / 3 - inside[1], (a[2] + b[2] + c[2]) / 3 - inside[2]];
+    if (mid[0] * n[0] + mid[1] * n[1] + mid[2] * n[2] < 0) n = n.map((v) => -v);
+    // grain: the local face's two widest axes, 1 grain pixel = half a model pixel
+    const [la, lb, lc] = L;
+    let ln = [(lb[1] - la[1]) * (lc[2] - la[2]) - (lb[2] - la[2]) * (lc[1] - la[1]), (lb[2] - la[2]) * (lc[0] - la[0]) - (lb[0] - la[0]) * (lc[2] - la[2]), (lb[0] - la[0]) * (lc[1] - la[1]) - (lb[1] - la[1]) * (lc[0] - la[0])].map(Math.abs);
+    const [i1, i2] = ln[0] >= ln[1] && ln[0] >= ln[2] ? [2, 1] : ln[1] >= ln[2] ? [0, 2] : [0, 1];
+    list.push({ color, W, n, uv: L.map((q) => [q[i1] / 8, q[i2] / 8]) });
+  }
+  quadL(color, Lq, glow, insideL) {
+    const W = Lq.map((q) => this.P(q)), inside = this.P(insideL), list = glow ? this.glow : this.solid;
+    this.tri(list, color, [Lq[0], Lq[1], Lq[2]], [W[0], W[1], W[2]], inside);
+    this.tri(list, color, [Lq[0], Lq[2], Lq[3]], [W[0], W[2], W[3]], inside);
+  }
+  box(color, x0, y0, z0, x1, y1, z1, glow = false) {
+    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    const v = (x, y, z) => [x, y, z];
+    const [a, b, cc, d, e, f, g, h] = [v(x0, y0, z0), v(x1, y0, z0), v(x1, y1, z0), v(x0, y1, z0), v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1)];
+    for (const q of [[a, b, cc, d], [e, h, g, f], [a, e, f, b], [d, cc, g, h], [a, d, h, e], [b, f, g, cc]]) this.quadL(color, q, glow, c);
+    if (glow) this.halo(color, c, Math.max(x1 - x0, y1 - y0, z1 - z0));
+  }
+  boxY(color, x0, y0, z0, x1, y1, z1, n, glow) { for (let i = 0; i < n; i++) this.box(color, x0, y0 + ((y1 - y0) * i) / n, z0, x1, y0 + ((y1 - y0) * (i + 1)) / n, z1, glow); }
+  /** A flat convex shape (x/y) pushed out between z0 and z1, with its sides. */
+  slab(color, poly, z0, z1, glow = false) {
+    const n = poly.length, cz = (z0 + z1) / 2;
+    let cx = 0, cy = 0;
+    for (const [x, y] of poly) { cx += x / n; cy += y / n; }
+    const inside = [cx, cy, cz], list = glow ? this.glow : this.solid;
+    const F = poly.map(([x, y]) => [x, y, z0]), K = poly.map(([x, y]) => [x, y, z1]);
+    const WF = F.map((q) => this.P(q)), WK = K.map((q) => this.P(q)), Wi = this.P(inside);
+    for (let i = 1; i + 1 < n; i++) {
+      this.tri(list, color, [F[0], F[i], F[i + 1]], [WF[0], WF[i], WF[i + 1]], Wi);
+      this.tri(list, color, [K[0], K[i + 1], K[i]], [WK[0], WK[i + 1], WK[i]], Wi);
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      this.tri(list, color, [F[i], K[i], K[j]], [WF[i], WK[i], WK[j]], Wi);
+      this.tri(list, color, [F[i], K[j], F[j]], [WF[i], WK[j], WF[j]], Wi);
+    }
+    if (glow) {
+      let r = 0; for (const [x, y] of poly) r = Math.max(r, Math.hypot(x - cx, y - cy));
+      this.halo(color, inside, r * 1.6);
+    }
+  }
+  halo(color, local, size) { this.halos.push({ color, at: this.P(local), size }); }
+}
+
+/* ======================================================================= the cosmetics (same numbers as the mod) */
+function ring(V, color, r, n, w, glow) {
+  for (let i = 0; i < n; i++) {
+    const saved = V.p.copy();
+    V.p.rotate(ry((i / n) * Math.PI * 2)).translate(0, 0, r);
+    V.box(color, -w, -0.3, -0.3, w, 0.3, 0.3, glow);
+    V.p = saved;
+  }
+}
+
+function horns(V, it, t) {
+  const ram = it.style === 'ram', n = ram ? 9 : 7, g = it.glow / 100;
+  const color = hex(it.color), lit = shade(glowc(hex(it.tip), g), 1 + 0.2 * Math.sin(t * 0.11));
+  for (const s of [-1, 1]) {
+    const saved = V.p.copy();
+    V.p.translate(s * 2.6, -7.8, -1.6);
+    if (ram) V.p.rotate(ry(s * 1.25)).rotate(rx(0.75)); else V.p.rotate(ry(s * 0.35)).rotate(rx(0.6));
+    for (let i = 0; i < n; i++) {
+      const w = (ram ? 1.7 - 0.15 * i : 1.5 - 0.17 * i) / 2;
+      if (i >= n - 2) V.box(lit, -w, -w, -0.1, w, w, 1.15, true);
+      else V.box(i % 2 === 0 ? color : shade(color, 1.12), -w, -w, -0.1, w, w, 1.15);
+      V.p.translate(0, 0, 1.05);
+      if (ram) V.p.rotate(rx(-0.42)).rotate(ry(-s * 0.12)); else V.p.rotate(rx(-0.1));
+    }
+    V.p = saved;
+  }
+}
+
+function crown(V, it, t) {
+  const g = it.glow / 100, c = glowc(hex(it.color), g);
+  const saved = V.p.copy();
+  if (it.style === 'halo') {
+    V.p.translate(0, -11 + Math.sin(t * 0.1) * 0.3, 0).rotate(rx(0.3)).rotate(ry(t * 0.02));
+    ring(V, c, 3.4, 16, 0.75, true);
+  } else {
+    V.p.translate(0, -10.2 + Math.sin(t * 0.1) * 0.35, 0).rotate(ry(t * 0.015));
+    ring(V, shade(c, 0.85), 4.0, 24, 0.6, true);
+    for (let i = 0; i < 8; i++) {
+      const sp = V.p.copy();
+      V.p.rotate(ry((i * Math.PI * 2) / 8)).translate(0, 0, 4.0);
+      const h = i % 2 === 0 ? 3.2 : 2.0;
+      V.slab(i % 2 === 0 ? c : shade(c, 0.85), [[-0.8, 0], [0.8, 0], [0, -h]], -0.25, 0.25, true);
+      if (i === 0) V.box(glowc(SCAR, g), -0.45, -1.3, -0.4, 0.45, -0.4, 0.4, true);
+      V.p = sp;
+    }
+  }
+  V.p = saved;
+}
+
+const WING = {
+  seraphArm: [[0, -0.6], [7.2, -5.8], [7.6, -4.6], [0, 0.8]],
+  feathers: [3.5, 4.5, 5.5, 6.2, 6.5, 6.0],
+  fallenBone: [[0, -0.4], [7.5, -6.4], [8.0, -5.6], [0, 0.6]],
+  claw: [[7.3, -6.0], [8.3, -6.2], [8.4, -8.0]],
+  wrist: [7.7, -5.9],
+  fingers: [[9.6, 1.6], [6.5, 3.5], [3.5, 4.5]],
+};
+function featherPoly(k) {
+  const t = k / 5, a = [0.6 + 6.6 * t, 0.3 - 5.3 * t], L = WING.feathers[k], d = [0.287, 0.958];
+  return [[a[0] - 0.75, a[1]], [a[0] + 0.75, a[1]], [a[0] + 0.75 + d[0] * L * 0.85, a[1] + d[1] * L * 0.85], [a[0] + d[0] * L, a[1] + d[1] * L], [a[0] - 0.75 + d[0] * L * 0.85, a[1] + d[1] * L * 0.85]];
+}
+function bone([ax, ay], [bx, by], w0, w1) {
+  const l = Math.hypot(bx - ax, by - ay), px = -(by - ay) / l, py = (bx - ax) / l;
+  return [[ax + px * w0, ay + py * w0], [bx + px * w1, by + py * w1], [bx - px * w1, by - py * w1], [ax - px * w0, ay - py * w0]];
+}
+function wings(V, it, t, walk) {
+  const fallen = it.style === 'fallen', color = hex(it.color), g = it.glow / 100, vein = glowc(SCAR, g);
+  const flap = (fallen ? Math.sin(t * 0.09) * 0.12 : Math.sin(t * 0.12) * 0.15) * (1 + walk * 0.6);
+  for (const s of [-1, 1]) {
+    const saved = V.p.copy();
+    V.p.translate(s * 1.5, 2.5, 2.1).rotate(ry(-s * (0.4 + flap))).scale(1.5);
+    const m = (poly) => poly.map(([u, v]) => [s * u, v]);
+    if (fallen) {
+      const mem = shade(color, 0.7);
+      for (const f of [[[0, 0.6], WING.wrist, WING.fingers[2]], [WING.wrist, WING.fingers[1], WING.fingers[2]], [WING.wrist, WING.fingers[0], WING.fingers[1]]]) V.slab(mem, m(f), -0.1, 0.1);
+      for (const f of WING.fingers) {
+        V.slab(color, m(bone(WING.wrist, f, 0.3, 0.15)), -0.2, 0.2);
+        V.slab(vein, m(bone(WING.wrist, f, 0.07, 0.04)), -0.22, 0.22, true);
+      }
+      V.slab(color, m(WING.fallenBone), -0.25, 0.25);
+      V.slab(vein, m(WING.claw), -0.2, 0.2, true);
+    } else {
+      for (let k = 5; k >= 0; k--) V.slab(k % 2 ? shade(color, 0.86) : color, m(featherPoly(k)), -0.2 + k * 0.03, 0.2 + k * 0.03);
+      V.slab(color, m(WING.seraphArm), -0.3, 0.3);
+      V.slab(glowc(shade(color, 1.5), g), m(bone(WING.seraphArm[0], WING.seraphArm[1], 0.12, 0.08)), -0.32, 0.32, true);
+    }
+    V.p = saved;
+  }
+}
+
+const EMBLEMS = {
+  rift: ['....X....', '...XX....', '...X.....', '..XX.....', '...XX....', '....X....', '...XX....', '...X.....', '..XX.....', '...X.....', '...XX....', '....X....'],
+  sigil: ['....X....', '...XXX...', '..XX.XX..', '.XX.X.XX.', 'XX..X..XX', '.XX.X.XX.', '..XX.XX..', '...XXX...', '....X....'],
+  scar: ['........X', '.......X.', '......XX.', '.....X...', '....XX...', '...X.....', '..XX.....', '.X.......', 'X........'],
+};
+function makeBend(amount, t) {
+  const STEP = 0.5, n = 34, th = [], cy = [0], cz = [0];
+  for (let k = 0; k < n; k++) {
+    const y = k * STEP, f = Math.min(1, y / 16);
+    th[k] = amount * f * f + 0.06 * f * Math.sin(t * 0.15 - y * 0.45);
+    if (k > 0) { const mid = (th[k] + th[k - 1]) / 2; cy[k] = cy[k - 1] + STEP * Math.cos(mid); cz[k] = cz[k - 1] + STEP * Math.sin(mid); }
+  }
+  return ([x, y, z]) => {
+    const k = Math.max(0, Math.min(n - 1.001, y / STEP)), i = Math.floor(k), f = k - i;
+    const a = th[i] + (th[i + 1] - th[i]) * f, by = cy[i] + (cy[i + 1] - cy[i]) * f, bz = cz[i] + (cz[i + 1] - cz[i]) * f;
+    return [x, by - z * Math.sin(a), bz + z * Math.cos(a)];
+  };
+}
+function cloak(V, it, t, walk, picture) {
+  const color = hex(it.color), trim = hex(it.trim), g = it.glow / 100;
+  const saved = V.p.copy();
+  V.p.translate(0, 0, 2.1).rotate(rx(((6 + Math.sin(t * 0.05) * 3 + walk * 26) * Math.PI) / 180));
+  V.bend = makeBend(0.22 + walk * 0.35, t * (1 + walk));
+  V.boxY(color, -5, 0, 0, 5, 16, 1, 16);
+  if (picture) {
+    for (let i = 0; i < 16; i++) {
+      const ya = i, yb = i + 1;
+      V.pic.push({ v0: i / 16, v1: (i + 1) / 16, W: [[5, ya, 1.02], [-5, ya, 1.02], [-5, yb, 1.02], [5, yb, 1.02]].map((q) => V.P(q)) });
+    }
+  } else {
+    V.boxY(shade(color, 0.72), -4.8, 0.2, -0.08, 4.8, 15.8, 0, 16);
+    V.boxY(trim, -5, 0, 1, -4.2, 16, 1.1, 16);
+    V.boxY(trim, 4.2, 0, 1, 5, 16, 1.1, 16);
+    V.box(trim, -5, 15.2, 1, 5, 16, 1.1);
+    const rows = EMBLEMS[it.style];
+    if (rows) {
+      const cell = Math.min(0.75, 7.6 / rows[0].length), top = it.style === 'rift' ? 2 : 4.5;
+      const seam = glowc(trim, g * (1.05 + 0.2 * Math.sin(t * 0.1)));
+      rows.forEach((row, r) => {
+        for (let i = 0; i < row.length;) {
+          if (row[i] !== 'X') { i++; continue; }
+          let j = i; while (j < row.length && row[j] === 'X') j++;
+          V.box(seam, (i - row.length / 2) * cell, top + r * cell, 1, (j - row.length / 2) * cell, top + (r + 1) * cell, 1.12, true);
+          i = j;
+        }
+      });
+    }
+  }
+  V.bend = null;
+  V.p = saved;
+}
+
+function band(V, c, w, d, y0, y1) {
+  V.box(c, -w, y0, -d, w, y1, -d + 0.6);
+  V.box(c, -w, y0, d - 0.6, w, y1, d);
+  V.box(c, -w, y0, -d, -w + 0.6, y1, d);
+  V.box(c, w - 0.6, y0, -d, w, y1, d);
+}
+const tailLift = (t, walk, s) => 0.12 + walk * 1.05 + Math.sin(t * 0.08 + s) * 0.05 * (1 - walk) + Math.sin(t * 0.55 + s) * 0.11 * walk;
+const SCARF_STYLE = { void: 0, tattered: 1, crimson: 2 };
+function scarf(V, it, t, walk) {
+  const style = SCARF_STYLE[it.style] ?? 0, color = hex(it.color), trim = hex(it.trim), g = it.glow / 100;
+  const pulse = 0.85 + 0.15 * Math.sin(t * 0.1);
+  const dark = shade(color, 0.72), lit = shade(color, 1.16), gc = glowc(trim, g * pulse);
+  band(V, color, 4.7, 2.75, -0.6, 1.5);
+  band(V, dark, 4.35, 2.45, -1.7, -0.5);
+  V.box(lit, -4.75, -0.72, -2.82, 4.75, -0.5, -2.7);
+  if (style === 0) {
+    V.box(gc, -4.76, 1.15, -2.84, 4.76, 1.4, -2.72, true);
+    V.box(gc, -4.76, 1.15, 2.72, 4.76, 1.4, 2.84, true);
+  }
+  if (style === 2) {
+    for (let k = 0; k < 7; k++) {
+      const f = k / 6, x = 3.4 - f * 6.8, y = 1.2 + f * 8.6;
+      V.box(k % 2 === 0 ? color : dark, x - 0.9, y - 0.8, -2.62, x + 0.9, y + 0.8, -2.12);
+      V.box(k % 2 === 0 ? color : dark, -x - 0.9, y - 0.8, 2.12, -x + 0.9, y + 0.8, 2.62);
+      V.box(gc, x - 0.25, y - 0.25, -2.68, x + 0.25, y + 0.25, -2.6, true);
+    }
+  } else {
+    for (const s of [-1, 1]) {
+      const saved = V.p.copy();
+      V.p.translate(s * 1.45, 1.2, -2.78).rotate(rz(s * 0.07)).rotate(rx(0.04 + walk * 0.12 + Math.sin(t * 0.07 + s) * 0.03));
+      const n = s < 0 ? 4 : 3;
+      for (let i = 0; i < n; i++) {
+        let w = 0.95 - i * 0.08;
+        if (style === 1 && i === n - 1) w *= 0.7;
+        V.box(i === n - 1 && style === 0 ? trim : i % 2 === 0 ? color : dark, -w, 0, -0.2, w, 1.6, 0.2);
+        if (style === 1 && i === 1) V.box(gc, -0.12, 0.2, -0.26, 0.12, 1.4, -0.18, true);
+        V.p.translate(0, 1.5, 0);
+      }
+      V.p = saved;
+    }
+  }
+  const n = style === 2 ? 8 : 7;
+  for (const s of [-1, 1]) {
+    const saved = V.p.copy();
+    V.p.translate(s * 1.5, 1.0, 2.75).rotate(rz(-s * 0.06)).rotate(rx(tailLift(t, walk, s)));
+    for (let i = 0; i < n; i++) {
+      let w = 1.0 - i * 0.05, off = 0;
+      const len = 1.5, tip = i === n - 1;
+      if (style === 1 && i >= n - 3) { w *= i % 2 === 0 ? 0.62 : 0.8; off = (i % 2 === 0 ? 0.25 : -0.2) * s; }
+      V.box(tip && style !== 1 ? trim : i % 2 === 0 ? color : dark, off - w, 0, -0.18, off + w, len, 0.18);
+      if (style === 1 && (i === 2 || i === 4)) V.box(gc, off - 0.1, 0.2, 0.16, off + 0.1, 1.3, 0.24, true);
+      if (tip && style === 2) V.box(gc, -w, len - 0.3, -0.24, w, len, 0.24, true);
+      V.p.translate(0, len - 0.05, 0).rotate(rx(walk * -0.05 + 0.02 + Math.sin(t * 0.55 - i * 0.8 + s) * 0.07 * walk)).rotate(ry(Math.sin(t * 0.09 - i * 0.5 + s) * 0.04));
+    }
+    V.p = saved;
+  }
+}
+
+/* ---- effects: the same voxel sparks as the game, plus extra soft light only the launcher can draw */
+const RUNES = [
+  ['..#..', '.###.', '#.#.#', '..#..', '..#..'],
+  ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  ['###..', '#..#.', '###..', '#.#..', '#..#.'],
+  ['.###.', '#...#', '#.#.#', '#...#', '.###.'],
+];
+function hash(i, k) {
+  let h = Math.imul(i, 73856093) ^ Math.imul(k, 19349663);
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return (h & 0xffff) / 65535;
+}
+function aura(V, dust, it, t) {
+  const g = it.glow / 100, pulse = 1 + 0.2 * Math.sin(t * 0.12);
+  const c = glowc(hex(it.color), g * pulse), a = glowc(hex(it.accent), g * pulse);
+  const base = V.p.copy();
+  if (it.style === 'rift') {
+    V.p = base.copy().translate(0, 23.6, 0).rotate(ry(t * 0.03));
+    ring(V, c, 8, 28, 0.9, true);
+    for (let i = 0; i < 6; i++) {
+      const k = ((t * 0.02) + i / 6) % 1, h = 6 * (1 - k);
+      const saved = V.p.copy();
+      V.p.rotate(ry((i * Math.PI) / 3)).translate(0, 0, 8);
+      V.box(i % 2 === 0 ? a : c, -0.18, -h - k * 8, -0.18, 0.18, -k * 8, 0.18, true);
+      V.p = saved;
+    }
+    for (let i = 0; i < 10; i++) {
+      const k = ((t * 0.008) + i / 10) % 1, ang = i * 2.4 + t * 0.01, r = 6.5 - k * 2, size = 0.9 * (1 - k * 0.7);
+      V.p = base.copy().translate(Math.cos(ang) * r, 23 - k * 22, Math.sin(ang) * r);
+      V.box(0x0b0812, -size, -size, -size, size, size, size);
+      dust.dark.push({ at: V.P([0, 0, 0]), size: size * 9, alpha: 0.55 * Math.sin(Math.PI * k) });
+    }
+    for (let i = 0; i < 40; i++) { // a slow dark smoke rising off the ring
+      const k = ((t * 0.006) + hash(i, 7)) % 1, ang = hash(i, 8) * 6.283 + t * 0.004, r = 8 - k * 3;
+      dust.dark.push({ at: base.apply([Math.cos(ang) * r, 23.5 - k * 16, Math.sin(ang) * r]), size: 4 + k * 8, alpha: 0.35 * Math.sin(Math.PI * k) });
+    }
+  } else if (it.style === 'sparks') {
+    for (let i = 0; i < 22; i++) {
+      const k = ((t * 0.035) + hash(i, 1)) % 1, ang = hash(i, 2) * 6.283, up = 0.3 + hash(i, 3) * 0.7, speed = 9 + hash(i, 4) * 7;
+      const ease = 1 - (1 - k) * (1 - k), size = 0.42 * (1 - k) + 0.08;
+      V.p = base.copy().translate(Math.cos(ang) * speed * ease, 7 - up * 10 * ease + 14 * k * k, Math.sin(ang) * speed * ease);
+      V.box(i % 4 === 0 ? shade(a, 1.4) : a, -size, -size, -size, size, size, size, true);
+      // a short trail behind each spark
+      for (let j = 1; j <= 4; j++) {
+        const kk = Math.max(0, k - j * 0.025), e2 = 1 - (1 - kk) * (1 - kk);
+        dust.glow.push({ color: a, at: base.apply([Math.cos(ang) * speed * e2, 7 - up * 10 * e2 + 14 * kk * kk, Math.sin(ang) * speed * e2]), size: (1.6 - j * 0.3) * (1 - k), alpha: 0.5 - j * 0.1 });
+      }
+    }
+  } else if (it.style === 'runes') {
+    for (let i = 0; i < 4; i++) {
+      const ang = t * 0.045 + (i * Math.PI) / 2;
+      V.p = base.copy().translate(Math.cos(ang) * 9.5, 10 + Math.sin(t * 0.08 + i * 1.7) * 1.4, Math.sin(ang) * 9.5).rotate(ry(-ang + Math.PI / 2));
+      const col = i % 2 === 0 ? c : a, cell = 0.55;
+      RUNES[i].forEach((row, r) => { for (let q = 0; q < 5; q++) if (row[q] === '#') { const x0 = (q - 2.5) * cell, y0 = (r - 2.5) * cell; V.box(col, x0, y0, -0.12, x0 + cell, y0 + cell, 0.12, true); } });
+      dust.glow.push({ color: col, at: V.P([0, 0, 0]), size: 9, alpha: 0.35 });
+    }
+    for (let i = 0; i < 30; i++) { // motes trailing the runes round the ring
+      const ang = t * 0.045 + hash(i, 5) * 6.283, r = 9.5 + (hash(i, 6) - 0.5) * 2;
+      dust.glow.push({ color: i % 2 ? c : a, at: base.apply([Math.cos(ang) * r, 10 + (hash(i, 9) - 0.5) * 5, Math.sin(ang) * r]), size: 0.9, alpha: 0.6 * (0.5 + 0.5 * Math.sin(t * 0.2 + i)) });
+    }
+  } else { // embers
+    for (let i = 0; i < 18; i++) {
+      const k = ((t * 0.012) + i / 18) % 1, ease = 1 - (1 - k) * (1 - k);
+      const ang = i * 2.39 + ease * 5, r = 7 - ease * 2.5, size = 0.55 * (1 - k) + 0.12;
+      V.p = base.copy().translate(Math.cos(ang) * r, 24 - ease * 34, Math.sin(ang) * r);
+      V.box(i % 3 === 0 ? a : c, -size, -size, -size, size, size, size, true);
+    }
+    for (let i = 0; i < 46; i++) { // fine ash drifting up with them
+      const k = ((t * 0.009) + hash(i, 3)) % 1, ease = 1 - (1 - k) * (1 - k), ang = hash(i, 4) * 6.283 + ease * 3, r = 4 + hash(i, 5) * 6;
+      dust.glow.push({ color: i % 3 ? c : a, at: base.apply([Math.cos(ang) * r, 24 - ease * 30, Math.sin(ang) * r]), size: 0.7 + hash(i, 6) * 0.8, alpha: 0.8 * Math.sin(Math.PI * k) });
+    }
+  }
+  V.p = base;
+}
+
+/* ======================================================================= the player (skin on a rig) */
+function skinBox(T, u, v, w, h, d, X0, Y0, Z0, inflate) {
+  const e = inflate, x0 = X0 - e, y0 = Y0 - e, z0 = Z0 - e, x1 = X0 + w + e, y1 = Y0 + h + e, z1 = Z0 + d + e;
+  const pos = [], nor = [], uv = [], idx = [];
+  const face = (a, b, c, dd, n, ru, rv, rw, rh) => {
+    const k = pos.length / 3;
+    for (const p of [a, b, c, dd]) pos.push(...p);
+    for (let i = 0; i < 4; i++) nor.push(...n);
+    const U = (x) => x / T.w, V = (y) => 1 - y / T.h;
+    uv.push(U(ru), V(rv), U(ru + rw), V(rv), U(ru + rw), V(rv + rh), U(ru), V(rv + rh));
+    idx.push(k, k + 2, k + 1, k, k + 3, k + 2); // counter-clockwise from outside once the root is turned over
+  };
+  face([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], u + d, v + d, w, h);           // front
+  face([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [0, 0, 1], u + 2 * d + w, v + d, w, h);    // back
+  face([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [-1, 0, 0], u, v + d, d, h);               // player's right
+  face([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], u + d + w, v + d, d, h);        // player's left
+  face([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0], [0, -1, 0], u + d, v, w, d);               // top
+  face([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], u + d + w, v, w, d);            // bottom
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+const SPRITE_VS = `
+  attribute float size; attribute float alpha; attribute vec3 tint;
+  varying float vAlpha; varying vec3 vTint;
+  uniform float scale;
+  void main() {
+    vAlpha = alpha; vTint = tint;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = size * scale / -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const SPRITE_FS = `
+  varying float vAlpha; varying vec3 vTint;
+  uniform float dark;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float core = exp(-d * d * 5.0), halo = exp(-d * d * 1.6) * 0.35;
+    float a = (core + halo) * vAlpha * (1.0 - smoothstep(0.85, 1.0, d));
+    if (dark > 0.5) gl_FragColor = vec4(vTint, a);
+    else gl_FragColor = vec4(vTint * a, a);
+  }`;
+function spriteCloud(dark) {
+  const geo = new THREE.BufferGeometry();
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: SPRITE_VS, fragmentShader: SPRITE_FS, transparent: true, depthWrite: false,
+    blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { scale: { value: 300 }, dark: { value: dark ? 1 : 0 } },
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+function fillCloud(pts, list, defaultColor) {
+  const n = list.length, pos = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n), tint = new Float32Array(n * 3);
+  const col = new THREE.Color();
+  list.forEach((s, i) => {
+    pos.set(s.at, i * 3);
+    size[i] = s.size; alpha[i] = Math.max(0, s.alpha ?? 1);
+    col.setHex(s.color ?? defaultColor);
+    tint[i * 3] = col.r; tint[i * 3 + 1] = col.g; tint[i * 3 + 2] = col.b;
+  });
+  const g = pts.geometry;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  g.setAttribute('alpha', new THREE.BufferAttribute(alpha, 1));
+  g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
+}
+
+function grainTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const x = c.getContext('2d'), img = x.createImageData(16, 16);
+  for (let i = 0; i < 256; i++) {
+    const h = hash(i, 77), v = 214 + Math.round(h * 41);
+    img.data.set([v, v, v, 255], i * 4);
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function floorTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.35, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+function ringTexture() { // a faint grid disc that scrolls while you walk
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.strokeStyle = 'rgba(168,85,247,0.55)'; x.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* ======================================================================= the studio */
+const FOCUS = {
+  full: { target: 1.0, dist: 7.3, yaw: null },
+  upper: { target: 1.72, dist: 4.3, yaw: null },
+  back: { target: 1.1, dist: 6.2, yaw: Math.PI },
+};
+
+export class Studio {
+  constructor(canvas, { still = false } = {}) {
+    this.canvas = canvas;
+    this.still = still;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: still });
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+    this.items = {};
+    this.walkTarget = 0; this.walk = 0;
+    this.yaw = 0.45; this.yawVel = 0; this.yawGoal = null;
+    this.focus = 'full'; this.cam = { target: FOCUS.full.target, dist: FOCUS.full.dist }; this.zoom = 1;
+    this.t0 = performance.now();
+
+    // light: violet sky, a cool key from the front, and a rim from behind that takes the effect's colour
+    this.scene.add(new THREE.HemisphereLight(0xece8ff, 0x1a1426, 1.05));
+    this.key = new THREE.DirectionalLight(0xfffaf5, 2.3); this.key.position.set(2.5, 4, 4); this.scene.add(this.key);
+    this.fill = new THREE.DirectionalLight(0x8b5cf6, 0.35); this.fill.position.set(-4, 1.5, 2); this.scene.add(this.fill);
+    this.rim = new THREE.DirectionalLight(0x9333ea, 1.6); this.scene.add(this.rim); this.scene.add(this.rim.target);
+
+    // floor: a soft round shadow and a faint grid that fades out
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: floorTexture(), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; this.scene.add(shadow);
+    this.gridTex = ringTexture();
+    this.gridTex.repeat.set(4, 4);
+    const gridMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { map: { value: this.gridTex }, offset: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'uniform sampler2D map; uniform float offset; varying vec2 vUv; void main(){ float r = length(vUv - 0.5) * 2.0; vec4 c = texture2D(map, vUv * 4.0 + vec2(0.0, offset)); gl_FragColor = vec4(c.rgb, c.a * 0.35 * (1.0 - smoothstep(0.25, 1.0, r))); }',
+    });
+    const grid = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), gridMat);
+    grid.rotation.x = -Math.PI / 2; grid.position.y = 0.001; this.scene.add(grid); this.gridMat = gridMat;
+
+    // the rig: turntable (yaw) → root (model pixels, turned over) → bones
+    this.turntable = new THREE.Group(); this.scene.add(this.turntable);
+    this.root = new THREE.Group(); this.root.rotation.x = Math.PI; this.root.scale.setScalar(1 / 16); this.root.position.y = 1.5;
+    this.turntable.add(this.root);
+    const bone = (x, y, z) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.order = 'ZYX'; this.root.add(b); return b; };
+    this.bones = { head: bone(0, 0, 0), body: bone(0, 0, 0), rightArm: bone(-5, 2, 0), leftArm: bone(5, 2, 0), rightLeg: bone(-1.9, 12, 0), leftLeg: bone(1.9, 12, 0) };
+
+    // cosmetics: one dynamic mesh set per bone, rebuilt every frame from the shape code above
+    this.grain = grainTexture();
+    this.solidMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: this.grain, side: THREE.DoubleSide });
+    this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
+    this.layers = {};
+    for (const b of ['head', 'body', 'root']) {
+      const parent = b === 'root' ? this.root : this.bones[b];
+      const solid = new THREE.Mesh(new THREE.BufferGeometry(), this.solidMat), glow = new THREE.Mesh(new THREE.BufferGeometry(), this.glowMat);
+      const halos = spriteCloud(false); halos.renderOrder = 5;
+      solid.frustumCulled = glow.frustumCulled = false;
+      parent.add(solid, glow, halos);
+      this.layers[b] = { solid, glow, halos };
+    }
+    this.picMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+    this.picMesh.frustumCulled = false; this.picMesh.visible = false; this.bones.body.add(this.picMesh);
+    this.dustGlow = spriteCloud(false); this.dustDark = spriteCloud(true);
+    this.dustGlow.renderOrder = 6; this.dustDark.renderOrder = 4;
+    this.root.add(this.dustDark, this.dustGlow);
+
+    this.skinMeshes = [];
+    this.setSkin(null, 'classic');
+    this.resize();
+    if (!still) this.bindInput();
+  }
+
+  /* ---------------- state */
+  setItems(items) { this.items = items || {}; }
+  setAnim(mode) { this.walkTarget = mode === 'walk' ? 1 : 0; }
+  setFocus(name) {
+    this.focus = FOCUS[name] ? name : 'full';
+    const f = FOCUS[this.focus];
+    // turn to the focus's angle the short way round; front views turn you back round if you face away
+    const nearest = (goal) => this.yaw + ((((goal - this.yaw) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    this.yawGoal = f.yaw !== null ? nearest(f.yaw) : Math.cos(this.yaw) < 0.2 ? nearest(0.45) : null;
+    this.zoom = 1;
+  }
+  setCapePicture(img, frames = 1, delay = 100) {
+    if (!img) { this.cape = null; this.picMesh.visible = false; return; }
+    const tex = new THREE.Texture(img); tex.needsUpdate = true;
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.colorSpace = THREE.SRGBColorSpace;
+    this.picMesh.material.map = tex; this.picMesh.material.needsUpdate = true;
+    this.cape = { frames, delay };
+  }
+  setSkin(img, variant = 'classic') {
+    for (const m of this.skinMeshes) { m.parent.remove(m); m.geometry.dispose(); }
+    this.skinMeshes = [];
+    let tex, T;
+    if (img) {
+      tex = new THREE.Texture(img); tex.needsUpdate = true;
+      T = { w: img.width, h: img.height };
+    } else { // a plain dark mannequin until the skin arrives
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.fillStyle = '#2a2338'; x.fillRect(0, 0, 64, 64);
+      tex = new THREE.CanvasTexture(c); T = { w: 64, h: 64 };
+    }
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
+    const base = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.FrontSide });
+    const over = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+    const modern = T.h >= 64, aw = variant === 'slim' ? 3 : 4;
+    const add = (b, g, m) => { const mesh = new THREE.Mesh(g, m); this.bones[b].add(mesh); this.skinMeshes.push(mesh); };
+    add('head', skinBox(T, 0, 0, 8, 8, 8, -4, -8, -4, 0), base);
+    add('head', skinBox(T, 32, 0, 8, 8, 8, -4, -8, -4, 0.5), over);
+    add('body', skinBox(T, 16, 16, 8, 12, 4, -4, 0, -2, 0), base);
+    add('rightArm', skinBox(T, 40, 16, aw, 12, 4, aw === 3 ? -2 : -3, -2, -2, 0), base);
+    add('rightLeg', skinBox(T, 0, 16, 4, 12, 4, -2, 0, -2, 0), base);
+    if (modern) {
+      add('body', skinBox(T, 16, 32, 8, 12, 4, -4, 0, -2, 0.25), over);
+      add('rightArm', skinBox(T, 40, 32, aw, 12, 4, aw === 3 ? -2 : -3, -2, -2, 0.25), over);
+      add('leftArm', skinBox(T, 32, 48, aw, 12, 4, -1, -2, -2, 0), base);
+      add('leftArm', skinBox(T, 48, 48, aw, 12, 4, -1, -2, -2, 0.25), over);
+      add('rightLeg', skinBox(T, 0, 32, 4, 12, 4, -2, 0, -2, 0.25), over);
+      add('leftLeg', skinBox(T, 16, 48, 4, 12, 4, -2, 0, -2, 0), base);
+      add('leftLeg', skinBox(T, 0, 48, 4, 12, 4, -2, 0, -2, 0.25), over);
+    } else { // old 64×32 skins: the left limbs copy the right ones
+      add('leftArm', skinBox(T, 40, 16, aw, 12, 4, -1, -2, -2, 0), base);
+      add('leftLeg', skinBox(T, 0, 16, 4, 12, 4, -2, 0, -2, 0), base);
+    }
+  }
+
+  /* ---------------- input: drag to turn (with momentum), wheel to zoom */
+  bindInput() {
+    const c = this.canvas;
+    let last = null;
+    c.addEventListener('pointerdown', (e) => { last = e.clientX; this.yawGoal = null; c.setPointerCapture(e.pointerId); c.classList.add('grabbing'); });
+    c.addEventListener('pointermove', (e) => {
+      if (last === null) return;
+      const dx = e.clientX - last; last = e.clientX;
+      this.yaw += dx * 0.011; this.yawVel = dx * 0.011;
+    });
+    const up = () => { last = null; c.classList.remove('grabbing'); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom = Math.max(0.55, Math.min(1.35, this.zoom * (e.deltaY > 0 ? 1.08 : 0.93))); }, { passive: false });
+    c.addEventListener('dblclick', () => this.setFocus(this.focus));
+    this.dragging = () => last !== null;
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    // sprite sizes are in model pixels: 1/16 of a block, seen through a 30° lens
+    const px = (h / (2 * Math.tan((this.camera.fov * Math.PI) / 360))) / 16;
+    for (const l of Object.values(this.layers)) l.halos.material.uniforms.scale.value = px;
+    this.dustGlow.material.uniforms.scale.value = this.dustDark.material.uniforms.scale.value = px;
+  }
+
+  /* ---------------- one frame */
+  step(dt) {
+    // turning: momentum after a drag, or a smooth turn to a focus angle
+    if (this.yawGoal !== null) { this.yaw += (this.yawGoal - this.yaw) * Math.min(1, dt * 6); if (Math.abs(this.yawGoal - this.yaw) < 0.001) this.yawGoal = null; }
+    else if (!this.dragging?.()) { this.yaw += this.yawVel; this.yawVel *= Math.pow(0.0025, dt); }
+    const f = FOCUS[this.focus], k = Math.min(1, dt * 5);
+    this.cam.target += (f.target - this.cam.target) * k;
+    this.cam.dist += (f.dist * this.zoom - this.cam.dist) * k;
+    this.walk += (this.walkTarget - this.walk) * Math.min(1, dt * 4);
+  }
+
+  pose(t) {
+    const B = this.bones, w = this.walk;
+    const p = t * 0.62, swing = Math.cos(p * 0.6662);
+    const idleArm = Math.cos(t * 0.09) * 0.05 + 0.05, idleX = Math.sin(t * 0.067) * 0.05;
+    B.rightArm.rotation.set(swing * 1.0 * w + idleX * (1 - w), 0, idleArm);
+    B.leftArm.rotation.set(-swing * 1.0 * w - idleX * (1 - w), 0, -idleArm);
+    B.rightLeg.rotation.set(-swing * 1.1 * w, 0, 0);
+    B.leftLeg.rotation.set(swing * 1.1 * w, 0, 0);
+    B.head.rotation.set(Math.sin(t * 0.021) * 0.05 * (1 - w), Math.sin(t * 0.013) * 0.16 * (1 - w), 0);
+    this.root.position.y = 1.5 + Math.abs(Math.sin(p * 0.6662)) * 0.035 * w;
+    this.gridMat.uniforms.offset.value = (t * 0.012 * w + (this.gridMat.uniforms.offset.value || 0) * 0) % 1;
+  }
+
+  build(t) {
+    const it = this.items, w = this.walk;
+    const V = { head: new Vox(), body: new Vox(), root: new Vox() }, dust = { glow: [], dark: [] };
+    if (it.horns?.on) horns(V.head, it.horns, t);
+    if (it.crown?.on) crown(V.head, it.crown, t);
+    if (it.cloak?.on) cloak(V.body, it.cloak, t, w, !!(it.cloak.custom && this.cape));
+    if (it.scarf?.on) scarf(V.body, it.scarf, t, w);
+    if (it.wings?.on) wings(V.body, it.wings, t, w);
+    if (it.aura?.on) aura(V.root, dust, it.aura, t);
+    for (const [b, v] of Object.entries(V)) {
+      const L = this.layers[b];
+      this.upload(L.solid.geometry, v.solid);
+      this.upload(L.glow.geometry, v.glow);
+      fillCloud(L.halos, v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
+    }
+    fillCloud(this.dustGlow, dust.glow, 0xffffff);
+    fillCloud(this.dustDark, dust.dark, 0x07050c);
+    // your own cloak picture
+    const pic = V.body.pic;
+    this.picMesh.visible = pic.length > 0;
+    if (pic.length) {
+      const frame = Math.floor(performance.now() / this.cape.delay) % this.cape.frames, fr = this.cape.frames;
+      const pos = [], uv = [], idx = [];
+      pic.forEach((q, i) => {
+        pos.push(...q.W[0], ...q.W[1], ...q.W[2], ...q.W[3]);
+        const v0 = 1 - (frame + q.v0) / fr, v1 = 1 - (frame + q.v1) / fr;
+        uv.push(0, v0, 1, v0, 1, v1, 0, v1);
+        idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      });
+      const g = this.picMesh.geometry;
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+    }
+    // rim light: the effect's colour (or the cloak's trim, or Void Violet), as strong as its glow
+    const src = it.aura?.on ? it.aura : it.scarf?.on ? { color: it.scarf.trim, glow: it.scarf.glow } : it.cloak?.on ? { color: it.cloak.trim, glow: it.cloak.glow } : null;
+    this.rim.color.setHex(src ? hex(src.color) : 0x9333ea);
+    this.rim.intensity = src ? 0.8 + (src.glow / 100) * 3.2 * (1 + 0.12 * Math.sin(t * 0.12)) : 1.2;
+  }
+
+  upload(g, tris) {
+    const n = tris.length, pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), col = new Float32Array(n * 9), uv = new Float32Array(n * 6);
+    const c = new THREE.Color();
+    tris.forEach((t, i) => {
+      c.setHex(t.color);
+      for (let k = 0; k < 3; k++) {
+        pos.set(t.W[k], i * 9 + k * 3); nor.set(t.n, i * 9 + k * 3);
+        col[i * 9 + k * 3] = c.r; col[i * 9 + k * 3 + 1] = c.g; col[i * 9 + k * 3 + 2] = c.b;
+        uv.set(t.uv[k], i * 6 + k * 2);
+      }
+    });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+
+  render(t = (performance.now() - this.t0) / 50, dt = 1 / 60) {
+    this.step(dt);
+    this.turntable.rotation.y = this.yaw;
+    this.pose(t);
+    this.build(t);
+    const ty = this.cam.target, d = this.cam.dist;
+    this.camera.position.set(0, ty + d * 0.12, d);
+    this.camera.lookAt(0, ty, 0);
+    // the rim sits behind the player as seen from the camera
+    this.rim.position.set(-1.5, ty + 1.5, -4); this.rim.target.position.set(0, ty, 0);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  start() {
+    if (this.raf) return;
+    let last = performance.now();
+    const loop = (now) => {
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (this.canvas.clientWidth && (this.canvas.width !== Math.round(this.canvas.clientWidth * this.renderer.getPixelRatio()))) this.resize();
+      this.render(undefined, dt);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; }
+
+  /** A still picture (for the item cards): these items, framed on one part, at a fixed moment. */
+  snapshot(items, focus, t = 40) {
+    const f = typeof focus === 'string' ? { ...FOCUS[focus], yaw: FOCUS[focus].yaw ?? 0.5 } : focus;
+    this.setItems(items);
+    FOCUS.snap = { target: f.target, dist: f.dist, yaw: null };
+    this.focus = 'snap'; this.zoom = 1; this.cam = { target: f.target, dist: f.dist };
+    this.yaw = f.yaw; this.yawGoal = null; this.yawVel = 0; this.walk = 0;
+    this.render(t, 0);
+    return this.canvas.toDataURL('image/png');
+  }
+}
+
+// how each kind of card is framed: what's worth seeing of it
+export const THUMB_FOCUS = {
+  horns: { target: 1.9, dist: 2.5, yaw: 0.65 },
+  crown: { target: 2.0, dist: 2.5, yaw: 0.35 },
+  scarf: { target: 1.45, dist: 3.0, yaw: 2.35 },
+  cloak: { target: 1.05, dist: 4.9, yaw: Math.PI - 0.35 },
+  wings: { target: 1.25, dist: 5.4, yaw: Math.PI - 0.3 },
+  aura: { target: 0.95, dist: 5.6, yaw: 0.4 },
+};

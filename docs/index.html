@@ -119,10 +119,13 @@
     /* cosmetics */
     .dress { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 28px; align-items: start; }
     .stage { position: sticky; top: 84px; border: 1px solid var(--edge); border-radius: 8px; padding: 22px; background: radial-gradient(ellipse at 50% 30%, rgba(147, 51, 234, .22), transparent 65%), var(--card); }
-    .views { display: flex; justify-content: center; gap: 6px; }
-    .views figure { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .views canvas { width: min(210px, 38vw); aspect-ratio: 3 / 4; height: auto; filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
-    .views figcaption, .seg button { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+    .view3d { position: relative; border-radius: 6px; overflow: hidden; background: radial-gradient(ellipse 70% 55% at 50% 60%, transparent 30%, rgba(7, 6, 11, .8)), url(voidscar-crystal.jpg) center 70% / cover; }
+    .view3d::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(6px) brightness(.5); }
+    .view3d canvas { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; cursor: grab; touch-action: none; }
+    .view-bar { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; }
+    .view-bar .seg { background: rgba(9, 8, 13, .7); }
+    .opts input[type=range] { flex: 1; accent-color: var(--violet); }
+    .seg button { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
     .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 4px; padding: 2px; }
     .seg button { background: none; border: 0; padding: 3px 10px; border-radius: 3px; cursor: pointer; }
     .seg button.on { background: var(--grad); color: #fff; }
@@ -213,7 +216,7 @@
       <div class="wrap stats">
         <div><b>Any</b><span>Minecraft version, Vanilla or Fabric</span></div>
         <div><b class="num">50+</b><span>built-in mods in the Right Shift menu</span></div>
-        <div><b class="num">5</b><span>free cosmetics, in your colours</span></div>
+        <div><b class="num">20</b><span>free cosmetic styles, in your colours</span></div>
         <div><b class="num">0</b><span>cheats. Fair mods only</span></div>
       </div>
     </div>
@@ -267,14 +270,17 @@
           <span class="idx">03 / COSMETICS</span>
           <div>
             <h2 id="cosmetics-h">Wear the void.</h2>
-            <p>Free for everyone. Everyone playing with Voidscar Client sees them on you in game. Try them on here: this preview uses the same shapes as the game.</p>
+            <p>Scarves, effects, wings, cloaks, horns and crowns, free for everyone. Everyone playing with Voidscar Client sees them on you in game. Try them on here in 3D: this is the same studio as the launcher, with the same shapes as the game.</p>
           </div>
         </div>
         <div class="dress">
           <div class="stage">
-            <div class="views">
-              <figure><canvas id="cvFront" width="420" height="560" role="img" aria-label="Your player from the front, wearing the cosmetics you picked"></canvas><figcaption>Front</figcaption></figure>
-              <figure><canvas id="cvTwo" width="420" height="560" role="img" aria-label="Your player from behind, wearing the cosmetics you picked"></canvas><figcaption><span class="seg" id="view2"><button type="button" data-v="back" class="on">Back</button><button type="button" data-v="side">Side</button></span></figcaption></figure>
+            <div class="view3d">
+              <canvas id="cvStudio" role="img" aria-label="Your player in 3D, wearing the cosmetics you picked. Drag to turn."></canvas>
+              <div class="view-bar">
+                <span class="seg" id="camSeg"><button type="button" data-v="full" class="on">Full</button><button type="button" data-v="upper">Upper</button><button type="button" data-v="back">Back</button></span>
+                <span class="seg" id="animSeg"><button type="button" data-v="idle" class="on">Idle</button><button type="button" data-v="walk">Walk</button></span>
+              </div>
             </div>
             <form class="skin-form" id="skinForm">
               <input id="skinName" placeholder="Minecraft username" autocomplete="off" spellcheck="false" maxlength="16" aria-label="Minecraft username" />
@@ -321,7 +327,7 @@
     </div>
   </main>
 
-  <script src="cosmetics.js"></script>
+  <script type="module" src="tryon.js"></script>
   <script>
   (() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -337,63 +343,6 @@
     /* ---------- reveal on scroll ---------- */
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = `${(i % 4) * 60}ms`; io.observe(el); });
-
-    /* ---------- cosmetics try-on ---------- */
-    const V = window.VoidscarCosmetics;
-    if (V) {
-      const { cos, COS_ITEMS, COS_DEFAULTS } = V;
-      const cvFront = document.getElementById('cvFront'), cvTwo = document.getElementById('cvTwo');
-      const itemsEl = document.getElementById('items'), skinMsg = document.getElementById('skinMsg');
-      let view2 = 'back';
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      // Start dressed, so the preview shows something straight away.
-      const START = { horns: { on: true }, cloak: { on: true, style: 'rift' }, crown: { on: true }, aura: { on: true } };
-      cos.items = structuredClone(COS_DEFAULTS);
-      for (const [k, v] of Object.entries(START)) Object.assign(cos.items[k], v);
-
-      function render() {
-        itemsEl.innerHTML = COS_ITEMS.map((d) => {
-          const v = cos.items[d.id];
-          return `<div class="item ${v.on ? 'on' : ''}" data-item="${d.id}">
-            <header><span class="glyph" aria-hidden="true">${d.icon}</span><b>${esc(d.name)}</b>
-              <label class="switch"><input type="checkbox" data-on="${d.id}" ${v.on ? 'checked' : ''} aria-label="Wear ${esc(d.name)}" /><i></i></label></header>
-            <div class="opts">
-              ${d.styles ? `<div class="styles">${d.styles.map(([k, l]) => `<button type="button" data-style="${d.id}" data-v="${k}" class="${v.style === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
-              ${d.colors.map(([key, label]) => `<div class="row"><span>${esc(label)}</span><div class="dots">${V.presetsFor(d.id, key).map((c) => `<button type="button" style="background:${c}" data-color="${d.id}.${key}" data-c="${c}" class="${v[key] === c ? 'on' : ''}" aria-label="${esc(label)} ${c}"></button>`).join('')}</div></div>`).join('')}
-            </div></div>`;
-        }).join('');
-      }
-      itemsEl.addEventListener('change', (e) => { const on = e.target.closest('[data-on]'); if (on) { cos.items[on.dataset.on].on = on.checked; on.closest('.item').classList.toggle('on', on.checked); } });
-      itemsEl.addEventListener('click', (e) => {
-        const st = e.target.closest('[data-style]');
-        if (st) { cos.items[st.dataset.style].style = st.dataset.v; itemsEl.querySelectorAll(`[data-style="${st.dataset.style}"]`).forEach((b) => b.classList.toggle('on', b === st)); }
-        const c = e.target.closest('[data-color]');
-        if (c) { const [i, k] = c.dataset.color.split('.'); cos.items[i][k] = c.dataset.c; itemsEl.querySelectorAll(`[data-color="${c.dataset.color}"]`).forEach((b) => b.classList.toggle('on', b === c)); }
-      });
-      document.getElementById('view2').addEventListener('click', (e) => {
-        const b = e.target.closest('button'); if (!b) return;
-        view2 = b.dataset.v;
-        document.querySelectorAll('#view2 button').forEach((x) => x.classList.toggle('on', x === b));
-        cvTwo.setAttribute('aria-label', `Your player from the ${view2}, wearing the cosmetics you picked`);
-      });
-      const loadImg = (src, cors) => new Promise((res, rej) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
-      loadImg('img/skin.png').then((img) => { cos.skin = img; cos.variant = V.skinVariant(img); }).catch(() => {});
-      document.getElementById('skinForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = document.getElementById('skinName').value.trim();
-        if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { skinMsg.textContent = 'Usernames are 3 to 16 letters, numbers or underscores.'; return; }
-        skinMsg.textContent = `Looking for ${name}'s skin…`;
-        try { const img = await loadImg(`https://mc-heads.net/skin/${encodeURIComponent(name)}`, true); cos.skin = img; cos.variant = V.skinVariant(img); skinMsg.textContent = `Showing ${name}'s skin.`; }
-        catch { skinMsg.textContent = `Couldn't find a skin for ${name}. Check the spelling and try again.`; }
-      });
-      render();
-      const draw = (t) => V.draw({ front: cvFront, [view2]: cvTwo }, t);
-      draw(0);
-      let on = false;
-      const frame = () => { if (!on) return; draw(performance.now() / 50); requestAnimationFrame(frame); };
-      if (reduce) setInterval(() => draw(0), 400);
-      else new IntersectionObserver((es) => { const was = on; on = es[0].isIntersecting; if (on && !was) requestAnimationFrame(frame); }).observe(document.querySelector('.stage'));
-    }
 
     /* ---------- point every download button at the newest installer ---------- */
     fetch('https://api.github.com/repos/surv1/catgirl-launcher/releases/latest')
