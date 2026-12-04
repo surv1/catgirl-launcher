@@ -101,4 +101,19 @@ function apply(inst, { servers = true } = {}) {
   return true;
 }
 
-module.exports = { collect, apply, parse, serialize, EXCLUDE };
+// Minecraft's own defaults are maxFps:120 and enableVsync:true; 260 is "Unlimited" on the slider.
+// Done once per instance, so a later choice in Video Settings sticks.
+function uncapFps(inst) {
+  if (inst.fpsUncapped) return false;
+  const g = instances.gameDir(inst.id);
+  fs.mkdirSync(g, { recursive: true });
+  const target = path.join(g, 'options.txt');
+  const opts = parse(read(target));
+  opts.set('maxFps', '260');
+  opts.set('enableVsync', 'false');
+  fs.writeFileSync(target, serialize(opts));
+  instances.save({ ...instances.get(inst.id), fpsUncapped: true });
+  return true;
+}
+
+module.exports = { collect, apply, parse, serialize, EXCLUDE, uncapFps };

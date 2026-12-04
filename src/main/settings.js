@@ -35,6 +35,7 @@ const SCHEMA = {
     shareServers: ['bool', true],
     sharePacks: ['bool', false],
     showSnapshots: ['bool', false],
+    uncapFps: ['bool', true],        // first launch of each instance: Unlimited framerate, VSync off
     cosmeticsMod: ['bool', true],
     // the Voidscar theme in game (title screen, pause menu, loading screen): config/voidscar-theme.json
     themeInGame: ['bool', true],
