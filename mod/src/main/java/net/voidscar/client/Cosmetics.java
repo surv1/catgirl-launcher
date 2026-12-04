@@ -29,27 +29,24 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * - Everyone else's are fetched in small batches from the Voidscar cosmetics service and cached.
  */
 public final class Cosmetics {
-    public record Item(boolean on, int color) {}
+    /** One cosmetic: worn or not, its colour, its second colour (tip, trim or accent), its style and glow (0..1). */
+    public record Part(boolean on, int color, int second, int style, float glow) {}
     /**
-     * horns: tip glow colour, style 0 swept / 1 ram. cloak: trim colour, style (see CLOAK_STYLES; 4 is the scarf).
-     * crown: style 0 crown / 1 halo. wings: style 0 seraph / 1 fallen. aura: accent colour, style (see AURA_STYLES).
+     * Everything a player wears. Styles: horns 0 swept / 1 ram; cloak see CLOAK_STYLES; scarf 0 void /
+     * 1 tattered / 2 crimson; crown 0 crown / 1 halo; wings 0 seraph / 1 fallen; aura see AURA_STYLES.
      */
-    public record Look(Item horns, int hornsTip, int hornsStyle,
-                       Item cloak, int cloakTrim, int cloakStyle, CapePicture capePicture,
-                       Item crown, int crownStyle,
-                       Item wings, int wingsStyle,
-                       Item aura, int auraAccent, int auraStyle) {
-        boolean any() { return horns.on || cloak.on || crown.on || wings.on || aura.on; }
-        Look withoutPicture() { return new Look(horns, hornsTip, hornsStyle, cloak, cloakTrim, cloakStyle, null, crown, crownStyle, wings, wingsStyle, aura, auraAccent, auraStyle); }
+    public record Look(Part horns, Part cloak, CapePicture capePicture, Part scarf, Part crown, Part wings, Part aura) {
+        boolean any() { return horns.on || cloak.on || scarf.on || crown.on || wings.on || aura.on; }
+        Look withoutPicture() { return new Look(horns, cloak, null, scarf, crown, wings, aura); }
     }
     /** Every cosmetic, in menu order. */
-    static final String[] KEYS = {"horns", "cloak", "crown", "wings", "aura"};
+    static final String[] KEYS = {"horns", "cloak", "scarf", "crown", "wings", "aura"};
     static final String[] HORN_STYLES = {"swept", "ram"};
-    static final String[] CLOAK_STYLES = {"rift", "sigil", "scar", "plain", "scarf"};
-    static final int SCARF = 4;
+    static final String[] CLOAK_STYLES = {"rift", "sigil", "scar", "plain"};
+    static final String[] SCARF_STYLES = {"void", "tattered", "crimson"};
     static final String[] CROWN_STYLES = {"crown", "halo"};
     static final String[] WING_STYLES = {"seraph", "fallen"};
-    static final String[] AURA_STYLES = {"orbit", "embers", "rift"};
+    static final String[] AURA_STYLES = {"embers", "rift", "sparks", "runes"};
     /** A custom cape picture: sha256 of the PNG, how many frames, ms per frame, and (for you) the local file. */
     public record CapePicture(String sha, int frames, int delay, String file) {}
     private record Cached(Look look, long at) {}
@@ -158,12 +155,25 @@ public final class Cosmetics {
             case "horns.tip" -> 0xC026D3;
             case "cloak.color" -> 0x12101A;
             case "cloak.trim" -> 0x9333EA;
+            case "scarf.color" -> 0x171226;
+            case "scarf.trim" -> 0xA855F7;
             case "crown.color" -> 0xC4B5FD;
             case "wings.color" -> 0x2E2442;
             case "aura.color" -> 0x9333EA;
             case "aura.accent" -> 0xF43F5E;
             default -> 0x888888;
         };
+    }
+
+    /** The second colour's field name for an item ("tip", "trim", "accent"), or "" if it has none. */
+    static String secondField(String key) {
+        return switch (key) { case "horns" -> "tip"; case "cloak", "scarf" -> "trim"; case "aura" -> "accent"; default -> ""; };
+    }
+
+    /** Glow strength 0..100 (70 when unset). */
+    static int editGlow(String key) {
+        if (!canEdit()) return 70;
+        return glowOf(itemJson(key));
     }
 
     /** The style index of an item (0 when unset or unknown). */
@@ -176,6 +186,7 @@ public final class Cosmetics {
         return switch (key) {
             case "horns" -> HORN_STYLES;
             case "cloak" -> CLOAK_STYLES;
+            case "scarf" -> SCARF_STYLES;
             case "crown" -> CROWN_STYLES;
             case "wings" -> WING_STYLES;
             case "aura" -> AURA_STYLES;
@@ -188,6 +199,7 @@ public final class Cosmetics {
         if (!canEdit()) return;
         JsonObject i = itemJson(key);
         if (value instanceof Boolean b) i.addProperty(field, b);
+        else if (value instanceof Number n) i.addProperty(field, n);
         else i.addProperty(field, String.valueOf(value));
         Look l = parseLook(root.get("items"));
         myLook = l != null && l.any() ? l : null;
@@ -200,7 +212,7 @@ public final class Cosmetics {
             for (String k : KEYS) {
                 if (!items.has(k) || !items.get(k).isJsonObject()) continue;
                 JsonObject src = items.getAsJsonObject(k), out = new JsonObject();
-                for (String f : new String[] {"on", "color", "tip", "trim", "accent", "style"}) if (src.has(f)) out.add(f, src.get(f));
+                for (String f : new String[] {"on", "color", "tip", "trim", "accent", "style", "glow"}) if (src.has(f)) out.add(f, src.get(f));
                 edits.add(k, out);
             }
             JsonObject o = new JsonObject();
@@ -255,13 +267,30 @@ public final class Cosmetics {
     static Look parseLook(JsonElement el) {
         if (el == null || !el.isJsonObject()) return null;
         JsonObject o = el.getAsJsonObject();
-        JsonObject horns = obj(o, "horns"), cloak = obj(o, "cloak"), crown = obj(o, "crown"), wings = obj(o, "wings"), aura = obj(o, "aura");
-        return new Look(
-            item(horns, defaultColor("horns", "color")), color(horns, "tip", defaultColor("horns", "tip")), styleIndex(horns, HORN_STYLES),
-            item(cloak, defaultColor("cloak", "color")), color(cloak, "trim", defaultColor("cloak", "trim")), styleIndex(cloak, CLOAK_STYLES), picture(cloak),
-            item(crown, defaultColor("crown", "color")), styleIndex(crown, CROWN_STYLES),
-            item(wings, defaultColor("wings", "color")), styleIndex(wings, WING_STYLES),
-            item(aura, defaultColor("aura", "color")), color(aura, "accent", defaultColor("aura", "accent")), styleIndex(aura, AURA_STYLES));
+        JsonObject horns = obj(o, "horns"), cloak = obj(o, "cloak"), scarf = obj(o, "scarf"), crown = obj(o, "crown"), wings = obj(o, "wings"), aura = obj(o, "aura");
+        // From older launchers: the scarf was a cloak style, and Runes were called "orbit".
+        boolean oldScarf = cloak != null && "scarf".equals(str(cloak, "style"));
+        if (oldScarf && scarf == null) scarf = cloak;
+        Part c = part(cloak, "cloak", CLOAK_STYLES);
+        if (oldScarf) c = new Part(false, c.color(), c.second(), 0, c.glow());
+        Part sc = part(scarf, "scarf", SCARF_STYLES);
+        if (oldScarf && scarf == cloak) sc = new Part(sc.on(), sc.color(), sc.second(), 0, sc.glow());
+        Part a = part(aura, "aura", AURA_STYLES);
+        if (aura != null && "orbit".equals(str(aura, "style"))) a = new Part(a.on(), a.color(), a.second(), 3, a.glow());
+        return new Look(part(horns, "horns", HORN_STYLES), c, picture(cloak), sc, part(crown, "crown", CROWN_STYLES), part(wings, "wings", WING_STYLES), a);
+    }
+
+    private static Part part(JsonObject i, String key, String[] styles) {
+        String f2 = secondField(key);
+        int second = f2.isEmpty() ? 0xFF000000 | defaultColor(key, "color") : color(i, f2, defaultColor(key, f2));
+        if (i == null) return new Part(false, 0xFF000000 | defaultColor(key, "color"), second, 0, 0.7F);
+        boolean on = i.has("on") && i.get("on").isJsonPrimitive() && i.get("on").getAsBoolean();
+        return new Part(on, color(i, "color", defaultColor(key, "color")), second, styleIndex(i, styles), glowOf(i) / 100F);
+    }
+
+    private static int glowOf(JsonObject i) {
+        if (i == null || !i.has("glow") || !i.get("glow").isJsonPrimitive()) return 70;
+        try { return Math.max(0, Math.min(100, Math.round(i.get("glow").getAsFloat()))); } catch (Exception e) { return 70; }
     }
 
     private static JsonObject obj(JsonObject o, String key) {
@@ -282,12 +311,6 @@ public final class Cosmetics {
         int frames = cape.has("frames") && cape.get("frames").isJsonPrimitive() ? cape.get("frames").getAsInt() : 1;
         int delay = cape.has("delay") && cape.get("delay").isJsonPrimitive() ? cape.get("delay").getAsInt() : 100;
         return new CapePicture(sha, Math.max(1, Math.min(32, frames)), Math.max(20, Math.min(2000, delay)), str(cape, "file"));
-    }
-
-    private static Item item(JsonObject i, int def) {
-        if (i == null) return new Item(false, 0xFF000000 | def);
-        boolean on = i.has("on") && i.get("on").isJsonPrimitive() && i.get("on").getAsBoolean();
-        return new Item(on, color(i, "color", def));
     }
 
     private static int color(JsonObject o, String key, int def) {

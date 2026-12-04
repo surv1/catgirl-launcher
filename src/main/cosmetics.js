@@ -1,6 +1,6 @@
-// Free Voidscar cosmetics (Void Horns, Rift Cloak, Floating Crown, Abyssal Wings, Void Aura). Saved on
-// this PC per account, and sent to the Voidscar cosmetics service so every Voidscar Client player can
-// see them in game.
+// Free Voidscar cosmetics (Void Horns, Rift Cloak, scarves, Floating Crown, Abyssal Wings, Void Aura
+// effects). Saved on this PC per account, and sent to the Voidscar cosmetics service so every Voidscar
+// Client player can see them in game.
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -9,31 +9,46 @@ const paths = require('./paths');
 // Each item's styles (the first is the default) and, for some, a second colour. Same as the service.
 const STYLES = {
   horns: ['swept', 'ram'],
-  cloak: ['rift', 'sigil', 'scar', 'plain', 'scarf'],
+  cloak: ['rift', 'sigil', 'scar', 'plain'],
+  scarf: ['void', 'tattered', 'crimson'],
   crown: ['crown', 'halo'],
   wings: ['seraph', 'fallen'],
-  aura: ['orbit', 'embers', 'rift'],
+  aura: ['embers', 'rift', 'sparks', 'runes'],
 };
 const DEFAULTS = {
-  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3' },
-  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea' },
-  crown: { on: false, color: '#c4b5fd', style: 'crown' },
-  wings: { on: false, color: '#2e2442', style: 'seraph' },
-  aura: { on: false, color: '#9333ea', style: 'orbit', accent: '#f43f5e' },
+  horns: { on: false, color: '#1a1524', style: 'swept', tip: '#c026d3', glow: 70 },
+  cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea', glow: 70 },
+  scarf: { on: false, color: '#171226', style: 'void', trim: '#a855f7', glow: 70 },
+  crown: { on: false, color: '#c4b5fd', style: 'crown', glow: 70 },
+  wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
+  aura: { on: false, color: '#9333ea', style: 'embers', accent: '#f43f5e', glow: 70 },
 };
-const SECOND = { horns: 'tip', cloak: 'trim', aura: 'accent' };
+const SECOND = { horns: 'tip', cloak: 'trim', scarf: 'trim', aura: 'accent' };
 const ITEMS = Object.keys(DEFAULTS);
 const UA = 'VoidscarLauncher (+https://catgirlclient.lol)';
 const hexColor = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
+const glowOf = (g, d) => (Number.isFinite(Number(g)) && g !== null && g !== '' ? Math.max(0, Math.min(100, Math.round(Number(g)))) : d);
+
+// Saves from before scarves and the new effects: the scarf was a cloak style, Runes were "orbit".
+function upgrade(src) {
+  const o = { ...src };
+  if (o.cloak && typeof o.cloak === 'object' && o.cloak.style === 'scarf') {
+    if (!o.scarf) o.scarf = { on: !!o.cloak.on, color: o.cloak.color, trim: o.cloak.trim, style: 'void' };
+    o.cloak = { ...o.cloak, on: false, style: 'rift' };
+  }
+  if (o.aura && typeof o.aura === 'object' && o.aura.style === 'orbit') o.aura = { ...o.aura, style: 'runes' };
+  return o;
+}
 
 // Only known items, styles and #rrggbb colours. Same rules as the online service.
 function normalize(input) {
   const out = {};
-  const src = input && typeof input === 'object' ? input : {};
+  const src = upgrade(input && typeof input === 'object' ? input : {});
   for (const k of ITEMS) {
     const v = src[k] && typeof src[k] === 'object' ? src[k] : {};
     out[k] = { on: !!v.on, color: hexColor(v.color, DEFAULTS[k].color), style: STYLES[k].includes(v.style) ? v.style : STYLES[k][0] };
     if (SECOND[k]) out[k][SECOND[k]] = hexColor(v[SECOND[k]], DEFAULTS[k][SECOND[k]]);
+    out[k].glow = glowOf(v.glow, DEFAULTS[k].glow);
   }
   // Your own cloak picture (from before the cloak had its name, it lived on "cape": keep it).
   const c = (src.cloak && src.cloak.custom) || (!src.cloak && src.cape && src.cape.custom);
@@ -180,7 +195,7 @@ async function retryIfNeeded(api, account) {
 // Changes made in game (Voidscar menu, Right Shift) land in <game>/config/voidscar-cosmetics-edit.json.
 // Merge them into what's saved for this account (keeping things the game can't change, like your
 // cloak picture) and remove the file. Returns the merged items, or null if there was nothing to apply.
-const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent'];
+const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent', 'glow'];
 const editFile = (gameDir) => path.join(gameDir, 'config', 'voidscar-cosmetics-edit.json');
 function hasGameEdits(gameDir) { return fs.existsSync(editFile(gameDir)); }
 function applyGameEdits(gameDir, account) {

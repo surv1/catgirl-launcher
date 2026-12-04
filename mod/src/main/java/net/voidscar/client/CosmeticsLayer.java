@@ -35,55 +35,67 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         int overlay = LivingEntityRenderer.getOverlayCoords(s, 0.0F);
         float t = s.ageInTicks;
         int seed = s.id;
+        float walk = Math.min(1F, s.walkAnimationSpeed * 1.4F);
         PlayerModel model = getParentModel();
+        Cosmetics.Part horns = look.horns(), crown = look.crown(), cloak = look.cloak(), scarf = look.scarf(), wings = look.wings(), aura = look.aura();
 
-        if ((look.crown().on() || look.horns().on()) && model.head.visible) {
+        if ((crown.on() || horns.on()) && model.head.visible) {
             poses.pushPose();
             model.head.translateAndRotate(poses);
             out.submitCustomGeometry(poses, TYPE, (pose, vc) -> {
-                if (look.horns().on()) horns(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
-                    look.horns().color(), look.hornsTip(), look.hornsStyle() == 1, t + (seed % 40));
-                if (look.crown().on()) {
+                if (horns.on()) horns(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+                    horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
+                if (crown.on()) {
                     Mesh g = new Mesh(pose, vc, FULL_BRIGHT, overlay);
-                    if (look.crownStyle() == 1) halo(g, look.crown().color(), t + (seed % 60));
-                    else crown(g, look.crown().color(), t + (seed % 60));
+                    int c = glowc(crown.color(), crown.glow());
+                    if (crown.style() == 1) halo(g, c, t + (seed % 60));
+                    else crown(g, c, glowc(Ui.SCAR, crown.glow()), t + (seed % 60));
                 }
             });
             poses.popPose();
         }
-        if (look.cloak().on() && model.body.visible) {
+        if (cloak.on() && model.body.visible) {
             float swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
             float sideDeg = s.capeLean2 / 2F;
             float bend = 0.2F + Math.min(0.6F, Math.max(0F, s.capeFlap) * 0.02F);
             float ct = t + (seed % 30);
             poses.pushPose();
             model.body.translateAndRotate(poses);
-            if (look.cloakStyle() == Cosmetics.SCARF) {
-                out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(new Mesh(pose, vc, light, overlay), look.cloak().color(), look.cloakTrim(), swingDeg, ct));
-            } else {
-                Cosmetics.CapePicture pic = look.capePicture();
-                Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
-                boolean picture = tex != null;
-                out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
-                    look.cloak().color(), look.cloakTrim(), look.cloakStyle(), swingDeg, sideDeg, picture, bend, ct));
-                if (picture) {
-                    int frames = pic.frames();
-                    int frame = (int) ((System.currentTimeMillis() / pic.delay()) % frames);
-                    out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(new Mesh(pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
-                }
+            Cosmetics.CapePicture pic = look.capePicture();
+            Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
+            boolean picture = tex != null;
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+                cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct));
+            if (picture) {
+                int frames = pic.frames();
+                int frame = (int) ((System.currentTimeMillis() / pic.delay()) % frames);
+                out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(new Mesh(pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
             }
             poses.popPose();
         }
-        if (look.wings().on() && model.body.visible) {
+        if (scarf.on() && model.body.visible) {
+            poses.pushPose();
+            model.body.translateAndRotate(poses);
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
+                scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk));
+            poses.popPose();
+        }
+        if (wings.on() && model.body.visible) {
             poses.pushPose();
             model.body.translateAndRotate(poses);
             out.submitCustomGeometry(poses, TYPE, (pose, vc) -> wings(new Mesh(pose, vc, light, overlay), new Mesh(pose, vc, FULL_BRIGHT, overlay),
-                look.wings().color(), look.wingsStyle() == 1, t + (seed % 90)));
+                wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90)));
             poses.popPose();
         }
-        if (look.aura().on()) {
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(new Mesh(pose, vc, FULL_BRIGHT, overlay), look.aura().color(), look.auraAccent(), look.auraStyle(), t + (seed % 100)));
+        if (aura.on()) {
+            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(new Mesh(pose, vc, FULL_BRIGHT, overlay), new Mesh(pose, vc, light, overlay),
+                aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100)));
         }
+    }
+
+    /** A glowing colour at a glow strength (0..1): 0.7 is the colour itself, less fades it, more burns hotter. */
+    static int glowc(int c, float g) {
+        return g >= 0.7F ? shade(c, 1F + (g - 0.7F) * 0.9F) : shade(c, 0.3F + g);
     }
 
     // ------------------------------------------------------------------ shapes
@@ -133,7 +145,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     }
 
     // ---- Floating Crown: a ring of sharp spikes hovering over the head, a crimson gem in front
-    private static void crown(Mesh m, int color, float t) {
+    private static void crown(Mesh m, int color, int gem, float t) {
         m.p.translate(0F, -10.2F + (float) Math.sin(t * 0.1F) * 0.35F, 0F);
         m.p.rotate(Axis.YP.rotation(t * 0.015F));
         ring(m, shade(color, 0.85F), 4.0F, 24, 0.6F);
@@ -144,51 +156,107 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             m.p.translate(0F, 0F, 4.0F);
             float h = i % 2 == 0 ? 3.2F : 2.0F;
             m.slab(i % 2 == 0 ? color : shade(color, 0.85F), new float[][] {{-0.8F, 0F}, {0.8F, 0F}, {0F, -h}}, -0.25F, 0.25F);
-            if (i == 0) m.box(Ui.SCAR, -0.45F, -1.3F, -0.4F, 0.45F, -0.4F, 0.4F);
+            if (i == 0) m.box(gem, -0.45F, -1.3F, -0.4F, 0.45F, -0.4F, 0.4F);
             m.p = saved;
         }
     }
 
-    // ---- Rift Scarf: wrapped round the neck, two ends trailing out behind and fluttering
-    private static void scarf(Mesh m, int color, int trim, float swingDeg, float t) {
-        float o = 4.6F;
-        m.box(color, -o, -0.2F, -2.6F, o, 1.6F, -2.0F);
-        m.box(color, -o, -0.2F, 2.0F, o, 1.6F, 2.6F);
-        m.box(color, -o, -0.2F, -2.6F, -o + 0.6F, 1.6F, 2.6F);
-        m.box(color, o - 0.6F, -0.2F, -2.6F, o, 1.6F, 2.6F);
-        m.box(trim, -o - 0.05F, 1.1F, -2.65F, o + 0.05F, 1.35F, 2.65F);
+    // ---- Scarves (body space: y 0 is the neck, -z the front). A layered wrap round the neck, ends
+    // draped down the front, and two tails at the back that hang and sway, and trail out behind you
+    // as you walk. Void Scarf: a glowing trim line. Tattered Rift Scarf: torn tails with glowing rift
+    // cracks. Crimson Wrap: longer tails and a band across the chest. Same numbers as the launcher.
+    private static void band(Mesh m, int c, float w, float d, float y0, float y1) {
+        m.box(c, -w, y0, -d, w, y1, -d + 0.6F);
+        m.box(c, -w, y0, d - 0.6F, w, y1, d);
+        m.box(c, -w, y0, -d, -w + 0.6F, y1, d);
+        m.box(c, w - 0.6F, y0, -d, w, y1, d);
+    }
+
+    static float tailLift(float t, float walk, int i, int s) {
+        return 0.12F + walk * 1.05F + (float) Math.sin(t * 0.08F + s) * 0.05F * (1F - walk)
+            + (float) Math.sin(t * 0.55F - i * 0.8F + s) * 0.11F * walk;
+    }
+
+    private static void scarf(Mesh m, Mesh glow, int style, int color, int trim, float g, float t, float walk) {
+        float pulse = 0.85F + 0.15F * (float) Math.sin(t * 0.1F);
+        int dark = shade(color, 0.72F), lit = shade(color, 1.16F), gc = glowc(trim, g * pulse);
+        // the wrap: two bands, the upper one tighter and a shade darker, with a light fold between
+        band(m, color, 4.7F, 2.75F, -0.6F, 1.5F);
+        band(m, dark, 4.35F, 2.45F, -1.7F, -0.5F);
+        m.box(lit, -4.75F, -0.72F, -2.82F, 4.75F, -0.5F, -2.7F);
+        if (style == 0) { // Void Scarf: a glowing line round the bottom of the wrap
+            glow.box(gc, -4.76F, 1.15F, -2.84F, 4.76F, 1.4F, -2.72F);
+            glow.box(gc, -4.76F, 1.15F, 2.72F, 4.76F, 1.4F, 2.84F);
+        }
+        if (style == 2) { // Crimson Wrap: a band across the chest, shoulder to hip, front and back
+            for (int k = 0; k < 7; k++) {
+                float f = k / 6F, x = 3.4F - f * 6.8F, y = 1.2F + f * 8.6F;
+                m.box(k % 2 == 0 ? color : dark, x - 0.9F, y - 0.8F, -2.62F, x + 0.9F, y + 0.8F, -2.12F);
+                m.box(k % 2 == 0 ? color : dark, -x - 0.9F, y - 0.8F, 2.12F, -x + 0.9F, y + 0.8F, 2.62F);
+                glow.box(gc, x - 0.25F, y - 0.25F, -2.68F, x + 0.25F, y + 0.25F, -2.6F);
+            }
+        } else { // the ends draped down the front
+            for (int s = -1; s <= 1; s += 2) {
+                PoseStack.Pose saved = m.p.copy();
+                m.p.translate(s * 1.45F, 1.2F, -2.78F);
+                m.p.rotate(Axis.ZP.rotation(s * 0.07F));
+                m.p.rotate(Axis.XP.rotation(0.04F + walk * 0.12F + (float) Math.sin(t * 0.07F + s) * 0.03F));
+                int n = s < 0 ? 4 : 3;
+                for (int i = 0; i < n; i++) {
+                    float w = 0.95F - i * 0.08F;
+                    if (style == 1 && i == n - 1) w *= 0.7F;
+                    m.box(i == n - 1 && style == 0 ? trim : i % 2 == 0 ? color : dark, -w, 0F, -0.2F, w, 1.6F, 0.2F);
+                    if (style == 1 && i == 1) glow.box(gc, -0.12F, 0.2F, -0.26F, 0.12F, 1.4F, -0.18F);
+                    m.p.translate(0F, 1.5F, 0F);
+                }
+                m.p = saved;
+            }
+        }
+        // the tails at the back
+        int n = style == 2 ? 8 : 7;
         for (int s = -1; s <= 1; s += 2) {
             PoseStack.Pose saved = m.p.copy();
-            m.p.translate(s * 1.6F, 0.8F, 2.4F);
-            m.p.rotate(Axis.XP.rotationDegrees(25F + swingDeg * 1.4F));
-            for (int i = 0; i < 6; i++) {
-                float wob = (float) Math.sin(t * 0.22F - i * 0.7F + s) * 0.18F;
-                m.p.rotate(Axis.YP.rotation(wob * s));
-                m.box(i == 5 ? trim : color, -0.9F, 0F, -0.2F, 0.9F, 1.6F, 0.2F);
-                m.p.translate(0F, 1.5F, 0F);
-                m.p.rotate(Axis.XP.rotation(0.12F));
+            glow.p = m.p.copy();
+            m.p.translate(s * 1.5F, 1.0F, 2.75F);
+            m.p.rotate(Axis.ZP.rotation(-s * 0.06F));
+            m.p.rotate(Axis.XP.rotation(tailLift(t, walk, 0, s)));
+            for (int i = 0; i < n; i++) {
+                float w = 1.0F - i * 0.05F, len = 1.5F;
+                boolean tip = i == n - 1;
+                float off = 0F;
+                if (style == 1 && i >= n - 3) { w *= (i % 2 == 0 ? 0.62F : 0.8F); off = (i % 2 == 0 ? 0.25F : -0.2F) * s; }
+                int c = tip && style != 1 ? trim : i % 2 == 0 ? color : dark;
+                m.box(c, off - w, 0F, -0.18F, off + w, len, 0.18F);
+                if (style == 1 && (i == 2 || i == 4)) { glow.p = m.p.copy(); glow.box(gc, off - 0.1F, 0.2F, 0.16F, off + 0.1F, 1.3F, 0.24F); }
+                if (tip && style == 2) { glow.p = m.p.copy(); glow.box(gc, -w, len - 0.3F, -0.24F, w, len, 0.24F); }
+                m.p.translate(0F, len - 0.05F, 0F);
+                m.p.rotate(Axis.XP.rotation(walk * -0.05F + 0.02F + (float) Math.sin(t * 0.55F - i * 0.8F + s) * 0.07F * walk));
+                m.p.rotate(Axis.YP.rotation((float) Math.sin(t * 0.09F - i * 0.5F + s) * 0.04F));
             }
             m.p = saved;
         }
     }
 
-    // ---- Void Aura (full-bright, round the whole body; y 0 is the neck, 24 the feet)
-    private static void aura(Mesh m, int color, int accent, int style, float t) {
+    // ---- Void Aura effects (all glowing; y 0 is the neck, 24 the feet). Same numbers as the launcher.
+    static final String[][] RUNES = {
+        {"..#..", ".###.", "#.#.#", "..#..", "..#.."},
+        {"#...#", ".#.#.", "..#..", ".#.#.", "#...#"},
+        {"###..", "#..#.", "###..", "#.#..", "#..#."},
+        {".###.", "#...#", "#.#.#", "#...#", ".###."},
+    };
+
+    static float hash(int i, int k) {
+        int h = i * 73856093 ^ k * 19349663;
+        h ^= h >>> 13; h *= 0x5bd1e995; h ^= h >>> 15;
+        return (h & 0xFFFF) / 65535F;
+    }
+
+    private static void aura(Mesh m, Mesh shadow, int color, int accent, float g, int style, float t) {
         float pulse = 1F + 0.2F * (float) Math.sin(t * 0.12F);
-        int c = shade(color, pulse), a = shade(accent, pulse);
+        int c = glowc(color, g * pulse), a = glowc(accent, g * pulse);
         PoseStack.Pose base = m.p.copy();
         switch (style) {
-            case 1 -> { // embers: little sparks spiralling up round you
-                for (int i = 0; i < 16; i++) {
-                    float k = ((t * 0.012F) + i / 16F) % 1F;
-                    float ang = i * 2.39F + k * 5F, r = 7F - k * 2.5F;
-                    float size = 0.55F * (1F - k) + 0.12F;
-                    m.p = base.copy();
-                    m.p.translate((float) Math.cos(ang) * r, 24F - k * 34F, (float) Math.sin(ang) * r);
-                    m.box(i % 3 == 0 ? a : c, -size, -size, -size, size, size, size);
-                }
-            }
-            case 2 -> { // rift: a turning ring at your feet with slivers of light rising from it
+            case 1 -> { // Shadow Rift Aura: a turning ring at your feet, slivers of light and dark wisps rising
                 m.p = base.copy();
                 m.p.translate(0F, 23.6F, 0F);
                 m.p.rotate(Axis.YP.rotation(t * 0.03F));
@@ -202,17 +270,52 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     m.box(i % 2 == 0 ? a : c, -0.18F, -h - k * 8F, -0.18F, 0.18F, -k * 8F, 0.18F);
                     m.p = saved;
                 }
+                for (int i = 0; i < 10; i++) {
+                    float k = ((t * 0.008F) + i / 10F) % 1F, ang = i * 2.4F + t * 0.01F, r = 6.5F - k * 2F;
+                    float size = 0.9F * (1F - k * 0.7F);
+                    shadow.p = base.copy();
+                    shadow.p.translate((float) Math.cos(ang) * r, 23F - k * 22F, (float) Math.sin(ang) * r);
+                    shadow.box(0xFF0B0812, -size, -size, -size, size, size, size);
+                }
             }
-            default -> { // orbit: three crystal shards circling your waist
-                for (int i = 0; i < 3; i++) {
-                    float ang = t * 0.06F + i * (float) (Math.PI * 2 / 3);
+            case 2 -> { // Crimson Sparks: bursts thrown out from your chest, falling as they fade
+                for (int i = 0; i < 22; i++) {
+                    float k = ((t * 0.035F) + hash(i, 1)) % 1F;
+                    float ang = hash(i, 2) * 6.283F, up = 0.3F + hash(i, 3) * 0.7F, speed = 9F + hash(i, 4) * 7F;
+                    float ease = 1F - (1F - k) * (1F - k);
+                    float x = (float) Math.cos(ang) * speed * ease, z = (float) Math.sin(ang) * speed * ease;
+                    float y = 7F - up * 10F * ease + 14F * k * k;
+                    float size = 0.42F * (1F - k) + 0.08F;
                     m.p = base.copy();
-                    m.p.translate((float) Math.cos(ang) * 10F, 11F + (float) Math.sin(t * 0.09F + i * 2F) * 1.5F, (float) Math.sin(ang) * 10F);
-                    m.p.rotate(Axis.YP.rotation(t * 0.08F + i));
-                    m.p.rotate(Axis.ZP.rotation(0.6F));
-                    int col = i == 0 ? a : c;
-                    m.slab(col, new float[][] {{0F, -1.9F}, {0.9F, 0F}, {0F, 1.9F}, {-0.9F, 0F}}, -0.55F, 0.55F);
-                    m.slab(shade(col, 1.5F), new float[][] {{0F, -0.9F}, {0.4F, 0F}, {0F, 0.9F}, {-0.4F, 0F}}, -0.6F, 0.6F);
+                    m.p.translate(x, y, z);
+                    m.box(i % 4 == 0 ? shade(a, 1.4F) : a, -size, -size, -size, size, size, size);
+                }
+            }
+            case 3 -> { // Orbiting Amethyst Runes: four runes circling your waist, always facing out
+                for (int i = 0; i < 4; i++) {
+                    float ang = t * 0.045F + i * (float) (Math.PI / 2);
+                    m.p = base.copy();
+                    m.p.translate((float) Math.cos(ang) * 9.5F, 10F + (float) Math.sin(t * 0.08F + i * 1.7F) * 1.4F, (float) Math.sin(ang) * 9.5F);
+                    m.p.rotate(Axis.YP.rotation(-ang + (float) Math.PI / 2F));
+                    String[] rune = RUNES[i];
+                    float cell = 0.55F;
+                    int col = i % 2 == 0 ? c : a;
+                    for (int r = 0; r < 5; r++) for (int q = 0; q < 5; q++) {
+                        if (rune[r].charAt(q) != '#') continue;
+                        float x0 = (q - 2.5F) * cell, y0 = (r - 2.5F) * cell;
+                        m.box(col, x0, y0, -0.12F, x0 + cell, y0 + cell, 0.12F);
+                    }
+                }
+            }
+            default -> { // Void Embers: sparks spiralling up round you, easing out as they rise
+                for (int i = 0; i < 18; i++) {
+                    float k = ((t * 0.012F) + i / 18F) % 1F;
+                    float ease = 1F - (1F - k) * (1F - k);
+                    float ang = i * 2.39F + ease * 5F, r = 7F - ease * 2.5F;
+                    float size = 0.55F * (1F - k) + 0.12F;
+                    m.p = base.copy();
+                    m.p.translate((float) Math.cos(ang) * r, 24F - ease * 34F, (float) Math.sin(ang) * r);
+                    m.box(i % 3 == 0 ? a : c, -size, -size, -size, size, size, size);
                 }
             }
         }
@@ -244,7 +347,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         return out;
     }
 
-    private static void wings(Mesh m, Mesh glow, int color, boolean fallen, float t) {
+    private static void wings(Mesh m, Mesh glow, int color, float g, boolean fallen, float t) {
+        int vein = glowc(Ui.SCAR, g);
         float flap = fallen ? (float) Math.sin(t * 0.09F) * 0.12F : (float) Math.sin(t * 0.12F) * 0.15F;
         for (int s = -1; s <= 1; s += 2) {
             PoseStack.Pose saved = m.p.copy();
@@ -259,14 +363,14 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 m.slab(mem, mirror(new float[][]{WRIST, FINGERS[0], FINGERS[1]}, s), -0.1F, 0.1F);
                 for (float[] f : FINGERS) {
                     m.slab(color, mirror(bone(WRIST, f, 0.3F, 0.15F), s), -0.2F, 0.2F);
-                    glow.slab(Ui.SCAR, mirror(bone(WRIST, f, 0.07F, 0.04F), s), -0.22F, 0.22F); // a crimson vein along each finger
+                    glow.slab(vein, mirror(bone(WRIST, f, 0.07F, 0.04F), s), -0.22F, 0.22F); // a crimson vein along each finger
                 }
                 m.slab(color, mirror(FALLEN_BONE, s), -0.25F, 0.25F);
-                glow.slab(Ui.SCAR, mirror(CLAW, s), -0.2F, 0.2F);
+                glow.slab(vein, mirror(CLAW, s), -0.2F, 0.2F);
             } else {
                 for (int k = 5; k >= 0; k--) m.slab(k % 2 == 1 ? shade(color, 0.86F) : color, mirror(feather(k), s), -0.2F + k * 0.03F, 0.2F + k * 0.03F);
                 m.slab(color, mirror(SERAPH_ARM, s), -0.3F, 0.3F);
-                glow.slab(shade(color, 1.5F), mirror(bone(SERAPH_ARM[0], SERAPH_ARM[1], 0.12F, 0.08F), s), -0.32F, 0.32F); // a bright edge
+                glow.slab(glowc(shade(color, 1.5F), g), mirror(bone(SERAPH_ARM[0], SERAPH_ARM[1], 0.12F, 0.08F), s), -0.32F, 0.32F); // a bright edge
             }
             m.p = saved;
         }
@@ -304,7 +408,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         }
     }
 
-    private static void cape(Mesh m, Mesh glow, int color, int trim, int style, float swingDeg, float sideDeg, boolean picture, float bend, float t) {
+    private static void cape(Mesh m, Mesh glow, int color, int trim, float g, int style, float swingDeg, float sideDeg, boolean picture, float bend, float t) {
         capePose(m, swingDeg, sideDeg, bend, t);
         capePose(glow, swingDeg, sideDeg, bend, t);
         m.boxY(color, -5F, 0F, 0F, 5F, 16F, 1F, CAPE_SLICES);
@@ -315,7 +419,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         m.box(trim, -5F, 15.2F, 1F, 5F, 16F, 1.1F);
         String[] rows = EMBLEMS[Math.max(0, Math.min(EMBLEMS.length - 1, style))];
         float cell = rows.length == 0 ? 0.75F : Math.min(0.75F, 7.6F / rows[0].length()), top = style == 0 ? 2F : 4.5F;
-        int seam = shade(trim, 1.1F + 0.25F * (float) Math.sin(t * 0.1F));
+        int seam = glowc(trim, g * (1.05F + 0.2F * (float) Math.sin(t * 0.1F)));
         for (int r = 0; r < rows.length; r++) {
             String row = rows[r];
             for (int i = 0; i < row.length(); ) {

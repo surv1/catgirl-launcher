@@ -13,26 +13,33 @@ const cosmetics = require('../src/main/cosmetics');
   const SECRET = 'test-secret-that-is-long-enough';
 
   // ---- pure bits
-  const n = cosmetics.normalize({ horns: { on: 1, color: '#ABCDEF', tip: 'red' }, aura: { on: true, color: 'nope', style: 'embers' }, hat: { on: true } });
+  const n = cosmetics.normalize({ horns: { on: 1, color: '#ABCDEF', tip: 'red', glow: 140 }, aura: { on: true, color: 'nope', style: 'sparks', glow: 25 }, hat: { on: true } });
   assert.deepStrictEqual(n, {
-    horns: { on: true, color: '#abcdef', style: 'swept', tip: '#c026d3' },
-    cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea' },
-    crown: { on: false, color: '#c4b5fd', style: 'crown' },
-    wings: { on: false, color: '#2e2442', style: 'seraph' },
-    aura: { on: true, color: '#9333ea', style: 'embers', accent: '#f43f5e' },
+    horns: { on: true, color: '#abcdef', style: 'swept', tip: '#c026d3', glow: 100 },
+    cloak: { on: false, color: '#12101a', style: 'rift', trim: '#9333ea', glow: 70 },
+    scarf: { on: false, color: '#171226', style: 'void', trim: '#a855f7', glow: 70 },
+    crown: { on: false, color: '#c4b5fd', style: 'crown', glow: 70 },
+    wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
+    aura: { on: true, color: '#9333ea', style: 'sparks', accent: '#f43f5e', glow: 25 },
   });
   assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'fallen' } }).wings.style, 'fallen');
   assert.strictEqual(cosmetics.normalize({ wings: { on: true, style: 'dragon' } }).wings.style, 'seraph');
-  assert.strictEqual(cosmetics.normalize({ cloak: { style: 'scarf' } }).cloak.style, 'scarf');
+  assert.strictEqual(cosmetics.normalize({ scarf: { style: 'crimson' } }).scarf.style, 'crimson');
   assert.strictEqual(cosmetics.normalize({ crown: { style: 'halo' } }).crown.style, 'halo');
+  assert.strictEqual(cosmetics.normalize({ aura: { glow: 0 } }).aura.glow, 0, 'no glow is allowed');
+  // saves from before scarves: the cloak's scarf style becomes a real scarf, and "orbit" is now Runes
+  const preScarf = cosmetics.normalize({ cloak: { on: true, style: 'scarf', color: '#222222', trim: '#ff0000' }, aura: { on: true, style: 'orbit' } });
+  assert.deepStrictEqual([preScarf.cloak.on, preScarf.scarf.on, preScarf.scarf.style, preScarf.scarf.color, preScarf.scarf.trim], [false, true, 'void', '#222222', '#ff0000']);
+  assert.strictEqual(preScarf.aura.style, 'runes');
   // old saves: the cat cosmetics are gone, but your own cape picture moves onto the cloak
   const oldSave = cosmetics.normalize({ ears: { on: true }, cape: { on: true, custom: { sha: 'a'.repeat(64), frames: 2, delay: 50 } } });
   assert.strictEqual(oldSave.ears, undefined);
   assert.deepStrictEqual(oldSave.cloak.custom, { sha: 'a'.repeat(64), frames: 2, delay: 50 });
-  assert.deepStrictEqual(worker.clean({ aura: { on: true, style: 'rift', accent: '#FFFFFF' } }), { aura: { on: true, color: '#9333ea', style: 'rift', accent: '#ffffff' } });
-  assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'skull', trim: '#FFD34D' } }), { cloak: { on: true, color: '#12101a', style: 'rift', trim: '#ffd34d' } });
-  assert.deepStrictEqual(worker.clean({ wings: { on: true, style: 'fallen' }, crown: { on: true } }), { wings: { on: true, color: '#2e2442', style: 'fallen' }, crown: { on: true, color: '#c4b5fd', style: 'crown' } });
-  assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, ears: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3' } });
+  assert.deepStrictEqual(worker.clean({ aura: { on: true, style: 'runes', accent: '#FFFFFF', glow: '40' } }), { aura: { on: true, color: '#9333ea', style: 'runes', accent: '#ffffff', glow: 40 } });
+  assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'skull', trim: '#FFD34D' } }), { cloak: { on: true, color: '#12101a', style: 'rift', trim: '#ffd34d', glow: 70 } });
+  assert.deepStrictEqual(worker.clean({ scarf: { on: true, style: 'tattered' } }), { scarf: { on: true, color: '#171226', style: 'tattered', trim: '#a855f7', glow: 70 } });
+  assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'scarf' } }).scarf.on, true, 'old launchers\' scarf');
+  assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, ears: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3', glow: 70 } });
   const nonce = await worker.makeNonce(SECRET);
   assert.ok(await worker.checkNonce(SECRET, nonce));
   assert.ok(!(await worker.checkNonce('other-secret', nonce)), 'nonce signed with another secret');
@@ -220,13 +227,13 @@ const cosmetics = require('../src/main/cosmetics');
   assert.strictEqual(cosmetics.hasGameEdits(editGame), false);
   assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null, 'nothing to apply');
   fs.writeFileSync(editPath, JSON.stringify({ uuid: acc.uuid.replace(/-/g, ''), at: 1, items: {
-    horns: { on: true, color: '#5A3A28', tip: '#fff4ea', style: 'ram' }, aura: { on: false }, wings: { style: 'fallen' },
+    horns: { on: true, color: '#5A3A28', tip: '#fff4ea', style: 'ram', glow: 30 }, aura: { on: false }, wings: { style: 'fallen' },
     cloak: { on: true, style: 'scar', custom: { sha: 'f'.repeat(64) } }, hat: { on: true }, crown: { color: 'not a colour' },
   } }));
   assert.strictEqual(cosmetics.hasGameEdits(editGame), true);
   const merged = cosmetics.applyGameEdits(editGame, acc);
   assert.strictEqual(fs.existsSync(editPath), false, 'edit file is used up');
-  assert.deepStrictEqual(merged.horns, { on: true, color: '#5a3a28', style: 'ram', tip: '#fff4ea' });
+  assert.deepStrictEqual(merged.horns, { on: true, color: '#5a3a28', style: 'ram', tip: '#fff4ea', glow: 30 });
   assert.strictEqual(merged.aura.on, false);
   assert.strictEqual(merged.wings.style, 'fallen');
   assert.strictEqual(merged.cloak.style, 'scar');

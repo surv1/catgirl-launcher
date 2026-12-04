@@ -1074,10 +1074,11 @@ public final class VoidscarPanel extends Screen {
     private record Row(String key, String name, String second, String[] styleNames) {}
     private static final Row[] ROWS = {
         new Row("horns", "Void Horns", "tip", new String[] {"Swept", "Ram"}),
-        new Row("cloak", "Rift Cloak", "trim", new String[] {"Rift seam", "Sigil", "Scar", "Plain", "Scarf"}),
+        new Row("cloak", "Rift Cloak", "trim", new String[] {"Rift seam", "Sigil", "Scar", "Plain"}),
+        new Row("scarf", "Scarf", "trim", new String[] {"Void Scarf", "Tattered Rift", "Crimson Wrap"}),
         new Row("crown", "Floating Crown", "", new String[] {"Crown", "Halo"}),
         new Row("wings", "Abyssal Wings", "", new String[] {"Seraph", "Fallen"}),
-        new Row("aura", "Void Aura", "accent", new String[] {"Orbit", "Embers", "Rift"}),
+        new Row("aura", "Effect", "accent", new String[] {"Void Embers", "Shadow Rift", "Crimson Sparks", "Amethyst Runes"}),
     };
 
     private int cTop() { return top(); }

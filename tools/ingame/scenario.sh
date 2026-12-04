@@ -50,7 +50,7 @@ shot front 3
 cat > "$G/config/voidscar-cosmetics.json" <<EOF
 {"api":"","uuid":"$UUID","items":{
  "horns":{"on":true,"style":"ram"},"crown":{"on":true,"style":"halo"},
- "wings":{"on":true,"style":"fallen"},"cloak":{"on":true,"style":"scarf"},
+ "wings":{"on":true,"style":"fallen"},"scarf":{"on":true,"style":"tattered"},
  "aura":{"on":true,"style":"embers"}}}
 EOF
 sleep 3
@@ -64,6 +64,16 @@ cat > "$G/config/voidscar-cosmetics.json" <<EOF
 EOF
 sleep 3
 shot back-seraph 1
+cat > "$G/config/voidscar-cosmetics.json" <<EOF
+{"api":"","uuid":"$UUID","items":{
+ "scarf":{"on":true,"style":"crimson","color":"#5b0f1f","trim":"#f43f5e"},"aura":{"on":true,"style":"sparks","glow":100},
+ "horns":{"on":true,"style":"ram","glow":100}}}
+EOF
+sleep 3
+shot back-crimson 1
+key F5
+shot front-crimson 1
+key F5; key F5
 key F5
 # armour (glint on), front then back
 for m in diamond netherite golden iron; do

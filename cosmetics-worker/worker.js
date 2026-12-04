@@ -3,7 +3,7 @@
 //
 // GET  /v1/cape/<sha256>.png                → a custom cape picture (public, cached forever)
 // POST /v1/admin/remove-cape { uuid }       → takes down someone's cape picture (needs ADMIN_TOKEN)
-// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, crown, wings, aura } }   (public, cached)
+// GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, scarf, crown, wings, aura } }   (public, cached)
 // POST /v1/challenge                        → { nonce }   (one-time code, valid 2 minutes)
 // PUT  /v1/me  { uuid, nonce, cert, sig, cosmetics, capeImage? } → saves your cosmetics
 //
@@ -23,12 +23,14 @@ const MOJANG_CERT_KEYS = [
 ];
 
 // Each item: its default colour, its styles (the first is the default) and its second colour, if any.
+// Every item also has a glow strength, 0 to 100 (70 if missing).
 export const ITEMS = {
   horns: { color: '#1a1524', styles: ['swept', 'ram'], second: ['tip', '#c026d3'] },
-  cloak: { color: '#12101a', styles: ['rift', 'sigil', 'scar', 'plain', 'scarf'], second: ['trim', '#9333ea'] },
+  cloak: { color: '#12101a', styles: ['rift', 'sigil', 'scar', 'plain'], second: ['trim', '#9333ea'] },
+  scarf: { color: '#171226', styles: ['void', 'tattered', 'crimson'], second: ['trim', '#a855f7'] },
   crown: { color: '#c4b5fd', styles: ['crown', 'halo'] },
   wings: { color: '#2e2442', styles: ['seraph', 'fallen'] },
-  aura: { color: '#9333ea', styles: ['orbit', 'embers', 'rift'], second: ['accent', '#f43f5e'] },
+  aura: { color: '#9333ea', styles: ['embers', 'rift', 'sparks', 'runes'], second: ['accent', '#f43f5e'] },
 };
 const MAX_UUIDS = 60;
 const NONCE_TTL_MS = 2 * 60 * 1000;
@@ -63,11 +65,20 @@ export async function checkNonce(secret, nonce, now = Date.now()) {
 export function clean(input) {
   const out = {};
   const color = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
+  input = input && typeof input === 'object' ? { ...input } : {};
+  // older launchers: the scarf was a cloak style, and the Runes effect was called "orbit"
+  if (input.cloak && typeof input.cloak === 'object' && input.cloak.style === 'scarf') {
+    if (!input.scarf) input.scarf = { on: !!input.cloak.on, color: input.cloak.color, trim: input.cloak.trim, style: 'void' };
+    input.cloak = { ...input.cloak, on: false, style: 'rift' };
+  }
+  if (input.aura && typeof input.aura === 'object' && input.aura.style === 'orbit') input.aura = { ...input.aura, style: 'runes' };
   for (const [k, def] of Object.entries(ITEMS)) {
     const v = input && typeof input === 'object' ? input[k] : null;
     if (!v || typeof v !== 'object') continue;
     out[k] = { on: !!v.on, color: color(v.color, def.color), style: def.styles.includes(v.style) ? v.style : def.styles[0] };
     if (def.second) out[k][def.second[0]] = color(v[def.second[0]], def.second[1]);
+    const g = Number(v.glow);
+    out[k].glow = v.glow !== undefined && v.glow !== null && v.glow !== '' && Number.isFinite(g) ? Math.max(0, Math.min(100, Math.round(g))) : 70;
   }
   return out;
 }

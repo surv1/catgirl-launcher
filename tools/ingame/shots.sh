@@ -52,7 +52,7 @@ cat > config/voidscar-cosmetics.json <<EOF
  "horns":{"on":true,"style":"swept"},
  "cloak":{"on":true,"style":"rift"},
  "crown":{"on":true,"style":"crown"},
- "aura":{"on":true,"style":"orbit"}}}
+ "aura":{"on":true,"style":"runes"}}}
 EOF
 cat > options.txt <<'EOF'
 resourcePacks:["vanilla","fabric"]
