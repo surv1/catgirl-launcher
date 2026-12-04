@@ -1,6 +1,6 @@
 package net.voidscar.client.mixin;
 
-import net.voidscar.client.ZoomHooks;
+import net.voidscar.client.Hooks;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MouseScrollMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void voidscar$zoomScroll(long window, double dx, double dy, CallbackInfo ci) {
-        if (ZoomHooks.scroll(dy)) ci.cancel();
+        if (Hooks.scroll(dy)) ci.cancel();
     }
 }

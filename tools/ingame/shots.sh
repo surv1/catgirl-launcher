@@ -118,8 +118,8 @@ else
   btn() { local p; p=$(at "$1" "${2:-}") || return 1; echo "click $1 at $p" >> "$OUT/clicks.txt"; click $p; }
   rbtn() { local p; p=$(at "$1" "${2:-}") || return 1; echo "right-click $1 at $p" >> "$OUT/clicks.txt"; rclick $p; }
   point() { local p; p=$(at "$1" "${2:-}") || return 1; hover $p; }
-  # menu PAGE: Right Shift, turn the dial to PAGE (Mods is at the front) and open it
-  menu() { key Shift_R; sleep 1.2; if [ "${1:-Mods}" != "Mods" ]; then btn "dial:$1"; sleep 0.9; fi; btn "dial:open"; sleep 1; }
+  # menu TAB: Right Shift opens the Voidscar menu (on Modules), then the tab by its name
+  menu() { key Shift_R; sleep 1; if [ "${1:-Modules}" != "Modules" ]; then btn "tab:$1"; sleep 0.6; fi; }
   source "$HERE/$SCENARIO.sh"
 fi
 kill $CLIENT 2>/dev/null; sleep 2; kill $XVFB 2>/dev/null

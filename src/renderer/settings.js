@@ -190,11 +190,7 @@ function gameHtml() {
       <p class="muted small-note">Changes show straight away in a game that's running. A theme you pick on the pause menu comes back here when the game closes.</p>` : ''))
     + group('In game (Fabric)', toggle('game', 'cosmeticsMod', 'Voidscar Cosmetics', `Your cosmetics, walk style and emotes in Minecraft, and every other Voidscar player's. Hold ${'B'} for your emote wheel. Nothing else in the game changes.`)
       + toggle('game', 'showCapePictures', 'Show other players\' cloak pictures', 'Off shows their cloaks in plain colours.')
-      + toggle('game', 'voidscarMenu', 'Classic Voidscar Client', 'The old void title screen and Right Shift menu of built-in mods. Off unless you want them.')
-      + (g.voidscarMenu ? toggle('game', 'readyAddons', 'Keep the menu\'s add-ons ready', 'Installs Sodium, Iris and friends once, so they switch on instantly from Right Shift.')
-        + toggle('game', 'splashes', 'Voidscar splash text', '')
-        + toggle('game', 'nowPlaying', 'Now playing card', 'Shows the song you\'re listening to in game (Windows).')
-        + seg('game', 'menuPosition', [['right', 'Right'], ['left', 'Left'], ['top', 'Top'], ['bottom', 'Bottom'], ['hidden', 'Hidden']], 'Title screen buttons', '') : ''));
+      + toggle('game', 'voidscarMenu', 'Voidscar Client (Right Shift)', 'A fast menu with twelve essentials: FPS, Ping, CPS, Keystrokes, Coordinates, Armor HUD, Potion Effects, Toggle Sprint, Smooth Zoom, Freelook, Fullbright and Hit Color, plus a snap-to-grid HUD editor. Costs nothing while closed.'));
 }
 
 function networkHtml() {

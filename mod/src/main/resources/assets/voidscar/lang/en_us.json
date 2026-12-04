@@ -1,8 +1,7 @@
 {
-  "key.voidscar.menu": "Open Voidscar menu",
-  "key.voidscar.zoom": "Zoom",
   "key.category.voidscar.main": "Voidscar Client",
-  "key.voidscar.snaplook": "Snaplook (look behind you)",
-  "key.voidscar.freelook": "Freelook (hold)",
-  "key.voidscar.waypoint": "Add a waypoint here"
+  "key.voidscar.menu": "Open Voidscar menu",
+  "key.voidscar.zoom": "Smooth Zoom (hold)",
+  "key.voidscar.freelook": "Freelook",
+  "key.voidscar.sprint": "Toggle Sprint"
 }
