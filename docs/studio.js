@@ -512,10 +512,16 @@ function ringTexture() { // a faint grid disc that scrolls while you walk
 }
 
 /* ======================================================================= the studio */
+// camera framings: the full body, the upper body, the back, close on the head, a side profile (for
+// walking), wide (for effects) and a three-quarter full view for emotes
 const FOCUS = {
   full: { target: 1.0, dist: 7.3, yaw: null },
-  upper: { target: 1.72, dist: 4.3, yaw: null },
+  upper: { target: 1.55, dist: 5.0, yaw: 0.42 },
   back: { target: 1.1, dist: 6.2, yaw: Math.PI },
+  head: { target: 1.8, dist: 4.4, yaw: 0.38 },
+  side: { target: 1.02, dist: 6.8, yaw: 1.32 },
+  wide: { target: 1.05, dist: 9.2, yaw: 0.5 },
+  emote: { target: 1.12, dist: 8.2, yaw: 0.36 },
 };
 
 export class Studio {
@@ -596,6 +602,8 @@ export class Studio {
     this.items = items || {};
     if (this.items.walk?.style && WALKS[this.items.walk.style]) this.walkStyle = this.items.walk.style;
   }
+  /** Moves the picture sideways by px (CSS pixels), e.g. to centre the player beside a drawer. */
+  setViewShift(px) { this.viewShift = Math.round(px) || 0; this.resize(); }
   setAnim(mode) {
     this.walkTarget = mode === 'walk' ? 1 : 0;
     if (mode === 'walk' && this.emote && EMOTES[this.emote.id].cancelOnMove) this.stopEmote();
@@ -693,6 +701,8 @@ export class Studio {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // the player sits in the middle of the space left of the floating drawer, not under it
+    if (this.viewShift) this.camera.setViewOffset(w, h, this.viewShift, 0, w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     // sprite sizes are in model pixels: 1/16 of a block, seen through a 30° lens
     const px = (h / (2 * Math.tan((this.camera.fov * Math.PI) / 360))) / 16;
@@ -703,9 +713,10 @@ export class Studio {
   /* ---------------- one frame */
   step(dt) {
     // turning: momentum after a drag, or a smooth turn to a focus angle
-    if (this.yawGoal !== null) { this.yaw += (this.yawGoal - this.yaw) * Math.min(1, dt * 6); if (Math.abs(this.yawGoal - this.yaw) < 0.001) this.yawGoal = null; }
+    // camera moves ease out (frame-rate independent), so tab changes glide rather than snap
+    if (this.yawGoal !== null) { this.yaw += (this.yawGoal - this.yaw) * (1 - Math.exp(-dt * 4.2)); if (Math.abs(this.yawGoal - this.yaw) < 0.001) this.yawGoal = null; }
     else if (!this.dragging?.()) { this.yaw += this.yawVel; this.yawVel *= Math.pow(0.0025, dt); }
-    const f = FOCUS[this.focus], k = Math.min(1, dt * 5);
+    const f = FOCUS[this.focus], k = 1 - Math.exp(-dt * 3.6);
     this.cam.target += (f.target - this.cam.target) * k;
     this.cam.dist += (f.dist * this.zoom - this.cam.dist) * k;
     this.walk += (this.walkTarget - this.walk) * Math.min(1, dt * 4);
@@ -933,6 +944,7 @@ export class Studio {
 // how each kind of card is framed: what's worth seeing of it
 export const THUMB_FOCUS = {
   horns: { target: 1.9, dist: 2.5, yaw: 0.65 },
+  visor: { target: 1.78, dist: 2.2, yaw: 0.3 },
   crown: { target: 2.0, dist: 2.5, yaw: 0.35 },
   scarf: { target: 1.45, dist: 3.0, yaw: 2.35 },
   cloak: { target: 1.05, dist: 4.9, yaw: Math.PI - 0.35 },

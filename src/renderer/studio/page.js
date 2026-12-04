@@ -75,7 +75,15 @@ function ensureStudio() {
   thumbs = new Studio(c, { still: true });
   thumbs.renderer.setPixelRatio(1);
   thumbs.resize();
-  new ResizeObserver(() => studio.resize()).observe(q('#stage'));
+  // the drawer floats over the right of the stage: centre the player in what's left
+  const shift = () => {
+    const pane = q('.wardrobe-pane'), stage = q('#stage');
+    const covered = pane && stage ? stage.getBoundingClientRect().right - pane.getBoundingClientRect().left : 0;
+    const dock = document.body.classList.contains('nav-right') ? -70 : document.body.classList.contains('nav-left') ? 70 : 0;
+    studio.setViewShift(Math.max(0, covered) / 2 - dock / 2);
+  };
+  new ResizeObserver(shift).observe(q('#stage'));
+  shift();
   if (queue.length) pump();
 }
 async function showSkin(skin) {
@@ -350,9 +358,15 @@ q('#studioTabs').addEventListener('click', (e) => {
   if (st.tab === 'emotes') st.slot = 'emotes';
   if (st.tab !== 'emotes') st.wheelSlot = null;
   // point the camera where the tab's things are
-  const focus = { scarves: 'upper', head: 'upper', wings: 'back', effects: 'full', outfits: 'full', skins: 'full', walk: 'full', emotes: 'full' }[st.tab];
+  const focus = { scarves: 'upper', head: 'head', wings: 'back', effects: 'wide', outfits: 'full', skins: 'full', walk: 'side', emotes: 'emote' }[st.tab];
   qa('#focusSeg button').forEach((x) => x.classList.toggle('on', x.dataset.v === focus));
   studio?.setFocus(focus);
+  // the Walk Style tab shows you walking, side on
+  const anim = st.tab === 'walk' ? 'walk' : (st.animBefore || q('#animSeg .on')?.dataset.v || 'idle');
+  if (st.tab === 'walk' && !st.animBefore) st.animBefore = q('#animSeg .on')?.dataset.v || 'idle';
+  if (st.tab !== 'walk') st.animBefore = null;
+  qa('#animSeg button').forEach((x) => x.classList.toggle('on', x.dataset.v === anim));
+  studio?.setAnim(anim);
   q('.studio-grid-wrap').scrollTop = 0;
   renderGrid(); renderCustomise();
 });
@@ -522,7 +536,7 @@ async function load() {
   }
   q('#cosSignin').classList.add('hidden');
   st.account = data.account;
-  q('#studioWho').textContent = data.account?.name ? `${data.account.name}'s look` : 'Your look';
+  q('#studioWho').textContent = data.account?.name ? `${data.account.name}'s look` : 'Voidscar Studio';
   st.items = normalise(data.items); st.saved = clone(st.items); st.synced = !!data.synced;
   st.skin = data.skin ? { dataUrl: data.skin.dataUrl, variant: data.skin.variant } : null;
   st.savedSkin = st.skin ? { ...st.skin } : null;

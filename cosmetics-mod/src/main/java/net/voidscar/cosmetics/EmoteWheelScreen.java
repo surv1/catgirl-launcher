@@ -79,11 +79,11 @@ final class EmoteWheelScreen extends Screen {
             int x = cx() + (int) Math.round(Math.cos(a) * r), y = cy() + (int) Math.round(Math.sin(a) * r);
             Anim.Emote e = Anim.emote(wheel[i]);
             boolean on = i == sel && e != null;
-            int w = 78, h = 44;
+            int w = 92, h = 44;
             box(g, x - w / 2, y - h / 2, w, h, on ? alpha(mix(0x120E1F, accent, 0.55F), 0xF0) : 0xD0120E1F, on ? 0xFFE9D5FF : alpha(accent, e == null ? 0x40 : 0x90));
             if (e == null) { g.drawCenteredString(font, "Empty", x, y - 4, 0xFF8B82A0); continue; }
             g.renderItem(icon(e.id()), x - 8, y - 18);
-            String name = e.name().length() > 14 && !on ? e.name().substring(0, e.name().indexOf(' ') > 0 ? e.name().indexOf(' ') : 13) : e.name();
+            String name = e.name();
             g.pose().pushMatrix();
             float scale = font.width(name) > w - 6 ? (w - 6) / (float) font.width(name) : 1F;
             g.pose().translate(x, y + 4);
@@ -92,7 +92,7 @@ final class EmoteWheelScreen extends Screen {
             g.pose().popMatrix();
         }
         String hint = "Point and let go of B · Esc to cancel · change the wheel in Voidscar Launcher";
-        g.drawCenteredString(font, hint, cx(), height - 24, 0xA0E9E4F5);
+        g.drawCenteredString(font, hint, cx(), height - 44, 0xA0E9E4F5);
     }
 
     private void choose(int slot) {

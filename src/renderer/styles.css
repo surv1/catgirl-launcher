@@ -742,3 +742,110 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; padding: 1px 6
 .gt-btn { position: relative; width: 62%; height: 9px; border-radius: 3px; background: rgba(14, 10, 26, .72); border: 1px solid color-mix(in srgb, var(--c1) 70%, transparent); }
 .gt-name { font-weight: 700; font-size: 13px; }
 .game-theme small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+
+/* =====================================================================================
+   Shell v2: full-bleed window, a floating glass dock, Motion-driven transitions
+   (motion-ui.js animates the dock pill, page changes, tab indicators and card hovers)
+   ===================================================================================== */
+.titlebar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; background: transparent !important; border-bottom: 0; backdrop-filter: none !important; pointer-events: none; }
+.titlebar .brand, .titlebar .win-buttons { pointer-events: auto; }
+.titlebar .brand { padding-left: 82px; opacity: .85; }
+.win-buttons button { border-radius: 0; }
+.win-buttons button:hover { background: rgba(255,255,255,.08); }
+.layout { height: 100%; display: block; position: relative; }
+.layout > main { height: 100%; padding: 54px 34px 40px 104px; box-sizing: border-box; }
+
+/* the dock */
+.sidebar.dock, body.has-bg .sidebar.dock, body.nav-icons .sidebar.dock {
+  position: fixed; z-index: 40; left: 14px; top: 50%; transform: translateY(-50%);
+  width: 56px; padding: 8px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: rgba(14, 10, 26, 0.55); backdrop-filter: blur(28px) saturate(1.2); -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  border: 1px solid rgba(168, 85, 247, .16); border-radius: 16px; overflow: visible;
+  box-shadow: 0 24px 60px -24px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.sidebar.dock::before, .sidebar.dock::after { display: none; }
+.sidebar.dock .spacer { flex: none; height: 4px; width: 26px; border-top: 1px solid rgba(255,255,255,.08); margin-top: 2px; }
+.dock .side-mascot { padding: 2px 0 6px; margin: 0; border: 0; justify-content: center; }
+.dock .side-mascot img { width: 34px; height: 34px; animation: none; }
+.dock .side-mascot div, .dock .nav span, .dock .account-chip div, .dock .nav.active::after { display: none !important; }
+.dock .nav, body.nav-icons .dock .nav { position: relative; z-index: 1; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 12px; background: none !important; box-shadow: none !important; color: var(--muted); }
+.dock .nav svg { width: 22px; height: 22px; padding: 0; background: none !important; box-shadow: none !important; transform: none !important; color: inherit; }
+.dock .nav:hover { color: var(--text); background: rgba(255,255,255,.05) !important; }
+.dock .nav.active { color: #fff; }
+.dock-pill { position: absolute; left: 7px; top: 0; width: 40px; height: 40px; border-radius: 12px; z-index: 0; pointer-events: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 85%, transparent), color-mix(in srgb, var(--accent-3) 70%, transparent));
+  box-shadow: 0 6px 20px -6px var(--accent), inset 0 1px 0 rgba(255,255,255,.25); opacity: 0; }
+.dock .account-chip { width: 40px; height: 40px; padding: 0; border-radius: 12px; justify-content: center; background: none; border: 1px solid transparent; }
+.dock .account-chip:hover { border-color: rgba(168,85,247,.4); background: rgba(255,255,255,.04); }
+.dock .account-chip img { width: 30px; height: 30px; border-radius: 8px; }
+/* the dock on the other sides */
+body.nav-right .sidebar.dock { left: auto; right: 14px; }
+body.nav-right .layout > main { padding: 54px 104px 40px 34px; }
+body.nav-right .titlebar .brand { padding-left: 16px; }
+body.nav-bottom .sidebar.dock, body.nav-top .sidebar.dock { top: auto; bottom: 14px; left: 50%; transform: translateX(-50%); width: auto; height: 56px; flex-direction: row; padding: 0 8px; }
+body.nav-top .sidebar.dock { bottom: auto; top: 46px; }
+body.nav-bottom .sidebar.dock .spacer, body.nav-top .sidebar.dock .spacer { width: 1px; height: 26px; border-top: 0; border-left: 1px solid rgba(255,255,255,.08); margin: 0 2px; }
+body.nav-bottom .dock-pill, body.nav-top .dock-pill { top: 7px; left: 0; }
+body.nav-bottom .layout > main { padding: 54px 34px 96px; }
+body.nav-top .layout > main { padding: 112px 34px 40px; }
+body.nav-bottom .titlebar .brand, body.nav-top .titlebar .brand { padding-left: 16px; }
+/* tooltips */
+.dock-tip { position: fixed; z-index: 60; pointer-events: none; padding: 5px 10px; border-radius: 8px; font: 600 12px var(--display); color: #fff; white-space: nowrap;
+  background: rgba(14, 10, 26, .9); border: 1px solid rgba(168, 85, 247, .3); box-shadow: 0 10px 24px -10px rgba(0,0,0,.8); opacity: 0; }
+
+/* pages: Motion handles the entrance */
+.page { animation: none; }
+#page-cosmetics.active, body.nav-top #page-cosmetics.active, body.nav-bottom #page-cosmetics.active { position: fixed; inset: 0; margin: 0; height: auto; z-index: 1; }
+#page-settings.active .set-shell { height: calc(100vh - 100px); }
+
+/* cards: a soft glow that follows the cursor round the edge (motion-ui.js sets --mx/--my), and no
+   CSS hover jumps (Motion lifts them with a spring instead) */
+.glow-edge { position: relative; }
+.glow-edge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent-2) 95%, transparent), color-mix(in srgb, var(--accent) 35%, transparent) 40%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .25s; }
+.glow-edge.glowing::after { opacity: 1; }
+.icard:hover, .item-card:hover { transform: none; }
+.icard, .item-card { transition: border-color .15s, box-shadow .2s; will-change: transform; }
+.item-card { border-radius: 14px; }
+.item-card .thumb { border-radius: 14px 14px 0 0; }
+
+/* sliding tab indicators */
+.has-ind { position: relative; }
+.tab-ind { position: absolute; z-index: 0; pointer-events: none; opacity: 0; }
+.has-ind > button, .has-ind > [data-sec] { position: relative; z-index: 1; }
+#studioTabs.has-ind button.on::after { display: none; }
+#studioTabs .tab-ind { height: 2px; bottom: 0; background: var(--accent-grad); box-shadow: 0 0 12px var(--accent); border-radius: 2px; }
+.insp-tabs.has-ind button.on, .set-nav.has-ind [data-sec].on, .seg.pill.has-ind button.on { background: transparent !important; box-shadow: none !important; }
+.insp-tabs .tab-ind, .set-nav .tab-ind { border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent-3) 55%, transparent)); box-shadow: 0 6px 18px -8px var(--accent); }
+.seg.pill .tab-ind { border-radius: 99px; background: var(--accent); }
+.set-nav.has-ind [data-sec].on { color: #fff; }
+
+/* ---------------- the Cosmetics studio, full-bleed ---------------- */
+#page-cosmetics .studio { display: block; position: absolute; inset: 0; height: auto; min-height: 0; }
+#page-cosmetics .stage { position: absolute; inset: 0; border: 0; }
+#page-cosmetics .stage-top { top: 54px; left: 96px; right: calc(min(560px, 44vw) + 40px); }
+#page-cosmetics .stage-bottom { left: 96px; right: calc(min(560px, 44vw) + 40px); bottom: 100px; }
+body.nav-right #page-cosmetics .stage-top, body.nav-right #page-cosmetics .stage-bottom { left: 24px; }
+#page-cosmetics .stage-signin { left: 96px; right: calc(min(560px, 44vw) + 40px); bottom: 150px; border-radius: 16px; background: rgba(12, 9, 22, .78); backdrop-filter: blur(20px); }
+.wardrobe-pane { position: absolute; z-index: 5; top: 52px; right: 18px; bottom: 96px; width: min(560px, 44vw);
+  display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: 24px; overflow: hidden;
+  background: rgba(12, 9, 22, 0.62) !important; backdrop-filter: blur(28px) saturate(1.15); -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  border: 1px solid rgba(168, 85, 247, .16); box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 30px 80px -30px rgba(0,0,0,.9); }
+body.nav-right .wardrobe-pane { right: 90px; }
+.studio-tabs { border-bottom: 1px solid rgba(255,255,255,.06); padding: 12px 16px 0; scrollbar-width: none; }
+.studio-tabs button { font-size: 13px; padding: 9px 11px 11px; }
+.studio-grid-wrap { padding: 16px; }
+.studio-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+/* the floating glass pill bar: colours, glow, save */
+.customise { position: absolute; z-index: 6; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 140px);
+  grid-template-columns: auto auto auto 170px auto; gap: 20px; padding: 10px 12px 10px 22px; border: 1px solid rgba(168, 85, 247, .2); border-radius: 999px;
+  background: rgba(12, 9, 22, .66) !important; backdrop-filter: blur(28px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 50px -20px rgba(0,0,0,.9); }
+.customise .cz-slot { max-width: 180px; }
+.customise .cz-slot b { -webkit-line-clamp: 1; font-size: 13.5px; }
+.customise .cz-field > span { font-size: 9.5px; }
+.cz-colors button { width: 16px; height: 16px; border-radius: 50%; }
+.cz-colors input[type=color]::-webkit-color-swatch { border-radius: 50%; }
+.cz-save #cosSave { border-radius: 999px; padding: 9px 22px; }
+.stage::after { height: 22%; }
+body.perf .sidebar.dock, body.perf .wardrobe-pane, body.perf .customise { background: rgba(18, 13, 32, .96) !important; }

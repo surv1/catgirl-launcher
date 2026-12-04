@@ -315,24 +315,26 @@ content.addEventListener('input', (e) => {
   if (id === 'customBg' || id === 'customAccent') { set.s.appearance[id] = e.target.value; applyAppearance(set.s.appearance); }
 });
 content.addEventListener('click', async (e) => {
-  const sg = e.target.closest('[data-seg-set]');
+  // only things inside the settings panel (body itself carries data-theme, so never match past it)
+  const hit = (sel) => { const el = e.target.closest(sel); return el && content.contains(el) ? el : null; };
+  const sg = hit('[data-seg-set]');
   if (sg) { const [sec, key] = sg.dataset.segSet.split('.'); return save(sec, { [key]: sg.dataset.v }, { rerender: true }); }
-  const pr = e.target.closest('[data-preset]');
+  const pr = hit('[data-preset]');
   if (pr) return save('performance', { jvmPreset: pr.dataset.preset }, { rerender: true });
-  const th = e.target.closest('[data-theme]');
+  const th = hit('[data-theme]');
   if (th) return save('appearance', { theme: th.dataset.theme }, { rerender: true });
-  const ac = e.target.closest('[data-accent]');
+  const ac = hit('[data-accent]');
   if (ac) return save('appearance', { customAccent: ac.dataset.accent }, { rerender: true });
-  const bd = e.target.closest('[data-backdrop]');
+  const bd = hit('[data-backdrop]');
   if (bd) {
     if (bd.dataset.backdrop === 'custom' && !set.bgUrl) return pickBackdrop();
     return save('appearance', { backdrop: bd.dataset.backdrop }, { rerender: true });
   }
-  const gt = e.target.closest('[data-gtheme]');
+  const gt = hit('[data-gtheme]');
   if (gt) return save('game', { inGameTheme: gt.dataset.gtheme }, { rerender: true });
-  const sz = e.target.closest('[data-size]');
+  const sz = hit('[data-size]');
   if (sz) { const [w, h] = sz.dataset.size.split('x').map(Number); return save('game', { width: w, height: h }, { rerender: true }); }
-  const dl = e.target.closest('[data-java-dl]');
+  const dl = hit('[data-java-dl]');
   if (dl) {
     const major = +dl.dataset.javaDl;
     $$('[data-java-dl]').forEach((b) => { b.disabled = true; });

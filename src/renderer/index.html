@@ -32,17 +32,18 @@
   </header>
 
   <div class="layout">
-    <nav class="sidebar">
-      <div class="side-mascot"><img src="assets/voidscar-crystal.jpg" alt="" /><div><b>Voidscar</b><small>Ready when you are</small></div></div>
-      <button class="nav active" data-page="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg><span>Home</span></button>
-      <button class="nav" data-page="instances" title="Instances"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></svg><span>Instances</span></button>
-      <button class="nav" data-page="mods" title="Mods"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></svg><span>Mods</span></button>
-      <button class="nav" id="navWardrobe" title="Wardrobe"><svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.7-2 3-4 3S8.5 4.7 8 3z" /></svg><span>Wardrobe</span></button>
-      <button class="nav" data-page="cosmetics" title="Cosmetics"><svg viewBox="0 0 24 24"><path d="M4 21V5l5 4.5h6L20 5v16" /><path d="M9 15h.01M15 15h.01M10.5 18c.8.6 2.2.6 3 0" /></svg><span>Cosmetics</span></button>
-      <button class="nav" data-page="console" title="Console"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3M12 15h5" /></svg><span>Console</span></button>
-      <button class="nav" data-page="settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg><span>Settings</span></button>
+    <nav class="sidebar dock" aria-label="Pages">
+      <span class="dock-pill" aria-hidden="true"></span>
+      <div class="side-mascot" data-tip="Voidscar"><img src="assets/voidscar-crystal.jpg" alt="Voidscar" /><div><b>Voidscar</b><small>Ready when you are</small></div></div>
+      <button class="nav active" data-page="home" data-tip="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg><span>Home</span></button>
+      <button class="nav" data-page="instances" data-tip="Instances" aria-label="Instances"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></svg><span>Instances</span></button>
+      <button class="nav" data-page="mods" data-tip="Mods" aria-label="Mods"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></svg><span>Mods</span></button>
+      <button class="nav" id="navWardrobe" data-tip="Wardrobe" aria-label="Wardrobe"><svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 1.7-2 3-4 3S8.5 4.7 8 3z" /></svg><span>Wardrobe</span></button>
+      <button class="nav" data-page="cosmetics" data-tip="Cosmetics" aria-label="Cosmetics"><svg viewBox="0 0 24 24"><path d="M4 21V5l5 4.5h6L20 5v16" /><path d="M9 15h.01M15 15h.01M10.5 18c.8.6 2.2.6 3 0" /></svg><span>Cosmetics</span></button>
+      <button class="nav" data-page="console" data-tip="Console" aria-label="Console"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3M12 15h5" /></svg><span>Console</span></button>
+      <button class="nav" data-page="settings" data-tip="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></svg><span>Settings</span></button>
       <div class="spacer"></div>
-      <button class="account-chip" data-page="accounts" id="accountChip">
+      <button class="account-chip" data-page="accounts" id="accountChip" data-tip="Accounts">
         <img id="accountHead" src="assets/logo.png" alt="" />
         <div><small>Signed in as</small><span id="accountName">Not signed in</span></div>
       </button>
@@ -121,7 +122,7 @@
             <div class="stage-bg" aria-hidden="true"></div>
             <canvas id="studioCanvas" aria-label="Your player in 3D. Drag to turn, scroll to zoom."></canvas>
             <div class="stage-top">
-              <div><span class="eyebrow">Studio</span><b id="studioWho">Your look</b></div>
+              <div><span class="eyebrow">Studio</span><b id="studioWho">Voidscar Studio</b></div>
               <div class="seg stage-seg" id="animSeg" role="group" aria-label="Animation"><button data-v="idle" class="on">Idle</button><button data-v="walk">Walk</button></div>
             </div>
             <div class="stage-bottom">
@@ -142,14 +143,14 @@
               <button role="tab" data-tab="skins">Skins</button>
             </div>
             <div class="studio-grid-wrap"><div class="studio-grid" id="studioGrid"></div></div>
-            <div class="customise" id="customise">
+          </div>
+          <div class="customise" id="customise">
               <div class="cz-slot"><span class="eyebrow" id="czSlot">Scarf</span><b id="czName">Void Scarf</b></div>
               <div class="cz-field"><span>Primary</span><div class="cz-colors" data-key="color"></div></div>
               <div class="cz-field" id="czSecondField"><span id="czSecondLabel">Trim</span><div class="cz-colors" data-key="second"></div></div>
               <div class="cz-field cz-glow"><span>Glow <b class="num" id="czGlowVal">70%</b></span><input type="range" id="czGlow" min="0" max="100" step="5" /></div>
               <div class="cz-save"><span class="muted" id="cosStatus"></span><button class="primary" id="cosSave">Save</button></div>
             </div>
-          </div>
         </div>
       </section>
 
@@ -196,9 +197,11 @@
   </div>
 
   <div class="toasts" id="toasts"></div>
+  <script src="../../node_modules/motion/dist/motion.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
   <script src="instances.js"></script>
+  <script src="motion-ui.js"></script>
   <script src="gif.js"></script>
   <script type="module" src="studio/page.js"></script>
 </body>

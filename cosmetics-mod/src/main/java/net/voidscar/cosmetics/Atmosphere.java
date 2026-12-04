@@ -88,6 +88,17 @@ public final class Atmosphere {
         }
     }
 
+    /** Behind the pause menu and Voidscar's screen in a world: obsidian, with the theme glowing at the bottom. */
+    public static void veil(net.minecraft.client.gui.screens.Screen screen, GuiGraphics g, int w, int h) {
+        if (Minecraft.getInstance().level == null || !Glass.themed(screen) || screen instanceof TitleScreen) return;
+        try {
+            g.fillGradient(0, 0, w, h, 0x5008060E, 0xA008060E);
+            g.fillGradient(0, h * 2 / 3, w, h, Glass.alpha(Theme.primary(), 0), Glass.alpha(Theme.primary(), 0x30));
+        } catch (Throwable t) {
+            VoidscarCosmetics.warnOnce("pause veil", t);
+        }
+    }
+
     // ------------------------------------------------------------------ the logo
     /** Instead of the Minecraft logo (x, y, w, h: where it would be). */
     static void logo(GuiGraphics g, int x, int y, int w, int h) {
