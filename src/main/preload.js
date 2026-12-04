@@ -13,7 +13,7 @@ const on = (channel) => (cb) => {
   return () => ipcRenderer.removeListener(channel, fn);
 };
 
-contextBridge.exposeInMainWorld('cat', {
+contextBridge.exposeInMainWorld('voidscar', {
   win: {
     minimize: () => ipcRenderer.send('win:minimize'),
     maximize: () => ipcRenderer.send('win:maximize'),

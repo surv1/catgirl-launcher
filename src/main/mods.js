@@ -282,7 +282,7 @@ async function syncToVersion(instId, log = () => {}) {
   const result = { updated: [], disabled: [], ok: 0 };
   if (inst.loader !== 'fabric') return result;
   const dir = modsDir(instId);
-  const jars = fs.readdirSync(dir).filter((f) => f.endsWith('.jar') && !f.startsWith('catgirl-client-'));
+  const jars = fs.readdirSync(dir).filter((f) => f.endsWith('.jar') && !f.startsWith('voidscar-client-') && !f.startsWith('catgirl-client-'));
   if (!jars.length) return result;
 
   const byHash = {};
@@ -291,7 +291,7 @@ async function syncToVersion(instId, log = () => {}) {
   let known = {}, latest = {};
   try {
     known = await fetchJson(`${API}/version_files`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, algorithm: 'sha1' }) });
-  } catch (e) { log(`[Catgirl] Couldn't check mods for updates (${e.message}). Starting anyway.`); }
+  } catch (e) { log(`[Voidscar] Couldn't check mods for updates (${e.message}). Starting anyway.`); }
   const fits = (v) => v && (v.game_versions || []).includes(inst.mcVersion) && (v.loaders || []).some((l) => l === 'fabric' || l === 'quilt');
   const outdated = hashes.filter((h) => known[h] && !fits(known[h]));
   if (outdated.length) {
@@ -300,7 +300,7 @@ async function syncToVersion(instId, log = () => {}) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ hashes: outdated, algorithm: 'sha1', loaders: ['fabric'], game_versions: [inst.mcVersion] }),
       });
-    } catch (e) { log(`[Catgirl] Couldn't look up mod updates (${e.message}).`); }
+    } catch (e) { log(`[Voidscar] Couldn't look up mod updates (${e.message}).`); }
   }
 
   const idx = readIndex(instId);
@@ -308,7 +308,7 @@ async function syncToVersion(instId, log = () => {}) {
   const disable = (file, why) => {
     try { fs.renameSync(path.join(dir, file), path.join(dir, file + '.disabled')); } catch { return; }
     result.disabled.push(file);
-    log(`[Catgirl] Turned off ${file}: ${why}`);
+    log(`[Voidscar] Turned off ${file}: ${why}`);
   };
 
   for (const h of hashes) {
@@ -325,11 +325,11 @@ async function syncToVersion(instId, log = () => {}) {
         let title = idx[nv.project_id]?.title || nf.filename.replace(/\.jar$/, '');
         idx[nv.project_id] = { ...(idx[nv.project_id] || {}), file: nf.filename, title, version: nv.version_number };
         result.updated.push(title);
-        log(`[Catgirl] Updated ${file} → ${nf.filename} for Minecraft ${inst.mcVersion}`);
+        log(`[Voidscar] Updated ${file} → ${nf.filename} for Minecraft ${inst.mcVersion}`);
         for (const dep of nv.dependencies || []) {
           if (dep.dependency_type !== 'required' || !dep.project_id || present.has(dep.project_id) || idx[dep.project_id]) continue;
           present.add(dep.project_id);
-          try { writeIndex(instId, idx); const added = await install(instId, dep.project_id); Object.assign(idx, readIndex(instId)); if (added.length) log(`[Catgirl] Added ${added.join(', ')} (needed by ${title})`); } catch {}
+          try { writeIndex(instId, idx); const added = await install(instId, dep.project_id); Object.assign(idx, readIndex(instId)); if (added.length) log(`[Voidscar] Added ${added.join(', ')} (needed by ${title})`); } catch {}
         }
       } catch (e) {
         disable(file, `couldn't download the ${inst.mcVersion} version (${e.message}).`);
@@ -353,7 +353,7 @@ module.exports.syncToVersion = syncToVersion;
 module.exports.matchesMc = matchesMc;
 
 // ---------- ready-to-go add-ons ----------
-// The add-ons in the game's Catgirl menu (Right Shift) are installed ahead of time, so switching
+// The add-ons in the game's Voidscar menu (Right Shift) are installed ahead of time, so switching
 // one on in the game works straight away: Fabric can only load mods when Minecraft starts.
 // Each one is added once; if you remove it or switch it off yourself, it stays that way.
 const READY_ADDONS = [
@@ -390,7 +390,7 @@ async function ensureReadyAddons(instId, log = () => {}, progress = () => {}) {
   const clash = RENDERER_CONFLICTS.find((id) => have.has(id));
   const added = [];
   for (const a of READY_ADDONS) {
-    if (clash && RENDERER_ADDONS.has(a.slug) && !have.has(a.id)) { log(`[Catgirl] Not adding ${a.slug}: it can't run next to your ${clash}`); continue; }
+    if (clash && RENDERER_ADDONS.has(a.slug) && !have.has(a.id)) { log(`[Voidscar] Not adding ${a.slug}: it can't run next to your ${clash}`); continue; }
     const mark = done[a.slug];
     if (mark === true || mark === `none:${inst.mcVersion}`) continue;
     if (have.has(a.id)) { done[a.slug] = true; continue; } // you already have it (on or off)
@@ -401,7 +401,7 @@ async function ensureReadyAddons(instId, log = () => {}, progress = () => {}) {
       done[a.slug] = true;
       have.add(a.id);
     } catch (e) {
-      log(`[Catgirl] Couldn't get ${a.slug} ready (will try next time): ${e.message}`);
+      log(`[Voidscar] Couldn't get ${a.slug} ready (will try next time): ${e.message}`);
     }
   }
   instances.save({ ...instances.get(instId), readyAddons: done });

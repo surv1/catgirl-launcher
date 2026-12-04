@@ -1,4 +1,4 @@
-// Discord Rich Presence ("Playing Catgirl Launcher" on your Discord profile).
+// Discord Rich Presence ("Playing Voidscar Launcher" on your Discord profile).
 // Talks to the Discord desktop app over its local IPC pipe; no extra libraries needed.
 // Protocol: frames of [op int32 LE][length int32 LE][JSON]. op 0 = handshake, 1 = command.
 const net = require('net');
@@ -108,7 +108,7 @@ class DiscordPresence {
 // What we show for each launcher state.
 function buildActivity({ playing, inst, server, startedAt, showServer, downloadUrl }) {
   const a = {
-    assets: { large_image: 'logo', large_text: 'Catgirl Launcher' },
+    assets: { large_image: 'logo', large_text: 'Voidscar Launcher' },
     instance: false,
   };
   if (playing && inst) {
@@ -120,7 +120,7 @@ function buildActivity({ playing, inst, server, startedAt, showServer, downloadU
     a.details = 'In the launcher';
     a.state = 'Picking an instance';
   }
-  if (downloadUrl) a.buttons = [{ label: 'Get Catgirl Launcher', url: downloadUrl }];
+  if (downloadUrl) a.buttons = [{ label: 'Get Voidscar Launcher', url: downloadUrl }];
   return a;
 }
 

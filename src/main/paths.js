@@ -3,11 +3,21 @@ const fs = require('fs');
 
 let base = null;
 
-// Everything lives in one folder, e.g. %APPDATA%\CatgirlLauncher on Windows.
+// Everything lives in one folder, e.g. %APPDATA%\VoidscarLauncher on Windows.
+// The folder from before the rename (CatgirlLauncher) is moved over the first time, so your
+// instances, accounts and settings come with you.
 function init(appDataDir) {
-  base = path.join(appDataDir, 'CatgirlLauncher');
+  base = path.join(appDataDir, 'VoidscarLauncher');
+  migrate(path.join(appDataDir, 'CatgirlLauncher'), base);
   for (const d of [base, dirs().versions, dirs().libraries, dirs().assets, dirs().runtime, dirs().instances, dirs().cache]) {
     fs.mkdirSync(d, { recursive: true });
+  }
+}
+
+function migrate(from, to) {
+  if (fs.existsSync(to) || !fs.existsSync(from)) return;
+  try { fs.renameSync(from, to); } catch {
+    try { fs.cpSync(from, to, { recursive: true }); } catch { /* start fresh rather than not start */ }
   }
 }
 

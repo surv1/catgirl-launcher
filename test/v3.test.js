@@ -52,12 +52,12 @@ global.fetch = async (url) => {
   });
 
   await t('plainText of chat components', () => {
-    assert.strictEqual(plainText({ text: '§dCat', extra: [{ text: 'land ' }, { text: 'SMP' }] }), 'Catland SMP');
+    assert.strictEqual(plainText({ text: '§dVoid', extra: [{ text: 'realm ' }, { text: 'SMP' }] }), 'Voidrealm SMP');
     assert.strictEqual(plainText('§aHello'), 'Hello');
   });
 
   await t('server list ping against a fake server', async () => {
-    const reply = JSON.stringify({ description: { text: 'Welcome to ', extra: [{ text: 'Catland' }] }, players: { online: 12, max: 100 }, version: { name: '1.21.11' }, favicon: 'data:image/png;base64,AAAA' });
+    const reply = JSON.stringify({ description: { text: 'Welcome to ', extra: [{ text: 'Voidrealm' }] }, players: { online: 12, max: 100 }, version: { name: '1.21.11' }, favicon: 'data:image/png;base64,AAAA' });
     const srv = net.createServer((sock) => {
       let got = Buffer.alloc(0);
       sock.on('data', (d) => {
@@ -70,7 +70,7 @@ global.fetch = async (url) => {
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
     const info = await ping(`127.0.0.1:${srv.address().port}`);
     srv.close();
-    assert.strictEqual(info.motd, 'Welcome to Catland');
+    assert.strictEqual(info.motd, 'Welcome to Voidrealm');
     assert.strictEqual(info.online, 12);
     assert.strictEqual(info.max, 100);
     assert.strictEqual(info.favicon, 'data:image/png;base64,AAAA');
@@ -82,7 +82,7 @@ global.fetch = async (url) => {
   });
 
   await t('detect the server from the game log', () => {
-    assert.strictEqual(parseServer('[02:10:01] [Render thread/INFO]: Connecting to play.catland.net, 25565'), 'play.catland.net');
+    assert.strictEqual(parseServer('[02:10:01] [Render thread/INFO]: Connecting to play.voidrealm.net, 25565'), 'play.voidrealm.net');
     assert.strictEqual(parseServer('[x] Connecting to 1.2.3.4, 25570'), '1.2.3.4:25570');
     assert.strictEqual(parseServer('[x] Loading world'), null);
   });

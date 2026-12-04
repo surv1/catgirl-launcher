@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'none'" />
-  <title>Catgirl Wardrobe</title>
-  <link rel="stylesheet" href="../../node_modules/@fontsource/fredoka/400.css" />
-  <link rel="stylesheet" href="../../node_modules/@fontsource/nunito/400.css" />
+  <title>Voidscar Wardrobe</title>
+  <link rel="stylesheet" href="../../node_modules/@fontsource/inter/400.css" />
+  <link rel="stylesheet" href="../../node_modules/@fontsource/inter/600.css" />
+  <link rel="stylesheet" href="../../node_modules/@fontsource/space-grotesk/600.css" />
   <link rel="stylesheet" href="styles.css" />
   <style>
     body { overflow: hidden; }
@@ -15,24 +16,24 @@
     .head b { font: 600 17px var(--display); flex: 1; }
     .head button { -webkit-app-region: no-drag; width: 30px; height: 30px; border-radius: 8px; color: var(--muted); display: grid; place-items: center; }
     .head button:hover { background: var(--panel); color: var(--text); }
-    .head button.on { color: var(--pink); }
+    .head button.on { color: var(--accent); }
     .head svg { width: 15px; height: 15px; }
     .scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 18px; }
-    .block h4 { margin: 0 0 8px; font: 700 13px var(--display); color: var(--pink-2); }
+    .block h4 { margin: 0 0 8px; font: 700 13px var(--display); color: var(--accent-2); }
     .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
     .search-row { display: flex; gap: 8px; }
     .search-row input { flex: 1; min-width: 0; }
     .sites { display: flex; gap: 6px; margin-top: 8px; }
     .sites button { flex: 1; padding: 6px 4px; border-radius: 9px; font-size: 12px; font-weight: 600; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
-    .sites button.on { background: var(--pink); color: var(--on-accent); border-color: var(--pink); }
+    .sites button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .navbar { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--muted); }
     .navbar button { width: 28px; height: 26px; border-radius: 7px; background: var(--panel); border: 1px solid var(--line); }
     .navbar button:disabled { opacity: .4; }
     .navbar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 4px; }
 
     .grab { width: 100%; margin-top: 10px; padding: 10px; font-weight: 700; }
-    .found { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--pink) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--pink) 45%, transparent); }
-    .found canvas { width: 96px; height: 192px; image-rendering: pixelated; background: color-mix(in srgb, var(--bg) 60%, transparent); border-radius: 10px; }
+    .found { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 12px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+    .found canvas { width: 96px; height: 192px; image-rendering: pixelated; background: color-mix(in srgb, var(--bg) 60%, transparent); border-radius: 5px; }
     .found .info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .found .info b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .found .info small { color: var(--muted); font-size: 12px; }
@@ -40,10 +41,10 @@
     .found .actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 
     .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .tile { position: relative; aspect-ratio: 1; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .tile { position: relative; aspect-ratio: 1; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; padding: 0; }
     .tile canvas { width: 70%; height: 70%; image-rendering: pixelated; }
-    .tile:hover { border-color: var(--pink); }
-    .tile.current { border-color: var(--pink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pink) 35%, transparent); }
+    .tile:hover { border-color: var(--accent); }
+    .tile.current { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
     .tile .x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--muted); background: var(--bg-2); opacity: 0; }
     .tile:hover .x { opacity: 1; }
     .tile .x:hover { color: var(--danger); }
@@ -55,7 +56,7 @@
     .status.ok { color: var(--ok); }
   </style>
 </head>
-<body data-theme="sakura">
+<body data-theme="voidscar">
   <div class="panel">
     <div class="head">
       <img src="assets/logo.png" alt="" />
@@ -69,7 +70,7 @@
       <div class="block">
         <h4>Find a skin</h4>
         <div class="search-row">
-          <input id="q" placeholder="purple, catgirl, hoodie…" />
+          <input id="q" placeholder="purple, hoodie, knight…" />
           <button class="primary" id="go">Search</button>
         </div>
         <div class="sites" id="sites"></div>

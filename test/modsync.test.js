@@ -45,7 +45,7 @@ const sha1 = (b) => crypto.createHash('sha1').update(b).digest('hex');
   put('handmade-ok.jar', fmj('okmod', '>=1.21'));
   put('handmade-old.jar', fmj('oldhand', '~1.20.1'));
   put('forge-thing.jar', zip({ 'META-INF/mods.toml': 'modLoader="javafml"' }));
-  put('catgirl-client-v0.6.0-mc1.21.11.jar', fmj('catgirl', '1.20.x')); // never touched
+  put('voidscar-client-v0.8.0-mc1.21.11.jar', fmj('voidscar', '1.20.x')); // never touched
   const libJar = fmj('sodium-lib', '*');
 
   const V = (pid, ver, games, file, buf, deps = []) => ({ project_id: pid, version_number: ver, game_versions: games, loaders: ['fabric'], dependencies: deps, files: [{ primary: true, filename: file, url: `https://cdn.test/${file}`, size: buf.length, hashes: { sha1: sha1(buf) } }] });
@@ -87,7 +87,7 @@ const sha1 = (b) => crypto.createHash('sha1').update(b).digest('hex');
   assert.ok(files.includes('handmade-ok.jar'), 'fitting hand-added mod left alone');
   assert.ok(files.includes('handmade-old.jar.disabled'), 'hand-added mod for another version: turned off');
   assert.ok(files.includes('forge-thing.jar.disabled'), 'Forge mod: turned off');
-  assert.ok(files.includes('catgirl-client-v0.6.0-mc1.21.11.jar'), 'our own jar is never touched');
+  assert.ok(files.includes('voidscar-client-v0.8.0-mc1.21.11.jar'), 'our own jar is never touched');
   assert.strictEqual(r.updated.length, 1);
   assert.strictEqual(r.disabled.length, 3);
   assert.ok(log.some((l) => /Updated sodium-0\.6/.test(l)));

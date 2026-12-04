@@ -1,4 +1,4 @@
-// The Wardrobe: a small Catgirl window with a skin site on the right and our panel on the left.
+// The Wardrobe: a small Voidscar window with a skin site on the right and our panel on the left.
 // When you click Download on any skin (or open a skin picture, or right-click it), the window
 // catches it and offers to put it on. Nothing is copied to our own site: players browse the
 // real skin sites themselves, inside this window.
@@ -129,7 +129,7 @@ function hookSession(ses) {
   if (sessionsHooked.has(ses)) return;
   sessionsHooked.add(ses);
   ses.on('will-download', (_e, item) => {
-    const tmp = path.join(os.tmpdir(), `catgirl-skin-${Date.now()}-${Math.random().toString(36).slice(2)}.png`);
+    const tmp = path.join(os.tmpdir(), `voidscar-skin-${Date.now()}-${Math.random().toString(36).slice(2)}.png`);
     item.setSavePath(tmp);
     const filename = item.getFilename();
     item.once('done', (_ev, state) => {
@@ -170,7 +170,7 @@ function open({ fromGame = false } = {}) {
   }
   win = new BrowserWindow({
     width: 1240, height: 800, minWidth: 900, minHeight: 560,
-    frame: false, backgroundColor: '#170d1c', title: 'Catgirl Wardrobe', icon: iconPath,
+    frame: false, backgroundColor: '#09080d', title: 'Voidscar Wardrobe', icon: iconPath,
     alwaysOnTop: fromGame,
     webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -179,7 +179,7 @@ function open({ fromGame = false } = {}) {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 
   // The skin site, in its own sandboxed view that keeps its logins between visits.
-  const ses = session.fromPartition('persist:catgirl-wardrobe');
+  const ses = session.fromPartition('persist:voidscar-wardrobe');
   hookSession(ses);
   view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });
   win.contentView.addChildView(view);

@@ -1,8 +1,8 @@
 {
-  "name": "catgirl-launcher",
-  "productName": "Catgirl Launcher",
+  "name": "voidscar-launcher",
+  "productName": "Voidscar Launcher",
   "version": "0.3.0",
-  "description": "A cute Minecraft launcher with instances, Fabric, mods, themes and auto-updates.",
+  "description": "Voidscar Launcher: a dark, fast Minecraft launcher with instances, Fabric, mods, themes, Voidscar Client and auto-updates.",
   "main": "src/main/main.js",
   "author": "Jerrix",
   "license": "MIT",
@@ -16,12 +16,10 @@
   },
   "dependencies": {
     "electron-updater": "^6.6.2",
-    "@fontsource/fredoka": "^5.0.0",
-    "@fontsource/nunito": "^5.0.0",
-    "@fontsource/quicksand": "^5.0.0",
-    "@fontsource/comfortaa": "^5.0.0",
-    "@fontsource/baloo-2": "^5.0.0",
-    "@fontsource/pixelify-sans": "^5.0.0"
+    "@fontsource/inter": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.0.0",
+    "@fontsource/pixelify-sans": "^5.0.0",
+    "@fontsource/space-grotesk": "^5.0.0"
   },
   "devDependencies": {
     "electron": "^38.2.0",
@@ -29,7 +27,7 @@
   },
   "build": {
     "appId": "net.catgirl.launcher",
-    "productName": "Catgirl Launcher",
+    "productName": "Voidscar Launcher",
     "files": [
       "src/**/*",
       "config.json",
@@ -52,12 +50,12 @@
         "nsis"
       ],
       "icon": "build/icon.png",
-      "artifactName": "Catgirl-Launcher-Setup-${version}.${ext}"
+      "artifactName": "Voidscar-Launcher-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Catgirl Launcher"
+      "shortcutName": "Voidscar Launcher"
     },
     "mac": {
       "target": [
@@ -73,7 +71,7 @@
       ],
       "icon": "build/icon.png",
       "category": "Game",
-      "artifactName": "Catgirl-Launcher-${version}.${ext}"
+      "artifactName": "Voidscar-Launcher-${version}.${ext}"
     }
   },
   "allowScripts": {

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 
-const UA = 'CatgirlLauncher/0.1.0 (github.com/jerrix/catgirl-launcher)';
+const UA = 'VoidscarLauncher (github.com/surv1/catgirl-launcher)';
 
 async function fetchJson(url, opts = {}) {
   const res = await fetch(url, { ...opts, headers: { 'User-Agent': UA, Accept: 'application/json', ...(opts.headers || {}) } });

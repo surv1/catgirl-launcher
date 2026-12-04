@@ -46,7 +46,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri > /dev/null
-          pip install -q pillow portablemc
+          pip install -q pillow 'portablemc<5'
       - name: Set up game and server
         run: |
           set -euo pipefail

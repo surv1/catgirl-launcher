@@ -32,7 +32,7 @@ function save(inst) {
   return inst;
 }
 
-function create({ name, mcVersion, loader = 'vanilla', loaderVersion = null, memoryMB = 4096, joinServer = '', icon = 'cat', featured = false, id = null, shareSettings = true }) {
+function create({ name, mcVersion, loader = 'vanilla', loaderVersion = null, memoryMB = 4096, joinServer = '', icon = 'rift', featured = false, id = null, shareSettings = true }) {
   if (!name || !mcVersion) throw new Error('Name and Minecraft version are required');
   let newId = id || slug(name);
   if (!id) while (fs.existsSync(instDir(newId))) newId = `${slug(name)}-${crypto.randomBytes(2).toString('hex')}`;

@@ -1,9 +1,11 @@
-/* Catgirl Launcher – renderer */
+/* Voidscar Launcher – renderer */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const ICONS = { cat: '🐱', star: '⭐', sword: '⚔️', pick: '⛏️', heart: '💗', moon: '🌙', fish: '🐟', yarn: '🧶' };
+const ICONS = { rift: '🌑', crystal: '🔮', sword: '⚔️', pick: '⛏️', flame: '🔥', moon: '🌙', skull: '💀', star: '⭐' };
+// Icons from before Voidscar, so older instances still show one.
+const OLD_ICONS = { cat: 'rift', heart: 'crystal', fish: 'skull', yarn: 'flame' };
 const state = {
   info: null,
   instances: [],
@@ -55,22 +57,22 @@ document.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-page]');
   if (nav) go(nav.dataset.page);
   const w = e.target.closest('[data-win]');
-  if (w) window.cat.win[w.dataset.win]();
+  if (w) window.voidscar.win[w.dataset.win]();
   const play = e.target.closest('[data-play]');
   if (play) playOrStop(play.dataset.play);
 });
 
-$('#navWardrobe').addEventListener('click', () => safe(() => window.cat.wardrobe.open()));
+$('#navWardrobe').addEventListener('click', () => safe(() => window.voidscar.wardrobe.open()));
 
 /* ---------- data ---------- */
 async function refreshInstances() {
-  state.instances = (await safe(() => window.cat.instances.list())) || [];
+  state.instances = (await safe(() => window.voidscar.instances.list())) || [];
   renderHome();
   renderInstances();
   fillInstanceSelects();
 }
 async function refreshAccounts() {
-  state.accounts = (await safe(() => window.cat.auth.list())) || { selected: null, accounts: [] };
+  state.accounts = (await safe(() => window.voidscar.auth.list())) || { selected: null, accounts: [] };
   const sel = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
   $('#accountName').textContent = sel ? sel.name : 'Not signed in';
   $('#accountHead').src = sel ? head(sel.uuid) : 'assets/logo.png';
@@ -113,7 +115,7 @@ function updatePlayUI(id) {
 
 async function playOrStop(id) {
   if (state.running.has(id)) {
-    if (confirm('Force stop Minecraft? Unsaved progress may be lost.')) window.cat.launch.kill(id);
+    if (confirm('Force stop Minecraft? Unsaved progress may be lost.')) window.voidscar.launch.kill(id);
     return;
   }
   if (!state.accounts.selected) { toast('Sign in with your Microsoft account first.', 'err'); go('accounts'); return; }
@@ -123,26 +125,26 @@ async function playOrStop(id) {
   state.consoleInst = id;
   updatePlayUI(id);
   try {
-    await window.cat.launch.start(id);
+    await window.voidscar.launch.start(id);
   } catch (e) {
     state.launching.delete(id);
     toast(e.message, 'err');
-    pushLog(id, `[Catgirl] Launch failed: ${e.message}`);
+    pushLog(id, `[Voidscar] Launch failed: ${e.message}`);
     if (/Instance not found/i.test(e.message)) refreshInstances();
   }
   updatePlayUI(id);
 }
 
 // (also covers a restart started from inside the game, which the launcher runs by itself)
-window.cat.launch.onProgress((p) => { if (!state.running.has(p.instId)) state.launching.add(p.instId); state.progress[p.instId] = p; updatePlayUI(p.instId); });
-window.cat.launch.onStarted(({ instId }) => {
+window.voidscar.launch.onProgress((p) => { if (!state.running.has(p.instId)) state.launching.add(p.instId); state.progress[p.instId] = p; updatePlayUI(p.instId); });
+window.voidscar.launch.onStarted(({ instId }) => {
   state.launching.delete(instId);
   state.running.add(instId);
   updatePlayUI(instId);
-  toast('Minecraft is starting. Have fun! 🐾', 'ok');
+  toast('Minecraft is starting.', 'ok');
   refreshInstances();
 });
-window.cat.launch.onExit(({ instId, code, error }) => {
+window.voidscar.launch.onExit(({ instId, code, error }) => {
   state.launching.delete(instId);
   state.running.delete(instId);
   updatePlayUI(instId);
@@ -150,7 +152,7 @@ window.cat.launch.onExit(({ instId, code, error }) => {
   else if (code !== 0 && code !== null) { toast(`Minecraft closed with an error (code ${code}). Check the Console.`, 'err'); }
   refreshInstances();
 });
-window.cat.launch.onLog(({ instId, line }) => pushLog(instId, line));
+window.voidscar.launch.onLog(({ instId, line }) => pushLog(instId, line));
 
 function pushLog(id, line) {
   const log = (state.logs[id] ||= []);
@@ -161,7 +163,7 @@ function pushLog(id, line) {
 
 /* ---------- home ---------- */
 function instanceCard(inst) {
-  const icon = inst.iconUrl ? `<img src="${esc(inst.iconUrl)}" alt="" />` : ICONS[inst.icon] || '🐱';
+  const icon = inst.iconUrl ? `<img src="${esc(inst.iconUrl)}" alt="" />` : ICONS[OLD_ICONS[inst.icon] || inst.icon] || ICONS.rift;
   const loader = inst.loader === 'fabric' ? 'Fabric' : 'Vanilla';
   return `<div class="card" data-inst="${esc(inst.id)}">
     <div class="card-top">
@@ -195,7 +197,7 @@ function renderHome() {
     renderHeroServer(hero);
   } else {
     renderHeroServer(null);
-    $('#heroPill').textContent = 'Catgirl Launcher';
+    $('#heroPill').textContent = 'Voidscar Launcher';
     $('#heroTagline').textContent = 'Create an instance to start playing any Minecraft version.';
     $('#heroMeta').innerHTML = '';
     delete play.dataset.play;
@@ -213,7 +215,7 @@ function renderHome() {
 $('#heroPlay').addEventListener('click', () => { if (!state.heroId) instanceModal(); });
 
 // The big picture on the home screen shows the last server you played on (its real icon,
-// MOTD and player count). Without a server it shows the Catgirl mascot.
+// MOTD and player count). Without a server it shows the Voidscar rift.
 const pingCache = new Map();
 async function renderHeroServer(inst) {
   const art = $('.hero-art');
@@ -228,7 +230,7 @@ async function renderHeroServer(inst) {
   const key = address.toLowerCase();
   let entry = pingCache.get(key);
   if (!entry || Date.now() - entry.at > 60000) {
-    entry = { at: Date.now(), promise: window.cat.ping(address).catch(() => null) };
+    entry = { at: Date.now(), promise: window.voidscar.ping(address).catch(() => null) };
     pingCache.set(key, entry);
   }
   const info = await entry.promise;
@@ -240,7 +242,7 @@ async function renderHeroServer(inst) {
   motd.textContent = `${address}${info?.motd ? `\n${info.motd}` : ''}`;
   motd.classList.remove('hidden');
 }
-window.cat.launch.onServer(({ instId, server }) => {
+window.voidscar.launch.onServer(({ instId, server }) => {
   const inst = state.instances.find((i) => i.id === instId);
   if (inst) { inst.lastServer = server; if (state.heroId === instId) renderHeroServer(inst); }
 });
@@ -264,7 +266,7 @@ function openModal(html) {
 function closeModal() {
   $('#modal').classList.add('hidden');
   $('#modalBody').innerHTML = '';
-  if (state.loginPending) { window.cat.auth.cancel(); state.loginPending = false; }
+  if (state.loginPending) { window.voidscar.auth.cancel(); state.loginPending = false; }
 }
 $('#modalClose').addEventListener('click', closeModal);
 $('#modal').addEventListener('mousedown', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -277,7 +279,7 @@ async function instanceModal(existing = null) {
     <h3>${editing ? 'Edit instance' : 'New instance'}</h3>
     ${editing ? '' : '<button class="ghost" id="iPack" style="width:100%;margin:-4px 0 16px">📦 Install a modpack instead</button>'}
     <div class="field"><label>Name</label><input id="iName" value="${esc(inst.name)}" placeholder="My survival world" maxlength="40" /></div>
-    <div class="field"><label>Icon</label><div class="seg" id="iIcon">${Object.entries(ICONS).map(([k, v]) => `<button data-v="${k}" class="${inst.icon === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+    <div class="field"><label>Icon</label><div class="seg" id="iIcon">${Object.entries(ICONS).map(([k, v]) => `<button data-v="${k}" class="${(OLD_ICONS[inst.icon] || inst.icon) === k ? 'on' : ''}">${v}</button>`).join('')}</div></div>
     <div class="field"><label>Minecraft version</label><select id="iVersion"><option>Loading…</option></select></div>
     <div class="field"><label>Mod loader</label><div class="seg" id="iLoader">
       <button data-v="vanilla" class="${inst.loader === 'vanilla' ? 'on' : ''}">Vanilla</button>
@@ -338,13 +340,13 @@ async function instanceModal(existing = null) {
     const sel = $('#iLoaderVer');
     if (!sel || loader !== 'fabric') return;
     sel.innerHTML = '<option value="">Latest stable</option>';
-    const list = await safe(() => window.cat.versions.fabric($('#iVersion').value));
+    const list = await safe(() => window.voidscar.versions.fabric($('#iVersion').value));
     if (!list) return;
     if (!list.length) { sel.innerHTML = '<option value="">Fabric doesn\'t support this version</option>'; return; }
     sel.innerHTML += list.slice(0, 40).map((l) => `<option value="${esc(l.version)}" ${l.version === inst.loaderVersion ? 'selected' : ''}>${esc(l.version)}${l.stable ? '' : ' (beta)'}</option>`).join('');
   };
 
-  const versions = await safe(() => window.cat.versions.list());
+  const versions = await safe(() => window.voidscar.versions.list());
   if (!$('#iVersion')) return;
   if (versions) {
     const ids = versions.versions.map((v) => v.id);
@@ -357,11 +359,11 @@ async function instanceModal(existing = null) {
   loadLoaders();
 
   if (editing) {
-    $('#iFolder').addEventListener('click', () => window.cat.instances.openFolder(inst.id));
+    $('#iFolder').addEventListener('click', () => window.voidscar.instances.openFolder(inst.id));
     $('#iDelete')?.addEventListener('click', async () => {
       if (!confirm(`Delete "${inst.name}" and all its worlds, mods and settings? This can't be undone.`)) return;
       try {
-        await window.cat.instances.remove(inst.id);
+        await window.voidscar.instances.remove(inst.id);
         toast(`${inst.name} deleted`, 'ok');
         closeModal();
       } catch (e) {
@@ -386,7 +388,7 @@ async function instanceModal(existing = null) {
     if (!data.name) return toast('Give your instance a name.', 'err');
     if (!data.mcVersion) return toast('Pick a Minecraft version.', 'err');
     const versionChanged = editing && (data.mcVersion !== inst.mcVersion || data.loader !== inst.loader);
-    const r = editing ? await safe(() => window.cat.instances.update(inst.id, data), 'Saved') : await safe(() => window.cat.instances.create(data), 'Instance created');
+    const r = editing ? await safe(() => window.voidscar.instances.update(inst.id, data), 'Saved') : await safe(() => window.voidscar.instances.create(data), 'Instance created');
     if (!r) return;
     closeModal();
     refreshInstances();
@@ -396,10 +398,10 @@ async function instanceModal(existing = null) {
 
 // After a version change, swap every Modrinth mod for the build made for the new version.
 async function migrateMods(inst) {
-  const mods = (await safe(() => window.cat.mods.list(inst.id))) || [];
+  const mods = (await safe(() => window.voidscar.mods.list(inst.id))) || [];
   if (!mods.some((m) => m.projectId)) return;
   toast(`Updating ${inst.name}'s mods for Minecraft ${inst.mcVersion}…`);
-  const r = await safe(() => window.cat.mods.migrate(inst.id));
+  const r = await safe(() => window.voidscar.mods.migrate(inst.id));
   if (!r) return;
   const parts = [];
   if (r.updated.length) parts.push(`${r.updated.length} updated`);
@@ -422,7 +424,7 @@ async function modpackModal() {
   const run = async () => {
     const q = $('#packSearch')?.value.trim() || '';
     const myId = ++packSearchId;
-    const r = await safe(() => window.cat.packs.search(q, 0));
+    const r = await safe(() => window.voidscar.packs.search(q, 0));
     if (myId !== packSearchId || !$('#packResults')) return;
     if (!r) { $('#packResults').innerHTML = '<div class="empty">Couldn\'t reach Modrinth.</div>'; return; }
     $('#packResults').innerHTML = r.hits.map((h) => `
@@ -439,7 +441,7 @@ async function modpackModal() {
     $$('[data-pack]').forEach((x) => { x.disabled = true; });
     b.innerHTML = '<span class="spinner"></span>Starting';
     state.packBtn = b;
-    const inst = await safe(() => window.cat.packs.install(b.dataset.pack));
+    const inst = await safe(() => window.voidscar.packs.install(b.dataset.pack));
     state.packBtn = null;
     if (inst) {
       closeModal();
@@ -452,7 +454,7 @@ async function modpackModal() {
   });
   run();
 }
-window.cat.packs.onProgress(({ stage, done, total }) => {
+window.voidscar.packs.onProgress(({ stage, done, total }) => {
   if (!state.packBtn) return;
   state.packBtn.innerHTML = `<span class="spinner"></span>${esc(stage)}${total ? ` ${Math.round((done / total) * 100)}%` : ''}`;
 });
@@ -484,7 +486,7 @@ async function renderMods() {
     $('#modsInstalled').innerHTML = msg; $('#modResults').innerHTML = msg; return;
   }
   if (browse) return searchMods(true);
-  const list = (await safe(() => window.cat.mods.list(inst.id))) || [];
+  const list = (await safe(() => window.voidscar.mods.list(inst.id))) || [];
   $('#modsInstalled').innerHTML = list.length ? list.map((m) => `
     <div class="mod ${m.enabled ? '' : 'disabled'}">
       <div class="ph"></div>
@@ -495,13 +497,13 @@ async function renderMods() {
 }
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-toggle]');
-  if (t) { await safe(() => window.cat.mods.toggle(state.modsInst, t.dataset.toggle)); renderMods(); }
+  if (t) { await safe(() => window.voidscar.mods.toggle(state.modsInst, t.dataset.toggle)); renderMods(); }
   const r = e.target.closest('[data-rmmod]');
-  if (r) { await safe(() => window.cat.mods.remove(state.modsInst, r.dataset.rmmod), 'Mod removed'); renderMods(); }
+  if (r) { await safe(() => window.voidscar.mods.remove(state.modsInst, r.dataset.rmmod), 'Mod removed'); renderMods(); }
   const ins = e.target.closest('[data-install]');
   if (ins) {
     ins.disabled = true; ins.innerHTML = '<span class="spinner"></span>Installing';
-    const got = await safe(() => window.cat.mods.install(state.modsInst, ins.dataset.install));
+    const got = await safe(() => window.voidscar.mods.install(state.modsInst, ins.dataset.install));
     if (got) { ins.textContent = 'Installed'; toast(got.length > 1 ? `Installed ${got.join(', ')}` : 'Installed', 'ok'); }
     else { ins.disabled = false; ins.textContent = 'Install'; }
   }
@@ -517,7 +519,7 @@ async function searchMods(reset) {
   const myId = ++modSearchId; // only the newest search may show its results
   if (reset) { state.modOffset = 0; $('#modResults').innerHTML = '<div class="empty"><span class="spinner"></span>Searching Modrinth…</div>'; }
   const q = $('#modSearch').value.trim();
-  const r = await safe(() => window.cat.mods.search(state.modsInst, q, state.modOffset));
+  const r = await safe(() => window.voidscar.mods.search(state.modsInst, q, state.modOffset));
   if (myId !== modSearchId) return; // a newer search started while this one was loading
   if (!r) { $('#modResults').innerHTML = '<div class="empty">Couldn\'t reach Modrinth.</div>'; return; }
   const html = r.hits.map((h) => `
@@ -533,7 +535,7 @@ async function searchMods(reset) {
 }
 
 /* ---------- console ---------- */
-function lineClass(l) { return l.startsWith('[Catgirl]') ? 'cat' : /\b(ERROR|FATAL|Exception)\b/.test(l) ? 'err' : /\bWARN\b/.test(l) ? 'warn' : ''; }
+function lineClass(l) { return l.startsWith('[Voidscar]') ? 'brand' : /\b(ERROR|FATAL|Exception)\b/.test(l) ? 'err' : /\bWARN\b/.test(l) ? 'warn' : ''; }
 function appendConsoleLine(line) {
   const out = $('#consoleOut');
   const atBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
@@ -553,8 +555,8 @@ function renderConsole() {
   out.scrollTop = out.scrollHeight;
 }
 $('#consoleInstance').addEventListener('change', (e) => { state.consoleInst = e.target.value; renderConsole(); });
-$('#consoleCopy').addEventListener('click', () => safe(() => window.cat.copy((state.logs[state.consoleInst] || []).join('\n')), 'Log copied'));
-$('#consoleKill').addEventListener('click', () => { if (state.running.has(state.consoleInst)) window.cat.launch.kill(state.consoleInst); else toast('That instance isn\'t running.'); });
+$('#consoleCopy').addEventListener('click', () => safe(() => window.voidscar.copy((state.logs[state.consoleInst] || []).join('\n')), 'Log copied'));
+$('#consoleKill').addEventListener('click', () => { if (state.running.has(state.consoleInst)) window.voidscar.launch.kill(state.consoleInst); else toast('That instance isn\'t running.'); });
 
 /* ---------- accounts ---------- */
 function renderAccounts() {
@@ -569,15 +571,15 @@ function renderAccounts() {
 }
 document.addEventListener('click', async (e) => {
   const u = e.target.closest('[data-useacc]');
-  if (u) { await safe(() => window.cat.auth.select(u.dataset.useacc)); refreshAccounts(); }
+  if (u) { await safe(() => window.voidscar.auth.select(u.dataset.useacc)); refreshAccounts(); }
   const r = e.target.closest('[data-rmacc]');
-  if (r && confirm('Remove this account from the launcher?')) { await safe(() => window.cat.auth.remove(r.dataset.rmacc)); refreshAccounts(); }
+  if (r && confirm('Remove this account from the launcher?')) { await safe(() => window.voidscar.auth.remove(r.dataset.rmacc)); refreshAccounts(); }
 });
 
 $('#addAccountBtn').addEventListener('click', addAccount);
 async function addAccount() {
   openModal('<h3>Sign in with Microsoft</h3><p class="muted"><span class="spinner"></span>Getting a login code…</p>');
-  const d = await safe(() => window.cat.auth.start());
+  const d = await safe(() => window.voidscar.auth.start());
   if (!d) { closeModal(); return; }
   openModal(`
     <h3>Sign in with Microsoft</h3>
@@ -588,14 +590,14 @@ async function addAccount() {
       <button class="primary" id="openLink">Open login page</button>
     </div>
     <p class="muted" style="text-align:center;margin-top:18px"><span class="spinner"></span>Waiting for you to finish signing in…</p>`);
-  $('#copyCode').addEventListener('click', () => safe(() => window.cat.copy(d.userCode), 'Code copied'));
-  $('#openLink').addEventListener('click', () => { window.cat.copy(d.userCode); window.cat.openExternal(d.verificationUri); });
+  $('#copyCode').addEventListener('click', () => safe(() => window.voidscar.copy(d.userCode), 'Code copied'));
+  $('#openLink').addEventListener('click', () => { window.voidscar.copy(d.userCode); window.voidscar.openExternal(d.verificationUri); });
   state.loginPending = true;
   try {
-    const acc = await window.cat.auth.poll({ deviceCode: d.deviceCode, interval: d.interval });
+    const acc = await window.voidscar.auth.poll({ deviceCode: d.deviceCode, interval: d.interval });
     state.loginPending = false;
     closeModal();
-    toast(`Welcome, ${acc.name}! 🐾`, 'ok');
+    toast(`Welcome, ${acc.name}.`, 'ok');
     refreshAccounts();
   } catch (e) {
     if (state.loginPending) { state.loginPending = false; closeModal(); toast(e.message, 'err'); }
@@ -604,39 +606,31 @@ async function addAccount() {
 
 /* ---------- look & feel: themes, colours, fonts, backgrounds, menu ---------- */
 const THEMES = [
-  { id: 'sakura', name: 'Sakura', dots: ['#170d1c', '#ff7eb6', '#c77dff'] },
-  { id: 'lavender', name: 'Lavender', dots: ['#13111d', '#b69cff', '#7f9cff'] },
-  { id: 'midnight', name: 'Midnight', dots: ['#0b0e1a', '#7aa2ff', '#c77dff'] },
-  { id: 'strawberry', name: 'Strawberry', dots: ['#1a0c10', '#ff5c7a', '#ffb36b'] },
-  { id: 'mint', name: 'Mint', dots: ['#0c1613', '#6fe3b5', '#7ec8ff'] },
-  { id: 'peach', name: 'Peach', dots: ['#1c120e', '#ff9f7a', '#ff7eb6'] },
-  { id: 'ocean', name: 'Ocean', dots: ['#08151c', '#4fd1e8', '#7f9cff'] },
-  { id: 'sunset', name: 'Sunset', dots: ['#1a0f1c', '#ff8a5c', '#c86bff'] },
-  { id: 'neon', name: 'Neon', dots: ['#07060f', '#ff3fd1', '#2ee6ff'] },
-  { id: 'mocha', name: 'Mocha', dots: ['#17110f', '#e8a87c', '#d98fb0'] },
-  { id: 'cottoncandy', name: 'Cotton Candy', dots: ['#fff4f9', '#ff5fa2', '#9b6bff'] },
-  { id: 'snow', name: 'Snow', dots: ['#f6f4ff', '#8b6bff', '#ff7eb6'] },
-  { id: 'custom', name: 'Custom…', dots: ['#000', '#ff7eb6', '#c77dff'] },
+  { id: 'voidscar', name: 'Voidscar', dots: ['#09080d', '#9333ea', '#c026d3'] },
+  { id: 'crimson', name: 'Crimson Rift', dots: ['#0c0709', '#f43f5e', '#9333ea'] },
+  { id: 'abyssal', name: 'Abyssal', dots: ['#05090f', '#22d3ee', '#6366f1'] },
+  { id: 'obsidian', name: 'Obsidian', dots: ['#0a0a0c', '#e4e4e7', '#9333ea'] },
+  { id: 'eclipse', name: 'Eclipse', dots: ['#0b0906', '#f59e0b', '#f43f5e'] },
+  { id: 'wraith', name: 'Wraith', dots: ['#07100d', '#34d399', '#22d3ee'] },
+  { id: 'ash', name: 'Ash (light)', dots: ['#f4f3f7', '#7c3aed', '#e11d48'] },
+  { id: 'custom', name: 'Custom…', dots: ['#000', '#9333ea', '#c026d3'] },
 ];
-const ACCENT_PRESETS = ['#ff7eb6', '#ff5c7a', '#ff9f7a', '#ffd166', '#6fe3b5', '#4fd1e8', '#7aa2ff', '#b69cff', '#c77dff', '#ff3fd1', '#ffffff'];
+const ACCENT_PRESETS = ['#9333ea', '#c026d3', '#f43f5e', '#a855f7', '#6366f1', '#22d3ee', '#34d399', '#f59e0b', '#e11d48', '#f8fafc'];
 const FONTS = [
-  { id: 'default', name: 'Default (Segoe UI)', css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' },
-  { id: 'fredoka', name: 'Fredoka (round & cute)', css: '"Fredoka", "Segoe UI", sans-serif' },
-  { id: 'nunito', name: 'Nunito (soft)', css: '"Nunito", "Segoe UI", sans-serif' },
-  { id: 'quicksand', name: 'Quicksand (light)', css: '"Quicksand", "Segoe UI", sans-serif' },
-  { id: 'comfortaa', name: 'Comfortaa (bubbly)', css: '"Comfortaa", "Segoe UI", sans-serif' },
-  { id: 'baloo', name: 'Baloo 2 (chunky)', css: '"Baloo 2", "Segoe UI", sans-serif' },
+  { id: 'default', name: 'Voidscar (Inter + Space Grotesk)', css: '"Inter", "Segoe UI", system-ui, sans-serif', display: '"Space Grotesk", "Inter", "Segoe UI", sans-serif' },
+  { id: 'inter', name: 'Inter', css: '"Inter", "Segoe UI", sans-serif' },
+  { id: 'grotesk', name: 'Space Grotesk', css: '"Space Grotesk", "Segoe UI", sans-serif' },
+  { id: 'mono', name: 'JetBrains Mono', css: '"JetBrains Mono", Consolas, monospace' },
   { id: 'pixel', name: 'Pixelify Sans (pixel)', css: '"Pixelify Sans", "Segoe UI", sans-serif' },
-  { id: 'comic', name: 'Comic Sans MS', css: '"Comic Sans MS", "Comic Sans", "Segoe UI", sans-serif' },
+  { id: 'system', name: 'System (Segoe UI)', css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' },
   { id: 'installed', name: 'A font on my PC…', css: null },
-  { id: 'file', name: 'A font file…', css: '"CatgirlCustomFont", "Segoe UI", sans-serif' },
+  { id: 'file', name: 'A font file…', css: '"VoidscarCustomFont", "Segoe UI", sans-serif' },
 ];
 const BACKGROUNDS = [
   { id: 'none', name: 'None' },
-  { id: 'sakura-night', name: 'Sakura night', url: 'assets/bg/sakura-night.svg' },
-  { id: 'catgirl', name: 'Catgirl', url: 'assets/bg/catgirl.svg' },
-  { id: 'starry', name: 'Cat stars', url: 'assets/bg/starry.svg' },
-  { id: 'paws', name: 'Paws', url: 'assets/bg/paws.svg' },
+  { id: 'abyssal-rift', name: 'Abyssal Rift', url: 'assets/bg/abyssal-rift.svg' },
+  { id: 'obsidian-grid', name: 'Obsidian Grid', url: 'assets/bg/obsidian-grid.svg' },
+  { id: 'crimson-eclipse', name: 'Crimson Eclipse', url: 'assets/bg/crimson-eclipse.svg' },
   { id: 'custom', name: 'My picture', url: null },
 ];
 state.look = {};
@@ -651,12 +645,12 @@ const lum = (h) => { const [r, g, b] = hexToRgb(h).map((v) => { v /= 255; return
 function customThemeVars(bg, accent) {
   const dark = lum(bg) < 0.4;
   const toward = dark ? '#ffffff' : '#000000';
-  const text = dark ? mix('#ffffff', accent, 0.06) : mix('#1a1020', accent, 0.1);
+  const text = dark ? mix('#f8fafc', accent, 0.04) : mix('#09080d', accent, 0.1);
   return {
-    '--bg': bg, '--bg-2': mix(bg, toward, 0.035), '--panel': mix(bg, toward, 0.08), '--panel-2': mix(bg, toward, 0.13), '--line': mix(bg, toward, 0.2),
+    '--bg': bg, '--bg-2': mix(bg, toward, 0.035), '--panel': mix(bg, toward, 0.08), '--panel-2': mix(bg, toward, 0.13), '--line': `color-mix(in srgb, ${accent} 20%, transparent)`,
     '--text': text, '--muted': mix(text, bg, 0.4),
-    '--pink': accent, '--pink-2': dark ? mix(accent, '#ffffff', 0.35) : mix(accent, '#000000', 0.2),
-    '--lilac': mix(accent, '#7f9cff', 0.55), '--on-accent': lum(accent) > 0.45 ? '#1a1020' : '#ffffff',
+    '--accent': accent, '--accent-2': dark ? mix(accent, '#ffffff', 0.35) : mix(accent, '#000000', 0.2),
+    '--accent-3': mix(accent, '#c026d3', 0.55), '--on-accent': lum(accent) > 0.45 ? '#09080d' : '#f8fafc',
     '--hero-a': mix(bg, accent, dark ? 0.35 : 0.3), '--hero-b': mix(bg, accent, 0.1), '--hero-c': bg,
     '--console': dark ? mix(bg, '#000000', 0.4) : '#1d1630', '--console-text': dark ? mix(text, bg, 0.15) : '#e2dbfa',
     '--backdrop': dark ? 'rgba(0,0,0,.6)' : 'rgba(40,30,60,.3)',
@@ -664,7 +658,7 @@ function customThemeVars(bg, accent) {
 }
 
 function currentAccent(look) {
-  if (look.theme === 'custom') return look.customAccent || '#ff7eb6';
+  if (look.theme === 'custom') return look.customAccent || '#9333ea';
   return (THEMES.find((t) => t.id === look.theme) || THEMES[0]).dots[1];
 }
 
@@ -672,9 +666,9 @@ function applyLook(look) {
   const root = document.documentElement;
   const body = document.body;
   // theme
-  const theme = THEMES.some((t) => t.id === look.theme) ? look.theme : 'sakura';
+  const theme = THEMES.some((t) => t.id === look.theme) ? look.theme : 'voidscar';
   body.dataset.theme = theme;
-  const custom = customThemeVars(look.customBg || '#1a1020', look.customAccent || '#ff7eb6');
+  const custom = customThemeVars(look.customBg || '#09080d', look.customAccent || '#9333ea');
   for (const k of Object.keys(custom)) body.style.removeProperty(k);
   if (theme === 'custom') for (const [k, v] of Object.entries(custom)) body.style.setProperty(k, v);
   $$('.theme-swatch').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
@@ -684,7 +678,7 @@ function applyLook(look) {
   let css = f.css;
   if (f.id === 'installed') css = look.fontName ? `"${look.fontName.replace(/["\\]/g, '')}", "Segoe UI", sans-serif` : FONTS[0].css;
   root.style.setProperty('--font', css);
-  root.style.setProperty('--display', css);
+  root.style.setProperty('--display', f.display || css);
   // background
   const bg = BACKGROUNDS.find((x) => x.id === look.background) || BACKGROUNDS[0];
   const url = bg.id === 'custom' ? state.customBgUrl : bg.url;
@@ -706,13 +700,13 @@ async function setLook(change) {
   Object.assign(state.look, change);
   applyLook(state.look);
   syncLookControls();
-  await safe(() => window.cat.settings.set({ ...change, accentHex: currentAccent(state.look) }));
+  await safe(() => window.voidscar.settings.set({ ...change, accentHex: currentAccent(state.look) }));
 }
 
 function syncLookControls() {
   const l = state.look;
-  $('#customBg').value = l.customBg || '#1a1020';
-  $('#customAccent').value = l.customAccent || '#ff7eb6';
+  $('#customBg').value = l.customBg || '#09080d';
+  $('#customAccent').value = l.customAccent || '#9333ea';
   $('#setFont').value = l.font || 'default';
   $('#fontNameRow').classList.toggle('hidden', l.font !== 'installed');
   $('#fontFileRow').classList.toggle('hidden', l.font !== 'file');
@@ -757,7 +751,7 @@ $('#setFont').addEventListener('change', (e) => setLook({ font: e.target.value }
 $('#applyFontName').addEventListener('click', () => setLook({ fontName: $('#setFontName').value.trim() }));
 $('#setFontName').addEventListener('keydown', (e) => { if (e.key === 'Enter') setLook({ fontName: e.target.value.trim() }); });
 $('#pickFontFile').addEventListener('click', async () => {
-  const r = await safe(() => window.cat.font.pickFile());
+  const r = await safe(() => window.voidscar.font.pickFile());
   if (!r) return;
   await loadFontFile(r.dataUrl);
   $('#fontFileName').textContent = r.name;
@@ -766,7 +760,7 @@ $('#pickFontFile').addEventListener('click', async () => {
 async function loadFontFile(dataUrl) {
   if (!dataUrl) return;
   try {
-    const face = new FontFace('CatgirlCustomFont', `url(${dataUrl})`);
+    const face = new FontFace('VoidscarCustomFont', `url(${dataUrl})`);
     await face.load();
     document.fonts.add(face);
   } catch { toast("That font file couldn't be loaded.", 'err'); }
@@ -784,7 +778,7 @@ function showCustomBgTile() {
   if (tile && state.customBgUrl) tile.style.backgroundImage = `url("${state.customBgUrl}")`;
 }
 async function pickBgFile() {
-  const url = await safe(() => window.cat.bg.pickFile());
+  const url = await safe(() => window.voidscar.bg.pickFile());
   if (!url) return;
   state.customBgUrl = url;
   showCustomBgTile();
@@ -795,7 +789,7 @@ $('#bgUseUrl').addEventListener('click', async () => {
   const link = $('#bgUrl').value.trim();
   if (!link) return toast('Paste an image link first. Right-click a picture → "Copy image address".', 'err');
   $('#bgUseUrl').disabled = true;
-  const url = await safe(() => window.cat.bg.fromUrl(link), 'Background set 🐾');
+  const url = await safe(() => window.voidscar.bg.fromUrl(link), 'Background set');
   $('#bgUseUrl').disabled = false;
   if (!url) return;
   state.customBgUrl = url;
@@ -817,7 +811,7 @@ $$('#navPos button').forEach((b) => b.addEventListener('click', () => setLook({ 
 $('#navIcons').addEventListener('change', (e) => setLook({ navIcons: e.target.checked }));
 $$('#menuPos button').forEach((b) => b.addEventListener('click', () => setLook({ menuPosition: b.dataset.v })));
 $('#menuIcons').addEventListener('change', (e) => setLook({ menuIconsOnly: e.target.checked }));
-$('#setCatgirlMenu').addEventListener('change', (e) => setLook({ catgirlMenu: e.target.checked }));
+$('#setVoidscarMenu').addEventListener('change', (e) => setLook({ voidscarMenu: e.target.checked }));
 $('#setShareOptions').addEventListener('change', (e) => setLook({ shareOptions: e.target.checked }));
 $('#setShareServers').addEventListener('change', (e) => setLook({ shareServers: e.target.checked }));
 $('#setSplashes').addEventListener('change', (e) => setLook({ splashes: e.target.checked }));
@@ -826,7 +820,7 @@ $('#setAutoFixMods').addEventListener('change', (e) => setLook({ autoFixMods: e.
 $('#setReadyAddons').addEventListener('change', (e) => setLook({ readyAddons: e.target.checked }));
 $('#setNowPlaying').addEventListener('change', (e) => setLook({ nowPlaying: e.target.checked }));
 $('#nowPlayingPos').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setLook({ nowPlayingPos: b.dataset.v }); });
-window.cat.mods.onFixed((r) => {
+window.voidscar.mods.onFixed((r) => {
   const parts = [];
   if (r.updated.length) parts.push(`updated ${r.updated.length} mod${r.updated.length > 1 ? 's' : ''}`);
   if (r.disabled.length) parts.push(`turned off ${r.disabled.length} that can't run on this version (see Console)`);
@@ -848,21 +842,21 @@ function showUpdate(u) {
   }[u.state] || '';
   $('#updateText').textContent = text;
   $('#updateBanner').classList.toggle('hidden', u.state !== 'ready');
-  if (u.state === 'ready') $('#updateBannerText').textContent = `Catgirl Launcher v${u.version} is ready 🐾`;
+  if (u.state === 'ready') $('#updateBannerText').textContent = `Voidscar Launcher v${u.version} is ready`;
 }
-window.cat.update.onStatus(showUpdate);
-$('#updateRestart').addEventListener('click', () => window.cat.update.install());
-$('#checkUpdates').addEventListener('click', () => safe(() => window.cat.update.check()));
+window.voidscar.update.onStatus(showUpdate);
+$('#updateRestart').addEventListener('click', () => window.voidscar.update.install());
+$('#checkUpdates').addEventListener('click', () => safe(() => window.voidscar.update.check()));
 
 /* ---------- settings ---------- */
-const LOOK_KEYS = ['theme', 'customBg', 'customAccent', 'font', 'fontName', 'background', 'bgDim', 'bgBlur', 'navPosition', 'navIcons', 'menuPosition', 'menuIconsOnly', 'catgirlMenu', 'discordPresence', 'discordShowServer', 'splashes', 'shareOptions', 'shareServers'];
+const LOOK_KEYS = ['theme', 'customBg', 'customAccent', 'font', 'fontName', 'background', 'bgDim', 'bgBlur', 'navPosition', 'navIcons', 'menuPosition', 'menuIconsOnly', 'voidscarMenu', 'discordPresence', 'discordShowServer', 'splashes', 'shareOptions', 'shareServers'];
 async function loadSettings() {
-  const s = await safe(() => window.cat.settings.get());
+  const s = await safe(() => window.voidscar.settings.get());
   if (!s) return;
   for (const k of LOOK_KEYS) state.look[k] = s[k];
   applyLook(state.look);
   syncLookControls();
-  $('#setCatgirlMenu').checked = s.catgirlMenu !== false;
+  $('#setVoidscarMenu').checked = s.voidscarMenu !== false;
   $('#setAfterLaunch').value = s.afterLaunch;
   $('#setJavaPath').value = s.javaPath || '';
   $('#setJavaArgs').value = s.javaArgs || '';
@@ -871,11 +865,11 @@ async function loadSettings() {
   $('#setHeight').value = s.height;
   $('#setSnapshots').checked = !!s.showSnapshots;
   $('#dataDir').textContent = state.info?.dataDir || '';
-  $('#appVersion').textContent = `Catgirl Launcher v${state.info?.version || ''}`;
+  $('#appVersion').textContent = `Voidscar Launcher v${state.info?.version || ''}`;
   if (!state.info?.canUpdate) $('#updateText').textContent = 'Auto-updates work in the installed app.';
 }
-$('#pickJava').addEventListener('click', async () => { const p = await safe(() => window.cat.settings.pickJava()); if (p) $('#setJavaPath').value = p; });
-$('#saveSettings').addEventListener('click', () => safe(() => window.cat.settings.set({
+$('#pickJava').addEventListener('click', async () => { const p = await safe(() => window.voidscar.settings.pickJava()); if (p) $('#setJavaPath').value = p; });
+$('#saveSettings').addEventListener('click', () => safe(() => window.voidscar.settings.set({
   afterLaunch: $('#setAfterLaunch').value,
   javaPath: $('#setJavaPath').value.trim(),
   javaArgs: $('#setJavaArgs').value.trim(),
@@ -888,8 +882,8 @@ $('#saveSettings').addEventListener('click', () => safe(() => window.cat.setting
 /* ---------- boot ---------- */
 $('#accountHead').addEventListener('error', (e) => { e.target.src = 'assets/logo.png'; });
 (async function boot() {
-  state.info = await safe(() => window.cat.info());
-  const [bgUrl, font] = await Promise.all([safe(() => window.cat.bg.get()), safe(() => window.cat.font.get())]);
+  state.info = await safe(() => window.voidscar.info());
+  const [bgUrl, font] = await Promise.all([safe(() => window.voidscar.bg.get()), safe(() => window.voidscar.font.get())]);
   state.customBgUrl = bgUrl || null;
   showCustomBgTile();
   if (font?.dataUrl) loadFontFile(font.dataUrl);

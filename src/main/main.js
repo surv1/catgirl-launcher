@@ -7,7 +7,7 @@ const auth = require('./auth');
 const versions = require('./versions');
 const instances = require('./instances');
 const mods = require('./mods');
-const catmod = require('./catmod');
+const clientmod = require('./clientmod');
 const { ping } = require('./ping');
 const assets = require('./userAssets');
 const { DiscordPresence, buildActivity } = require('./discord');
@@ -23,11 +23,11 @@ try { ({ autoUpdater } = require('electron-updater')); } catch { /* not installe
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config.json'), 'utf8'));
 const DEFAULT_SETTINGS = {
   javaPath: '', javaArgs: '', afterLaunch: 'minimize', customResolution: false, width: 1280, height: 720,
-  showSnapshots: false, theme: 'sakura', catgirlMenu: true,
-  customBg: '#1a1020', customAccent: '#ff7eb6',
+  showSnapshots: false, theme: 'voidscar', voidscarMenu: true,
+  customBg: '#09080d', customAccent: '#9333ea',
   font: 'default', fontName: '',
   background: 'none', bgDim: 55, bgBlur: 0, navPosition: 'left', navIcons: false,
-  menuPosition: 'right', menuIconsOnly: false, splashes: true, accentHex: '#ff7eb6',
+  menuPosition: 'right', menuIconsOnly: false, splashes: true, accentHex: '#9333ea',
   discordPresence: true, discordShowServer: true, shareOptions: true, shareServers: true, showCapePictures: true, autoFixMods: true, readyAddons: true, nowPlaying: true, nowPlayingPos: 'bottom-right',
 };
 
@@ -46,7 +46,7 @@ function downloadUrl() {
 }
 function updatePresence() {
   const s = settings();
-  // While a game with the Catgirl mod runs, the game itself shows the Discord status
+  // While a game with the Voidscar mod runs, the game itself shows the Discord status
   // (so it stays even if the launcher is closed). The launcher steps aside.
   if (!s.discordPresence || !presence.configured || playing.gameHandlesDiscord) { presence.stop(); return; }
   presence.start();
@@ -58,7 +58,19 @@ function updatePresence() {
 }
 let updateState = { state: 'idle' };
 
-function settings() { return { ...DEFAULT_SETTINGS, ...paths.readJson(paths.dirs().settings, {}), msClientId: config.msClientId }; }
+// Themes from before Voidscar: anyone still on one gets the Voidscar theme (and its accent).
+const OLD_THEMES = ['sakura', 'lavender', 'midnight', 'strawberry', 'mint', 'peach', 'ocean', 'sunset', 'neon', 'mocha', 'cottoncandy', 'snow'];
+const OLD_BACKGROUNDS = ['sakura-night', 'catgirl', 'starry', 'paws'];
+const OLD_FONTS = ['fredoka', 'nunito', 'quicksand', 'comfortaa', 'baloo', 'comic'];
+function settings() {
+  const saved = paths.readJson(paths.dirs().settings, {});
+  if ('catgirlMenu' in saved && !('voidscarMenu' in saved)) saved.voidscarMenu = saved.catgirlMenu;
+  delete saved.catgirlMenu;
+  if (OLD_THEMES.includes(saved.theme)) { saved.theme = 'voidscar'; saved.accentHex = DEFAULT_SETTINGS.accentHex; }
+  if (OLD_BACKGROUNDS.includes(saved.background)) saved.background = 'none';
+  if (OLD_FONTS.includes(saved.font)) saved.font = 'default';
+  return { ...DEFAULT_SETTINGS, ...saved, msClientId: config.msClientId };
+}
 function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
 
 // Optional: a server instance the launcher creates for you (set "featured" in config.json).
@@ -75,7 +87,7 @@ async function installStarterMods(inst) {
   if (!inst.featured || !f || inst.starterModsInstalled || inst.loader === 'vanilla') return;
   for (const slug of f.mods || []) {
     send('launch:progress', { instId: inst.id, stage: `Installing ${slug}`, done: 0, total: 0 });
-    try { await mods.install(inst.id, slug); } catch (e) { send('launch:log', { instId: inst.id, line: `[Catgirl] Skipped ${slug}: ${e.message}` }); }
+    try { await mods.install(inst.id, slug); } catch (e) { send('launch:log', { instId: inst.id, line: `[Voidscar] Skipped ${slug}: ${e.message}` }); }
   }
   instances.save({ ...instances.get(inst.id), starterModsInstalled: true });
 }
@@ -98,7 +110,7 @@ function setupUpdates() {
   setInterval(check, 4 * 60 * 60 * 1000);
 }
 
-// While a game is running, pick up cosmetics changed in its Catgirl menu (Right Shift), save them,
+// While a game is running, pick up cosmetics changed in its Voidscar menu (Right Shift), save them,
 // share them online, and send the saved version back to every running game.
 let applyingEdits = false;
 function watchGameCosmeticEdits() {
@@ -129,7 +141,7 @@ function createWindow() {
     minHeight: 600,
     frame: false,
     backgroundColor: '#170d1c',
-    title: 'Catgirl Launcher',
+    title: 'Voidscar Launcher',
     icon: path.join(__dirname, '..', 'renderer', 'assets', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -160,31 +172,31 @@ async function startGame(id) {
     try {
       const r = await mods.syncToVersion(id, (line) => send('launch:log', { instId: id, line }));
       if (r.updated.length || r.disabled.length) send('mods:fixed', { instId: id, ...r });
-    } catch (e) { send('launch:log', { instId: id, line: `[Catgirl] Couldn't check mods: ${e.message}` }); }
+    } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't check mods: ${e.message}` }); }
   }
-  if (inst.loader === 'fabric' && s.catgirlMenu && s.readyAddons !== false) {
+  if (inst.loader === 'fabric' && s.voidscarMenu && s.readyAddons !== false) {
   try {
     const added = await mods.ensureReadyAddons(id, (line) => send('launch:log', { instId: id, line }),
       (stage) => send('launch:progress', { instId: id, stage, done: 0, total: 0 }));
-    if (added.length) send('launch:log', { instId: id, line: `[Catgirl] Ready in the Catgirl menu: ${added.join(', ')}` });
-  } catch (e) { send('launch:log', { instId: id, line: `[Catgirl] Couldn't get add-ons ready: ${e.message}` }); }
+    if (added.length) send('launch:log', { instId: id, line: `[Voidscar] Ready in the Voidscar menu: ${added.join(', ')}` });
+  } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't get add-ons ready: ${e.message}` }); }
 }
-send('launch:progress', { instId: id, stage: 'Checking Catgirl menu', done: 0, total: 0 });
+send('launch:progress', { instId: id, stage: 'Checking the Voidscar menu', done: 0, total: 0 });
   if (s.shareOptions) {
     try {
       sharedOptions.collect();
-      if (sharedOptions.apply(inst, { servers: s.shareServers })) send('launch:log', { instId: id, line: '[Catgirl] Applied your shared Minecraft settings' });
-    } catch (e) { send('launch:log', { instId: id, line: `[Catgirl] Couldn't share settings: ${e.message}` }); }
+      if (sharedOptions.apply(inst, { servers: s.shareServers })) send('launch:log', { instId: id, line: '[Voidscar] Applied your shared Minecraft settings' });
+    } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't share settings: ${e.message}` }); }
   }
-  const modActive = await catmod.sync(inst, {
-    enabled: s.catgirlMenu, github: config.github, settings: s,
+  const modActive = await clientmod.sync(inst, {
+    enabled: s.voidscarMenu, github: config.github, settings: s,
     discord: { enabled: s.discordPresence && presence.configured, clientId: config.discordClientId, showServer: s.discordShowServer, downloadUrl: downloadUrl() },
     launcherCommand: launcherCommand(),
   }, (line) => send('launch:log', { instId: id, line }));
-  if (inst.loader === 'fabric' && s.catgirlMenu) {
-    // Anything you changed in the game's Catgirl menu last time (if the launcher was closed then).
+  if (inst.loader === 'fabric' && s.voidscarMenu) {
+    // Anything you changed in the game's Voidscar menu last time (if the launcher was closed then).
     try { const edited = cosmetics.applyGameEdits(instances.gameDir(id), account); if (edited) cosmetics.save(account.uuid, edited, false); } catch {}
-    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.showCapePictures }); } catch (e) { send('launch:log', { instId: id, line: `[Catgirl] Couldn't write cosmetics: ${e.message}` }); }
+    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.showCapePictures }); } catch (e) { send('launch:log', { instId: id, line: `[Voidscar] Couldn't write cosmetics: ${e.message}` }); }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
   await launcher.launch(id, account, s, {
@@ -350,9 +362,15 @@ function openWardrobe({ fromGame }) {
 
 // Only one launcher at a time. Starting it again (e.g. from the in-game Wardrobe button)
 // just pokes the running one.
+// Electron's own data (window state, the Wardrobe's site logins…) lived under the old name: move it
+// before anything opens it.
+(() => {
+  const now = app.getPath('userData'), before = path.join(app.getPath('appData'), 'Catgirl Launcher');
+  if (now !== before && !fs.existsSync(now) && fs.existsSync(before)) { try { fs.renameSync(before, now); } catch { /* fresh start */ } }
+})();
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
-// "Restart now" in the game's Catgirl menu: the game closes itself and asks us (started fresh or
+// "Restart now" in the game's Voidscar menu: the game closes itself and asks us (started fresh or
 // already running) to open the same instance again once it's gone.
 async function relaunchFromGame(argv) {
   const arg = argv.find((a) => a.startsWith('--relaunch='));
@@ -363,7 +381,7 @@ async function relaunchFromGame(argv) {
   await new Promise((r) => setTimeout(r, 2500));
   for (let i = 0; i < 120 && launcher.runningIds().includes(inst.id); i++) await new Promise((r) => setTimeout(r, 500));
   try { await startGame(inst.id); } catch (e) {
-    send('launch:log', { instId: inst.id, line: `[Catgirl] Couldn't restart Minecraft: ${e.message}` });
+    send('launch:log', { instId: inst.id, line: `[Voidscar] Couldn't restart Minecraft: ${e.message}` });
     send('launch:exit', { instId: inst.id, code: -1, error: e.message });
   }
   return true;

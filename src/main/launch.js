@@ -112,7 +112,7 @@ async function launch(instId, account, settings, events) {
     user_properties: '{}',
     version_type: version.type || 'release',
     natives_directory: nativesDir,
-    launcher_name: 'catgirl-launcher',
+    launcher_name: 'voidscar-launcher',
     launcher_version: '0.1.0',
     classpath,
     classpath_separator: path.delimiter,
@@ -139,7 +139,7 @@ async function launch(instId, account, settings, events) {
 
   report('Starting Minecraft');
   const safeLog = args.map((a) => (a === account.mcToken ? '********' : a));
-  events.log({ instId, line: `[Catgirl] ${javaPath} ${safeLog.join(' ')}` });
+  events.log({ instId, line: `[Voidscar] ${javaPath} ${safeLog.join(' ')}` });
 
   // The game runs fully detached from the launcher: closing the launcher never closes Minecraft.
   // Its output goes to a log file, which the launcher follows for the Console tab.

@@ -1,4 +1,4 @@
-/* Catgirl Wardrobe – left panel */
+/* Voidscar Wardrobe – left panel */
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,17 +17,17 @@ const rgbToHex = (r) => '#' + r.map((v) => Math.round(Math.max(0, Math.min(255, 
 const mix = (a, b, t) => rgbToHex(hexToRgb(a).map((v, i) => v + (hexToRgb(b)[i] - v) * t));
 const lum = (h) => { const [r, g, b] = hexToRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 function applyTheme(s) {
-  document.body.dataset.theme = s.theme || 'sakura';
+  document.body.dataset.theme = s.theme || 'voidscar';
   if (s.theme !== 'custom') return;
-  const bg = s.customBg || '#1a1020';
-  const accent = s.customAccent || '#ff7eb6';
+  const bg = s.customBg || '#09080d';
+  const accent = s.customAccent || '#9333ea';
   const dark = lum(bg) < 0.4;
   const toward = dark ? '#ffffff' : '#000000';
-  const text = dark ? mix('#ffffff', accent, 0.06) : mix('#1a1020', accent, 0.1);
+  const text = dark ? mix('#ffffff', accent, 0.06) : mix('#09080d', accent, 0.1);
   const vars = {
     '--bg': bg, '--bg-2': mix(bg, toward, 0.035), '--panel': mix(bg, toward, 0.08), '--panel-2': mix(bg, toward, 0.13), '--line': mix(bg, toward, 0.2),
-    '--text': text, '--muted': mix(text, bg, 0.4), '--pink': accent, '--pink-2': dark ? mix(accent, '#ffffff', 0.35) : mix(accent, '#000000', 0.2),
-    '--on-accent': lum(accent) > 0.45 ? '#1a1020' : '#ffffff',
+    '--text': text, '--muted': mix(text, bg, 0.4), '--accent': accent, '--accent-3': mix(accent, '#c026d3', 0.55), '--accent-2': dark ? mix(accent, '#ffffff', 0.35) : mix(accent, '#000000', 0.2),
+    '--on-accent': lum(accent) > 0.45 ? '#09080d' : '#ffffff',
   };
   for (const [k, v] of Object.entries(vars)) document.body.style.setProperty(k, v);
 }
@@ -129,9 +129,9 @@ async function wear(payload, label) {
   $('#wear').disabled = true;
   status(`Putting on ${label}…`);
   try {
-    const items = await window.cat.skins.wear(payload);
+    const items = await window.voidscar.skins.wear(payload);
     renderHistory(items);
-    status(`Done! You're wearing ${label}. Rejoin your server (or world) to see it in-game. 🐾`, 'ok');
+    status(`Done! You're wearing ${label}. Rejoin your server (or world) to see it in-game.`, 'ok');
     state.found = null;
     $('#foundBlock').classList.add('hidden');
   } catch (e) {
@@ -165,7 +165,7 @@ function renderHistory(items) {
       wear({ historyId: it.id, variant: it.variant, name: it.name }, it.name || 'that skin');
     });
     tile.querySelector('.x').addEventListener('click', async () => {
-      await window.cat.skins.remove(it.id).catch(() => {});
+      await window.voidscar.skins.remove(it.id).catch(() => {});
       renderHistory(state.items.filter((x) => x.id !== it.id));
     });
     grid.append(tile);
@@ -174,12 +174,12 @@ function renderHistory(items) {
 
 async function loadHistory() {
   try {
-    const r = await window.cat.skins.history();
+    const r = await window.voidscar.skins.history();
     if (!r.account) { status('Sign in to your Microsoft account in the launcher to change skins.', 'err'); return; }
     renderHistory(r.items);
     // Save the skin you're wearing right now, then refresh.
-    await window.cat.skins.remember().catch(() => {});
-    renderHistory((await window.cat.skins.history()).items);
+    await window.voidscar.skins.remember().catch(() => {});
+    renderHistory((await window.voidscar.skins.history()).items);
   } catch (e) {
     status(e.message, 'err');
   }
@@ -194,43 +194,43 @@ async function setupSites() {
     if (!b) return;
     state.site = b.dataset.site;
     $$('#sites button').forEach((x) => x.classList.toggle('on', x === b));
-    window.cat.wardrobe.search(state.site, $('#q').value);
+    window.voidscar.wardrobe.search(state.site, $('#q').value);
   });
 }
-const doSearch = () => window.cat.wardrobe.search(state.site, $('#q').value);
+const doSearch = () => window.voidscar.wardrobe.search(state.site, $('#q').value);
 $('#go').addEventListener('click', doSearch);
 $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
-$('#back').addEventListener('click', () => window.cat.wardrobe.nav('back'));
-$('#fwd').addEventListener('click', () => window.cat.wardrobe.nav('forward'));
-$('#reload').addEventListener('click', () => window.cat.wardrobe.nav('reload'));
-$('#ext').addEventListener('click', () => window.cat.wardrobe.nav('external'));
-window.cat.wardrobe.onNav((n) => {
+$('#back').addEventListener('click', () => window.voidscar.wardrobe.nav('back'));
+$('#fwd').addEventListener('click', () => window.voidscar.wardrobe.nav('forward'));
+$('#reload').addEventListener('click', () => window.voidscar.wardrobe.nav('reload'));
+$('#ext').addEventListener('click', () => window.voidscar.wardrobe.nav('external'));
+window.voidscar.wardrobe.onNav((n) => {
   $('#where').textContent = n.loading ? `Loading ${n.host}…` : n.host;
   $('#back').disabled = !n.canBack;
   $('#fwd').disabled = !n.canForward;
 });
-window.cat.wardrobe.onFound(showFound);
-window.cat.wardrobe.onNotice((n) => status(n.error || n.message, n.error ? 'err' : ''));
+window.voidscar.wardrobe.onFound(showFound);
+window.voidscar.wardrobe.onNotice((n) => status(n.error || n.message, n.error ? 'err' : ''));
 
 /* ---------- more ways ---------- */
 async function getAndShow(fn, busyMsg) {
   status(busyMsg);
   try { const r = await fn(); if (r) showFound(r); else status(''); } catch (e) { status(e.message, 'err'); }
 }
-$('#useLink').addEventListener('click', () => getAndShow(() => window.cat.skins.fromUrl($('#link').value.trim()), 'Getting that skin…'));
+$('#useLink').addEventListener('click', () => getAndShow(() => window.voidscar.skins.fromUrl($('#link').value.trim()), 'Getting that skin…'));
 $('#link').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#useLink').click(); });
-$('#usePlayer').addEventListener('click', () => getAndShow(() => window.cat.skins.fromPlayer($('#player').value.trim()), 'Looking up that player…'));
+$('#usePlayer').addEventListener('click', () => getAndShow(() => window.voidscar.skins.fromPlayer($('#player').value.trim()), 'Looking up that player…'));
 $('#player').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#usePlayer').click(); });
-$('#useFile').addEventListener('click', () => getAndShow(() => window.cat.skins.pickFile(), 'Choose a skin file…'));
+$('#useFile').addEventListener('click', () => getAndShow(() => window.voidscar.skins.pickFile(), 'Choose a skin file…'));
 
 /* ---------- window buttons ---------- */
-$$('[data-wcmd]').forEach((b) => b.addEventListener('click', () => window.cat.wardrobe.window(b.dataset.wcmd)));
-$('#pin').addEventListener('click', async () => { const on = await window.cat.wardrobe.window('pin'); $('#pin').classList.toggle('on', !!on); });
+$$('[data-wcmd]').forEach((b) => b.addEventListener('click', () => window.voidscar.wardrobe.window(b.dataset.wcmd)));
+$('#pin').addEventListener('click', async () => { const on = await window.voidscar.wardrobe.window('pin'); $('#pin').classList.toggle('on', !!on); });
 
 (async function boot() {
-  const s = await window.cat.settings.get().catch(() => ({}));
+  const s = await window.voidscar.settings.get().catch(() => ({}));
   applyTheme(s);
-  $('#pin').classList.toggle('on', !!(await window.cat.wardrobe.window('state').catch(() => false)));
+  $('#pin').classList.toggle('on', !!(await window.voidscar.wardrobe.window('state').catch(() => false)));
   await setupSites();
   loadHistory();
   $('#q').focus();
@@ -241,6 +241,6 @@ $('#grabSkin').addEventListener('click', async () => {
   if (b.disabled) return;
   b.disabled = true;
   status('Looking for the skin on this page…');
-  try { await window.cat.wardrobe.grab(); } catch (e) { status(e.message, 'err'); }
+  try { await window.voidscar.wardrobe.grab(); } catch (e) { status(e.message, 'err'); }
   b.disabled = false;
 });

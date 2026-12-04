@@ -7,7 +7,7 @@ const path = require('path');
 const { DiscordPresence, buildActivity, encode } = require('../src/main/discord');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-'));
-const sockPath = process.platform === 'win32' ? `\\\\?\\pipe\\catgirl-test-${process.pid}` : path.join(dir, 'discord-ipc-0');
+const sockPath = process.platform === 'win32' ? `\\\\?\\pipe\\voidscar-test-${process.pid}` : path.join(dir, 'discord-ipc-0');
 const got = [];
 
 const server = net.createServer((sock) => {
@@ -29,7 +29,7 @@ server.listen(sockPath, async () => {
   assert.ok(p.configured);
   assert.ok(!new DiscordPresence('PUT-YOUR-DISCORD-APPLICATION-ID-HERE').configured);
   const inst = { mcVersion: '1.21.11', loader: 'fabric', loaderVersion: '0.17.3' };
-  p.set(buildActivity({ playing: true, inst, server: 'play.catland.net', startedAt: 1700000000000, showServer: true, downloadUrl: 'https://github.com/surv1/catgirl-launcher/releases/latest' }));
+  p.set(buildActivity({ playing: true, inst, server: 'play.voidrealm.net', startedAt: 1700000000000, showServer: true, downloadUrl: 'https://github.com/surv1/catgirl-launcher/releases/latest' }));
   p.start();
   await new Promise((r) => setTimeout(r, 300));
   p.stop(); server.close();
@@ -37,11 +37,11 @@ server.listen(sockPath, async () => {
   assert.strictEqual(got[0].op, 0);
   assert.deepStrictEqual(got[0].msg, { v: 1, client_id: '1234567890123456789' });
   const act = got.find((g) => g.msg.cmd === 'SET_ACTIVITY').msg.args.activity;
-  assert.strictEqual(act.details, 'Playing on play.catland.net');
+  assert.strictEqual(act.details, 'Playing on play.voidrealm.net');
   assert.strictEqual(act.state, 'Minecraft 1.21.11 / Fabric 0.17.3');
   assert.strictEqual(act.timestamps.start, 1700000000);
   assert.strictEqual(act.assets.large_image, 'logo');
-  assert.strictEqual(act.buttons[0].label, 'Get Catgirl Launcher');
+  assert.strictEqual(act.buttons[0].label, 'Get Voidscar Launcher');
   const hidden = buildActivity({ playing: true, inst: { mcVersion: '1.21.11', loader: 'vanilla' }, server: 'x.net', showServer: false });
   assert.strictEqual(hidden.details, 'Playing Minecraft');
   assert.strictEqual(hidden.state, 'Minecraft 1.21.11 / Vanilla');
