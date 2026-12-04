@@ -96,47 +96,72 @@ shot front-totem-both-hands 3
 xdotool keyup c
 
 # ---------------------------------------------------------------- Voidscar menu (Right Shift)
-# GUI scale 2 on a 1280x720 window = 640x360 GUI pixels; click() takes GUI pixels.
-click() { xdotool mousemove --window "$WID" $(( $1 * 2 )) $(( $2 * 2 )); sleep 0.3; xdotool click 1; sleep 0.5; }
 key F5          # back to first person
 key F1          # show the HUD again
 cmd "item replace entity $P armor.head with diamond_helmet"
 cmd "item replace entity $P armor.chest with diamond_chestplate"
 cmd "item replace entity $P weapon.mainhand with diamond_sword"
+cmd "effect give $P minecraft:speed 600 1"
+cmd "effect give $P minecraft:strength 90 0"
+shot hud-default 1.5
 key Shift_R
-shot dial 1.2
-btn "dial:open"   # Mods is at the front of the dial
-shot panel-mods 1
-for i in 0 1 2 3 4 5 6; do btn "card#$i" 30; done
-shot panel-mods-on 1
-xdotool type --delay 80 apple
-shot panel-search 1
-btn "card:saturation" 30   # Food Info
-sleep 8
-shot panel-addon 1
-ls -la "$G/mods" > "$OUT/mods-after.txt"
-for k in 1 2 3 4 5; do xdotool key BackSpace; sleep 0.1; done
-btn "chip:HUD"
-shot panel-hud-category 1
-btn "nav:Cosmetics"
-shot panel-cosmetics 1.5
-btn "nav:Edit HUD"
+shot menu-opening 0.06
+shot menu-modules 1
+for m in coords sprint fullbright hitcolor; do btn "mod:$m"; done
+btn "mod:freelook"
+hover 5 5
+shot menu-modules-on 0.8
+btn "gear:hitcolor"
+shot menu-settings-hitcolor 1
+btn "back"; sleep 0.5
+btn "gear:keystrokes"
+shot menu-settings-keystrokes 1
+btn "back"; sleep 0.5
+btn "tab:HUD Editor"
+shot menu-hud 1
+btn "tab:Cosmetics"
+shot menu-cosmetics 1.5
+btn "tab:Emotes"
+shot menu-emotes 1
+btn "tab:Themes"
+shot menu-themes 1
+btn "theme:crimson"
+shot menu-themes-crimson 1
+btn "theme:abyssal"
+shot menu-themes-abyssal 0.6
+btn "theme:amethyst"
+btn "tab:HUD Editor"
+btn "hud:open"
 shot hud-editor 1.5
-xdotool mousemove --window "$WID" 20 20; sleep 0.3; xdotool mousedown 1; sleep 0.2
-for s in 1 2 3 4 5 6 7 8 9 10; do xdotool mousemove --window "$WID" $(( 20 + s * 30 )) $(( 20 + s * 20 )); sleep 0.05; done
-xdotool mouseup 1; sleep 0.5
-shot hud-editor-dragged 1
-xdotool mousemove --window "$WID" 330 220; sleep 0.2; xdotool click 4; sleep 0.2; xdotool click 4; sleep 0.2; xdotool click 4
-shot hud-editor-bigger 1
-key Escape      # back to the panel
+# drag FPS across the screen (it should land on the grid, dots showing while it moves)
+p=$(at "hud:fps" 50) && { read -r fx fy <<< "$p"
+  xdotool mousemove --window "$WID" $(( fx * 2 )) $(( fy * 2 )); sleep 0.3; xdotool mousedown 1; sleep 0.2
+  for s in 1 2 3 4 5 6 7 8; do xdotool mousemove --window "$WID" $(( fx * 2 + s * 40 )) $(( fy * 2 + s * 24 )); sleep 0.05; done
+  shot hud-editor-dragging 0.1
+  xdotool mouseup 1; sleep 0.4; }
+shot hud-editor-dragged 0.6
+p=$(at "hud:keystrokes" 50) && { read -r kx ky <<< "$p"; hover $kx $ky; xdotool click 4; sleep 0.15; xdotool click 4; sleep 0.15; xdotool click 4; }
+shot hud-editor-bigger 0.8
+key Escape      # back to the menu
+shot menu-back-from-editor 0.8
 key Shift_R     # and close it
+shot menu-closing 0.08
+sleep 1
 xdotool keydown w; xdotool click --repeat 8 --delay 70 1; xdotool click --repeat 3 --delay 70 3
 shot hud-in-game 0.1
 xdotool keyup w
-xdotool keydown c; sleep 1.2
-shot zoom 0.3
+xdotool keydown c; sleep 0.25
+shot zoom-easing 0.01
+sleep 0.8
+shot zoom 0.2
+xdotool click 4; sleep 0.1; xdotool click 4; sleep 0.6
+shot zoom-scrolled 0.2
 xdotool keyup c; sleep 1
-shot after-zoom 1
-cp "$G/config/voidscar-hud.json" "$OUT/voidscar-hud.json" 2>/dev/null
-cp "$G/config/voidscar-cosmetics-edit.json" "$OUT/voidscar-cosmetics-edit.json" 2>/dev/null
+shot after-zoom 0.5
+xdotool keydown alt; sleep 0.3
+xdotool mousemove_relative --sync -- 300 0; sleep 0.5
+shot freelook 0.3
+xdotool keyup alt; sleep 0.8
+shot after-freelook 0.4
+cp "$G/config/voidscar-client-menu.json" "$OUT/voidscar-client-menu.json" 2>/dev/null
 cp "$G/options.txt" "$OUT/options-after.txt" 2>/dev/null

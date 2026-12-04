@@ -31,37 +31,19 @@ function removeMenuJars(dir, keep) {
 // enabled=false removes the mod; otherwise installs/updates it. Never throws: the game
 // should still launch even if GitHub can't be reached.
 // Settings the in-game mod reads from <game>/config/voidscar-client.json
-function writeConfig(inst, settings = {}, discord = {}, launcherCommand = []) {
+function writeConfig(inst, settings = {}) {
   const file = path.join(instances.gameDir(inst.id), 'config', 'voidscar-client.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.rmSync(path.join(path.dirname(file), 'catgirl-client.json'), { force: true }); // from before the rename
-  const accent = /^#[0-9a-f]{6}$/i.test(settings.accentHex || '') ? settings.accentHex : '#a855f7';
-  fs.writeFileSync(file, JSON.stringify({
-    menuPosition: ['right', 'left', 'top', 'bottom', 'hidden'].includes(settings.menuPosition) ? settings.menuPosition : 'right',
-    iconsOnly: !!settings.menuIconsOnly,
-    accent,
-    windowTitle: 'Voidscar Client',
-    launcherCommand: Array.isArray(launcherCommand) ? launcherCommand.map(String) : [],
-    splashes: settings.splashes !== false,
-    nowPlaying: {
-      enabled: settings.nowPlaying !== false,
-      position: ['bottom-right', 'bottom-left', 'top-right', 'top-left', 'hotbar', 'video'].includes(settings.nowPlayingPos) ? settings.nowPlayingPos : 'bottom-right',
-    },
-    discord: {
-      enabled: !!discord.enabled,
-      clientId: String(discord.clientId || ''),
-      showServer: discord.showServer !== false,
-      showPlaytime: discord.showPlaytime !== false,
-      downloadUrl: discord.downloadUrl || null,
-    },
-  }, null, 2));
+  const accent = /^#[0-9a-f]{6}$/i.test(settings.accentHex || '') ? settings.accentHex : '#8b5cf6';
+  fs.writeFileSync(file, JSON.stringify({ accent, theme: settings.theme || 'amethyst' }, null, 2));
 }
 
-// Returns true when the in-game mod is installed and will run (it then also handles Discord).
-async function sync(inst, { enabled, github, settings, discord, launcherCommand }, log) {
+// Returns true when the in-game menu mod is installed and will run.
+async function sync(inst, { enabled, github, settings }, log) {
   const dir = path.join(instances.gameDir(inst.id), 'mods');
   if (!enabled || inst.loader !== 'fabric') { removeMenuJars(dir); return false; }
-  try { writeConfig(inst, settings, discord, launcherCommand); } catch (e) { log(`[Voidscar] Couldn't write Voidscar Client settings: ${e.message}`); }
+  try { writeConfig(inst, settings); } catch (e) { log(`[Voidscar] Couldn't write Voidscar Client settings: ${e.message}`); }
   const installed = () => fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.startsWith(PREFIX) && f.endsWith('.jar'));
   if (!github?.owner || !github?.repo) { log('[Voidscar] Voidscar Client: no GitHub repo set in config.json yet, skipping.'); return installed(); }
   try {

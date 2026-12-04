@@ -1,7 +1,0 @@
-{
-  "ui.bloom": { "sounds": [{ "name": "voidscar:ui/bloom", "volume": 0.8 }] },
-  "ui.pop": { "sounds": [{ "name": "voidscar:ui/pop", "volume": 0.6 }] },
-  "ui.on": { "sounds": [{ "name": "voidscar:ui/on", "volume": 0.6 }] },
-  "ui.off": { "sounds": [{ "name": "voidscar:ui/off", "volume": 0.6 }] },
-  "ui.close": { "sounds": [{ "name": "voidscar:ui/close", "volume": 0.6 }] }
-}

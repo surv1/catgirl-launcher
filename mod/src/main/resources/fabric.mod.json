@@ -3,7 +3,7 @@
   "id": "voidscar",
   "version": "${version}",
   "name": "Voidscar Client",
-  "description": "Voidscar Client: the Voidscar title screen and window title, a Right Shift menu of built-in mods, and free Voidscar cosmetics that every Voidscar player can see.",
+  "description": "Voidscar Client: a fast Right Shift menu with twelve essential modules (FPS, Ping, CPS, Keystrokes, Coordinates, Armor HUD, Potion Effects, Toggle Sprint, Smooth Zoom, Freelook, Fullbright, Hit Color) and a snap-to-grid HUD editor.",
   "authors": [
     "Jerrix"
   ],
@@ -19,11 +19,9 @@
     "fabricloader": ">=0.16.0",
     "minecraft": "~${minecraft_version}",
     "java": ">=21",
-    "fabric-screen-api-v1": "*",
     "fabric-lifecycle-events-v1": "*",
     "fabric-rendering-v1": "*",
-    "fabric-key-binding-api-v1": "*",
-    "fabric-item-api-v1": "*"
+    "fabric-key-binding-api-v1": "*"
   },
   "mixins": [
     "voidscar.mixins.json"

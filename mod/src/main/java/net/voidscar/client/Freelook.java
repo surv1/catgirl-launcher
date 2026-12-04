@@ -33,17 +33,17 @@ public final class Freelook {
     /** Same maths the game uses when the mouse turns you. */
     public static void turn(double dy, double dx) {
         yaw += (float) dy * 0.15F;
-        float dp = (float) dx * 0.15F * (Hud.optBool("freelook", "invert") ? -1 : 1);
+        float dp = (float) dx * 0.15F * (Settings.FREELOOK.bool("invert") ? -1 : 1);
         pitch = Math.max(-90F, Math.min(90F, pitch + dp));
     }
 
     static void tick(Minecraft mc, boolean held) {
-        boolean toggle = Hud.optStr("freelook", "mode").equals("toggle");
+        boolean toggle = Settings.FREELOOK.choice("mode") == 1;
         if (held && !wasHeld && mc.screen == null) toggled = !toggled;
         wasHeld = held;
         if (!toggle) toggled = false;
-        if (!Hud.on("freelook") || mc.player == null || mc.screen != null) toggled = false;
-        boolean want = (toggle ? toggled : held) && Hud.on("freelook") && mc.player != null && mc.screen == null && allowedHere(mc);
+        if (!Settings.FREELOOK.on || mc.player == null || mc.screen != null) toggled = false;
+        boolean want = (toggle ? toggled : held) && Settings.FREELOOK.on && mc.player != null && mc.screen == null && allowedHere(mc);
         if (want && !active) {
             yaw = mc.player.getYRot();
             pitch = mc.player.getXRot();

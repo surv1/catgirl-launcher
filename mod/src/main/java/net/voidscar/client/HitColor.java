@@ -20,9 +20,9 @@ final class HitColor {
 
     static void tick(Minecraft mc) {
         int want = VANILLA;
-        if (Hud.on("hitcolor")) {
-            int alpha = (int) Math.round(Hud.optNum("hitcolor", "strength") * 255);
-            want = (alpha << 24) | (Hud.optColor("hitcolor", "color") & 0xFFFFFF);
+        if (Settings.HITCOLOR.on) {
+            int alpha = Math.round(Settings.HITCOLOR.num("strength") / 100F * 255);
+            want = (alpha << 24) | (Settings.HIT_COLORS[Math.max(0, Math.min(Settings.HIT_COLORS.length - 1, Settings.HITCOLOR.choice("color")))] & 0xFFFFFF);
         }
         if (want == applied) return;
         DynamicTexture tex = texture(mc.gameRenderer.overlayTexture());

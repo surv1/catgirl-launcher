@@ -70,6 +70,8 @@ public final class Cosmetics {
     private static volatile Look myLook = null;
     private static volatile JsonObject myItems = null;
     private static volatile boolean showOthersPictures = true;
+    /** Off = other players' cosmetics and walk styles aren't drawn at all (the Voidscar Client menu's switch). */
+    static volatile boolean showOthers = true;
     private static volatile String[] wheel = new String[Anim.SLOTS];
     private static volatile String liveUrl = "", liveToken = "";
 
@@ -77,6 +79,7 @@ public final class Cosmetics {
 
     static String api() { return api; }
     static UUID mine() { return mine; }
+    static Look myLook() { return myLook; }
     static String liveUrl() { return liveUrl; }
     static String liveToken() { return liveToken; }
     /** The eight emote ids on your wheel (null for an empty slot). */
@@ -111,6 +114,7 @@ public final class Cosmetics {
 
     static Look forUuid(UUID id) {
         if (id.equals(mine)) return myLook;
+        if (!showOthers) return null;
         if (Bench.ON) { Look b = Bench.lookFor(id); if (b != null) return b; }
         Cached c = CACHE.get(id);
         if (c == null || System.currentTimeMillis() - c.at > REFRESH_MS) WANTED.add(id);

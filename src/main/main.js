@@ -184,13 +184,6 @@ async function startGame(id) {
       if (r.updated.length || r.disabled.length) send('mods:fixed', { instId: id, ...r });
     } catch (e) { log(`[Voidscar] Couldn't check mods: ${e.message}`); }
   }
-  if (inst.loader === 'fabric' && s.game.voidscarMenu && s.game.readyAddons) {
-    stage('Checking the Voidscar menu');
-    try {
-      const added = await mods.ensureReadyAddons(id, log, stage);
-      if (added.length) log(`[Voidscar] Ready in the Voidscar menu: ${added.join(', ')}`);
-    } catch (e) { log(`[Voidscar] Couldn't get add-ons ready: ${e.message}`); }
-  }
   if (s.game.shareOptions) {
     try {
       sharedOptions.collect();
@@ -205,11 +198,9 @@ async function startGame(id) {
     const changed = sharedFolders.apply(instances.gameDir(id), s.game.sharePacks);
     if (changed.length) log(`[Voidscar] Shared packs: ${changed.join(', ')}`);
   } catch (e) { log(`[Voidscar] Couldn't link the shared pack folders: ${e.message}`); }
-  const modActive = await clientmod.sync(inst, {
-    // the classic menu and HUD take the in-game theme's colour (Amethyst, Crimson Rift, Abyssal Cyan, Obsidian…)
-    enabled: s.game.voidscarMenu, github: config.github, settings: { ...s.game, accentHex: s.game.themeInGame ? gameTheme.themeJson(s.game).primary : s.appearance.accentHex },
-    discord: { enabled: s.network.discordEnabled && presence.configured, clientId: config.discordClientId, showServer: s.network.discordShowServer, showPlaytime: s.network.discordShowPlaytime, downloadUrl: downloadUrl() },
-    launcherCommand: launcherCommand(),
+  await clientmod.sync(inst, {
+    // the menu starts in the in-game theme's colour (Amethyst, Crimson Rift, Abyssal Cyan, Obsidian) until you pick one in it
+    enabled: s.game.voidscarMenu, github: config.github, settings: { accentHex: s.game.themeInGame ? gameTheme.themeJson(s.game).primary : s.appearance.accentHex, theme: s.game.inGameTheme },
   }, log);
   if (inst.loader === 'fabric' && s.java.conflictGuard) {
     stage('Checking mods work together');
@@ -235,7 +226,7 @@ async function startGame(id) {
     server: (x) => { send('launch:server', x); playing.server = x.server; updatePresence(); },
     started: (x) => {
       send('launch:started', x);
-      Object.assign(playing, { inst: instances.get(id), server: inst.joinServer || null, startedAt: Date.now(), gameHandlesDiscord: modActive });
+      Object.assign(playing, { inst: instances.get(id), server: inst.joinServer || null, startedAt: Date.now(), gameHandlesDiscord: false }); // the launcher shows your Discord status (the in-game menu doesn't)
       updatePresence();
       updateEco();
       if (s.performance.afterLaunch === 'minimize') win?.minimize();
