@@ -53,8 +53,11 @@ public final class Cosmetics {
     static final String[] AURA_STYLES = {"embers", "rift", "sparks", "runes"};
     static final String[] VISOR_STYLES = {"rift", "shard"};
 
-    private record Cached(Look look, long at) {}
+    /** look = null means "checked: no cosmetics" (a negative cache entry); next = when to ask again. */
+    private record Cached(Look look, long at, long next) {}
     private static final long REFRESH_MS = 5 * 60 * 1000;
+    /** Players without Voidscar cosmetics are asked about again only this often (the live connection tells us sooner). */
+    private static final long NEGATIVE_REFRESH_MS = 15 * 60 * 1000;
     private static final long RETRY_MS = 60 * 1000;
     private static final int BATCH = 60;
 
@@ -74,6 +77,9 @@ public final class Cosmetics {
     static volatile boolean showOthers = true;
     private static volatile String[] wheel = new String[Anim.SLOTS];
     private static volatile String liveUrl = "", liveToken = "";
+    /** {"t":"look","look":…} for the live connection, built on the background thread when your look changes. */
+    private static volatile String lookMessage = null;
+    private static final AtomicBoolean LOOK_CHANGED = new AtomicBoolean(false);
 
     private Cosmetics() {}
 
@@ -86,17 +92,20 @@ public final class Cosmetics {
     static String[] wheel() { return wheel; }
     /** What you wear, as the service stores it (for the live connection). */
     static JsonObject myItems() { return myItems; }
+    static String lookMessage() { return lookMessage; }
 
     static void init(File configFile) {
         file = configFile;
         reloadIfChanged();
+        // all file reading, JSON and web requests happen on the background thread
+        Io.every(2000, () -> { if (reloadIfChanged()) LOOK_CHANGED.set(true); });
+        Io.every(1000, Cosmetics::fetchSome);
+        Io.every(5 * 60 * 1000, () -> CACHE.entrySet().removeIf(e -> System.currentTimeMillis() - e.getValue().at > 4 * REFRESH_MS));
     }
 
-    /** Called every client tick. */
+    /** Called every client tick: only passes on a change the background thread already read. */
     static void tick(int tick) {
-        if (tick % 40 == 0 && reloadIfChanged()) Live.sendLook();
-        if (tick % 20 == 0) fetchSome();
-        if (tick % 6000 == 0) CACHE.entrySet().removeIf(e -> System.currentTimeMillis() - e.getValue().at > 4 * REFRESH_MS);
+        if (LOOK_CHANGED.getAndSet(false)) Live.sendLook();
     }
 
     /** The look of the player drawn as this entity, or null. Never blocks. */
@@ -117,8 +126,8 @@ public final class Cosmetics {
         if (!showOthers) return null;
         if (Bench.ON) { Look b = Bench.lookFor(id); if (b != null) return b; }
         Cached c = CACHE.get(id);
-        if (c == null || System.currentTimeMillis() - c.at > REFRESH_MS) WANTED.add(id);
-        if (c == null || c.look == null) return null;
+        if (c == null || System.currentTimeMillis() >= c.next) WANTED.add(id);
+        if (c == null || c.look == null) return null; // unknown yet, or known to have none
         if (!showOthersPictures && c.look.capePicture() != null) return c.look.withoutPicture();
         return c.look;
     }
@@ -131,7 +140,8 @@ public final class Cosmetics {
         // the live message has no cape picture; keep the one we know about
         if (l != null && old != null && old.look != null && l.cloak().on() && l.capePicture() == null && old.look.capePicture() != null)
             l = new Look(l.horns(), l.cloak(), old.look.capePicture(), l.scarf(), l.crown(), l.wings(), l.aura(), l.visor(), l.walk(), l.emotes());
-        CACHE.put(id, new Cached(l != null && l.any() ? l : null, System.currentTimeMillis()));
+        long now = System.currentTimeMillis();
+        CACHE.put(id, new Cached(l != null && l.any() ? l : null, now, now + REFRESH_MS));
     }
 
     // ------------------------------------------------------------------ yours
@@ -149,6 +159,8 @@ public final class Cosmetics {
             showOthersPictures = !o.has("showCapePictures") || !o.get("showCapePictures").isJsonPrimitive() || o.get("showCapePictures").getAsBoolean();
             JsonObject items = obj(o, "items");
             myItems = items;
+            if (items != null) { JsonObject m = new JsonObject(); m.addProperty("t", "look"); m.add("look", items); lookMessage = m.toString(); }
+            else lookMessage = null;
             Look l = parseLook(items);
             myLook = l; // kept even with nothing worn: your emote colours live here too
             String[] w = new String[Anim.SLOTS];
@@ -181,7 +193,7 @@ public final class Cosmetics {
         long now = System.currentTimeMillis();
         for (UUID u : batch) { // until the answer comes (or if it fails), don't ask again for a minute
             Cached old = CACHE.get(u);
-            CACHE.put(u, new Cached(old == null ? null : old.look, now - REFRESH_MS + RETRY_MS));
+            CACHE.put(u, new Cached(old == null ? null : old.look, old == null ? 0 : old.at, now + RETRY_MS));
         }
         HttpRequest req = HttpRequest.newBuilder(URI.create(api + "/v1/cosmetics?uuids=" + q))
             .timeout(Duration.ofSeconds(10)).header("User-Agent", "VoidscarCosmetics").GET().build();
@@ -192,7 +204,8 @@ public final class Cosmetics {
                 long at = System.currentTimeMillis();
                 for (UUID u : batch) {
                     Look l = parseLook(o.get(u.toString().replace("-", "")));
-                    CACHE.put(u, new Cached(l != null && l.any() ? l : null, at));
+                    boolean has = l != null && l.any();
+                    CACHE.put(u, new Cached(has ? l : null, at, at + (has ? REFRESH_MS : NEGATIVE_REFRESH_MS)));
                 }
             } catch (Exception ignored) {
                 // a bad answer: try again in a minute

@@ -176,15 +176,27 @@ public final class Anim {
 
     /** Every client tick: end finished emotes, stop them when the player walks off, give off particles. */
     static void tick(Minecraft mc) {
+        long t0 = Perf.start();
+        try { tickTimed(mc); } finally { Perf.stop(t0); }
+    }
+
+    private static void tickTimed(Minecraft mc) {
         long now = System.currentTimeMillis();
         UUID me = Cosmetics.mine();
         PLAYING.entrySet().removeIf(en -> progress(en.getValue(), now) == null);
         if (mc.level == null) { PLAYING.clear(); return; }
         net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        // the way you look, for skipping particles behind the camera
+        net.minecraft.world.entity.Entity viewer = mc.getCameraEntity();
+        net.minecraft.world.phys.Vec3 look = viewer == null ? null : viewer.getViewVector(1F);
+        boolean behindToo = !mc.options.getCameraType().isFirstPerson();
         Particles.newTick();
         for (Player pl : mc.level.players()) {
             UUID id = pl.getUUID();
-            boolean close = pl.distanceToSqr(cam) <= Particles.RANGE * Particles.RANGE; // particles only within 24 blocks
+            double dx = pl.getX() - cam.x, dy = pl.getY() + 1 - cam.y, dz = pl.getZ() - cam.z, d2 = dx * dx + dy * dy + dz * dz;
+            // particles only within 20 blocks, and only in front of the camera (always within 4 blocks)
+            boolean close = d2 <= Particles.RANGE * Particles.RANGE
+                && (d2 < 16 || behindToo || look == null || (dx * look.x + dy * look.y + dz * look.z) > 0.25 * Math.sqrt(d2));
             Playing p = PLAYING.get(id);
             Cosmetics.Look look = Cosmetics.forUuid(id);
             if (p != null) {
@@ -227,6 +239,11 @@ public final class Anim {
     /** Called at the end of HumanoidModel.setupAnim for players (and their armour and cape models). */
     static void apply(HumanoidModel<?> model, AvatarRenderState s) {
         if (s.isInvisible) return;
+        long t0 = Perf.start();
+        try { applyTimed(model, s); } finally { Perf.stop(t0); }
+    }
+
+    private static void applyTimed(HumanoidModel<?> model, AvatarRenderState s) {
         UUID id = Cosmetics.uuidOf(s.id);
         if (id == null) return;
         Cosmetics.Look look = Cosmetics.forUuid(id);

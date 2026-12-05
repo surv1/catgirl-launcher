@@ -30,7 +30,7 @@ public final class Theme {
     public static final List<Preset> PRESETS = new ArrayList<>();
 
     private static File file;
-    private static long stamp = -1;
+    private static volatile long stamp = -1;
     private static volatile String id = "amethyst", name = "Voidscar Amethyst", particles = "motes";
     private static volatile int primary = 0xFF9333EA, accent = 0xFFC026D3;
     private static volatile boolean title = true, pause = true, loading = true;
@@ -61,14 +61,16 @@ public final class Theme {
         }
         file = FabricLoader.getInstance().getConfigDir().resolve("voidscar-theme.json").toFile();
         reloadIfChanged();
+        Io.every(1000, () -> reloadIfChanged(true));
     }
 
-    /** Every client tick (also on the title screen): pick up the launcher's changes. */
-    static void tick(int tick) {
-        if (tick % 20 == 0) reloadIfChanged();
-    }
+    /** Picks up the launcher's changes: read on the background thread, applied on the game thread. */
+    static void tick(int tick) { /* nothing: see init */ }
 
-    private static void reloadIfChanged() {
+    private static void reloadIfChanged() { reloadIfChanged(false); }
+
+    /** Reads and parses the file here; with handOver, the values are set on the game thread. */
+    private static void reloadIfChanged(boolean handOver) {
         long s = file != null && file.isFile() ? file.lastModified() : 0;
         if (s == stamp) return;
         stamp = s;
@@ -77,16 +79,19 @@ public final class Theme {
             JsonObject o = JsonParser.parseString(Files.readString(file.toPath(), StandardCharsets.UTF_8)).getAsJsonObject();
             String newId = Cosmetics.str(o, "theme");
             Preset p = preset(newId);
-            id = p != null ? p.id() : "custom";
-            name = Cosmetics.str(o, "name").isEmpty() ? (p != null ? p.name() : "Custom") : Cosmetics.str(o, "name");
-            primary = hex(Cosmetics.str(o, "primary"), p != null ? p.primary() : 0x9333EA);
-            accent = hex(Cosmetics.str(o, "accent"), p != null ? p.accent() : 0xC026D3);
+            String nId = p != null ? p.id() : "custom";
+            String nName = Cosmetics.str(o, "name").isEmpty() ? (p != null ? p.name() : "Custom") : Cosmetics.str(o, "name");
+            int nPrimary = hex(Cosmetics.str(o, "primary"), p != null ? p.primary() : 0x9333EA);
+            int nAccent = hex(Cosmetics.str(o, "accent"), p != null ? p.accent() : 0xC026D3);
             String part = Cosmetics.str(o, "particles");
-            particles = List.of("motes", "embers", "dust", "none").contains(part) ? part : p != null ? p.particles() : "motes";
-            title = bool(o, "titleScreen");
-            pause = bool(o, "pauseMenu");
-            loading = bool(o, "loadingScreen");
-            changedAt = System.currentTimeMillis();
+            String nParticles = List.of("motes", "embers", "dust", "none").contains(part) ? part : p != null ? p.particles() : "motes";
+            boolean nTitle = bool(o, "titleScreen"), nPause = bool(o, "pauseMenu"), nLoading = bool(o, "loadingScreen");
+            Runnable apply = () -> {
+                id = nId; name = nName; primary = nPrimary; accent = nAccent; particles = nParticles;
+                title = nTitle; pause = nPause; loading = nLoading;
+                changedAt = System.currentTimeMillis();
+            };
+            if (handOver) net.minecraft.client.Minecraft.getInstance().execute(apply); else apply.run();
         } catch (Exception e) {
             VoidscarCosmetics.LOG.warn("[Voidscar] Couldn't read voidscar-theme.json: {}", e.toString());
         }
@@ -98,7 +103,7 @@ public final class Theme {
         id = p.id(); name = p.name(); particles = p.particles();
         if (!"custom".equals(p.id())) { primary = p.primary(); accent = p.accent(); }
         changedAt = System.currentTimeMillis();
-        save();
+        Io.run(Theme::save);
     }
 
     static Preset next() {

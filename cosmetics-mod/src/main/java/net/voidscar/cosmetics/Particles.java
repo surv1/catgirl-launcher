@@ -12,12 +12,15 @@ import net.minecraft.world.entity.player.Player;
  */
 final class Particles {
     private static final RandomSource R = RandomSource.create();
-    /** Particles only for players this close to the camera (blocks). */
-    static final double RANGE = 24;
+    /** Particles only for players this close to the camera (blocks), and in front of it. */
+    static final double RANGE = 20;
     /** At most this many a tick in all, and this many a second from any one player. */
     private static final int PER_TICK = 160, PER_PLAYER_SECOND = 90;
     private static int leftThisTick = PER_TICK;
-    private static final java.util.Map<Integer, int[]> PER_PLAYER = new java.util.HashMap<>(); // entity id -> {second, count}
+    // entity id -> {second, count}; a primitive-keyed map (no boxing per spawn)
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<int[]> PER_PLAYER = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    // coloured dust settings, made once per colour and size
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<DustParticleOptions> DUST = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
 
     private Particles() {}
 
@@ -28,7 +31,8 @@ final class Particles {
 
     static void spawn(ClientLevel level, Player pl, Anim.Fx f, int primary, int accent, float bloom) {
         int sec = (int) (System.currentTimeMillis() / 1000);
-        int[] c = PER_PLAYER.computeIfAbsent(pl.getId(), k -> new int[2]);
+        int[] c = PER_PLAYER.get(pl.getId());
+        if (c == null) { c = new int[2]; PER_PLAYER.put(pl.getId(), c); }
         if (c[0] != sec) { c[0] = sec; c[1] = 0; }
         int count = Math.min(f.count(), Math.min(leftThisTick, PER_PLAYER_SECOND - c[1]));
         if (count <= 0) return;
@@ -81,6 +85,18 @@ final class Particles {
 
     private static void dust(ClientLevel level, boolean dark, int color, float size, double x, double y, double z, double vx, double vy, double vz) {
         if (dark) level.addParticle(ParticleTypes.SMOKE, x, y, z, vx, vy, vz);
-        else level.addParticle(new DustParticleOptions(0xFF000000 | (color & 0xFFFFFF), Math.max(0.3F, Math.min(2.5F, size))), x, y, z, vx, vy, vz);
+        else level.addParticle(dust(color, size), x, y, z, vx, vy, vz);
+    }
+
+    private static DustParticleOptions dust(int color, float size) {
+        int q = Math.round(Math.max(0.3F, Math.min(2.5F, size)) * 10);
+        long key = ((long) (color & 0xFFFFFF) << 8) | q;
+        DustParticleOptions o = DUST.get(key);
+        if (o == null) {
+            if (DUST.size() > 512) DUST.clear();
+            o = new DustParticleOptions(0xFF000000 | (color & 0xFFFFFF), q / 10F);
+            DUST.put(key, o);
+        }
+        return o;
     }
 }

@@ -21,7 +21,8 @@ import net.minecraft.resources.Identifier;
  */
 public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     static final int SCAR = 0xFFF43F5E;
-    static final double FAR = 64, NEAR = 24;
+    /** Cosmetics (and their particles) are drawn only for players within this many blocks of the camera. */
+    static final double RANGE = 20;
     private static final Quaternionf Q = new Quaternionf(); // reused for every rotation (render thread only)
     private static final RenderType TYPE = RenderTypes.entityCutoutNoCull(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "textures/entity/grain.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -33,12 +34,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector out, int light, AvatarRenderState s, float yRot, float xRot) {
         if (s.isInvisible || s.isSpectator) return;
-        // far away, cosmetics are a few pixels: not worth building (64 blocks); the effect and its
-        // particle-like pieces stop at 24 blocks
-        if (s.distanceToCameraSq > FAR * FAR) return;
+        // strictly 20 blocks; the game has already left out players outside the camera's view
+        if (s.distanceToCameraSq > RANGE * RANGE) return;
+        long t0 = Perf.start();
         Cosmetics.Look look = Cosmetics.forEntity(s.id);
-        if (look == null) return;
-        boolean near = s.distanceToCameraSq <= NEAR * NEAR;
+        if (look == null) { Perf.stop(t0); return; }
+        Perf.drewPlayer();
         int overlay = LivingEntityRenderer.getOverlayCoords(s, 0.0F);
         float t = s.ageInTicks;
         int seed = s.id;
@@ -47,63 +48,113 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         PlayerModel model = getParentModel();
         Cosmetics.Part horns = look.horns(), crown = look.crown(), cloak = look.cloak(), scarf = look.scarf(), wings = look.wings(), aura = look.aura(), visor = look.visor();
 
+        // one submit for everything on the head, one for everything on the body, one for the aura:
+        // each is a pooled Job (no lambda, no new object per frame)
         if ((crown.on() || horns.on() || visor.on()) && model.head.visible) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.head.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> {
-                if (visor.on()) visor(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
-                    visor.color(), glowc(visor.second(), visor.glow()), t + (seed % 40));
-                if (horns.on()) horns(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                    horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
-                if (crown.on()) {
-                    Mesh g = Mesh.get(0, pose, vc, FULL_BRIGHT, overlay);
-                    int c = glowc(crown.color(), crown.glow());
-                    if (crown.style() == 1) halo(g, c, t + (seed % 60));
-                    else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
-                }
-            });
+            out.submitCustomGeometry(poses, TYPE, Job.get(Job.HEAD, look, light, overlay, t, seed));
             poses.popPose();
         }
-        if (cloak.on() && model.body.visible) {
-            float swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
-            float sideDeg = s.capeLean2 / 2F;
-            float bend = 0.2F + Math.min(0.6F, Math.max(0F, s.capeFlap) * 0.02F);
-            float ct = t + (seed % 30);
+        boolean body = model.body.visible && (cloak.on() || scarf.on() || wings.on());
+        if (body) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.body.translateAndRotate(poses);
-            Cosmetics.CapePicture pic = look.capePicture();
-            Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
-            boolean picture = tex != null;
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct));
-            if (picture) {
-                int frames = pic.frames();
-                int frame = (int) ((System.currentTimeMillis() / pic.delay()) % frames);
-                out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
+            Job j = Job.get(Job.BODY, look, light, overlay, t, seed);
+            j.walk = walk;
+            if (cloak.on()) {
+                j.swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
+                j.sideDeg = s.capeLean2 / 2F;
+                j.bend = 0.2F + Math.min(0.6F, Math.max(0F, s.capeFlap) * 0.02F);
+                j.ct = t + (seed % 30);
+                Cosmetics.CapePicture pic = look.capePicture();
+                Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
+                j.picture = tex != null;
+                out.submitCustomGeometry(poses, TYPE, j);
+                if (tex != null) {
+                    Job p = Job.get(Job.PICTURE, look, light, overlay, t, seed);
+                    p.swingDeg = j.swingDeg; p.sideDeg = j.sideDeg; p.bend = j.bend; p.ct = j.ct;
+                    p.frames = pic.frames();
+                    p.frame = (int) ((System.currentTimeMillis() / pic.delay()) % p.frames);
+                    out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), p);
+                }
+            } else {
+                out.submitCustomGeometry(poses, TYPE, j);
             }
             poses.popPose();
         }
-        if (scarf.on() && model.body.visible) {
-            poses.pushPose();
-            model.root().translateAndRotate(poses);
-            model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk));
-            poses.popPose();
+        if (aura.on() && s.distanceToCameraSq <= Particles.RANGE * Particles.RANGE) {
+            out.submitCustomGeometry(poses, TYPE, Job.get(Job.AURA, look, light, overlay, t, seed));
         }
-        if (wings.on() && model.body.visible) {
-            poses.pushPose();
-            model.root().translateAndRotate(poses);
-            model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90)));
-            poses.popPose();
+        Perf.stop(t0);
+    }
+
+    /**
+     * One submitted piece of geometry, kept in a small free list: taken when submitted, handed back
+     * once the game has drawn it (the same frame), so no objects are made per frame.
+     */
+    private static final class Job implements SubmitNodeCollector.CustomGeometryRenderer {
+        static final int HEAD = 0, BODY = 1, AURA = 2, PICTURE = 3;
+        private static final java.util.ArrayDeque<Job> FREE = new java.util.ArrayDeque<>();
+        int kind, light, overlay, seed, frame, frames;
+        float t, walk, swingDeg, sideDeg, bend, ct;
+        boolean picture;
+        Cosmetics.Look look;
+
+        static Job get(int kind, Cosmetics.Look look, int light, int overlay, float t, int seed) {
+            Job j = FREE.poll();
+            if (j == null) j = new Job();
+            j.kind = kind; j.look = look; j.light = light; j.overlay = overlay; j.t = t; j.seed = seed;
+            j.picture = false;
+            return j;
         }
-        if (aura.on() && near) {
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
-                aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100)));
+
+        @Override
+        public void render(PoseStack.Pose pose, VertexConsumer vc) {
+            long t0 = Perf.start();
+            try { draw(pose, vc); }
+            finally {
+                look = null;
+                if (FREE.size() < 512) FREE.push(this);
+                Perf.stop(t0);
+            }
+        }
+
+        private void draw(PoseStack.Pose pose, VertexConsumer vc) {
+            Cosmetics.Look l = look;
+            switch (kind) {
+                case HEAD -> {
+                    Cosmetics.Part visor = l.visor(), horns = l.horns(), crown = l.crown();
+                    if (visor.on()) visor(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
+                        visor.color(), glowc(visor.second(), visor.glow()), t + (seed % 40));
+                    if (horns.on()) horns(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
+                    if (crown.on()) {
+                        Mesh g = Mesh.get(0, pose, vc, FULL_BRIGHT, overlay);
+                        int c = glowc(crown.color(), crown.glow());
+                        if (crown.style() == 1) halo(g, c, t + (seed % 60));
+                        else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
+                    }
+                }
+                case BODY -> {
+                    Cosmetics.Part cloak = l.cloak(), scarf = l.scarf(), wings = l.wings();
+                    if (cloak.on()) cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct);
+                    if (scarf.on()) scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk);
+                    if (wings.on()) wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90));
+                }
+                case AURA -> {
+                    Cosmetics.Part aura = l.aura();
+                    aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
+                        aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100));
+                }
+                case PICTURE -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0);
+                default -> { }
+            }
         }
     }
 
