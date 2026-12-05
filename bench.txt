@@ -1,0 +1,12 @@
+[08:09:53] [Render thread/INFO]: [Voidscar] bench fps=23 alloc=10.8 frame_max=49.9 players=5 looks=true
+[08:09:54] [Render thread/INFO]: [Voidscar] bench fps=25 alloc=9.7 frame_max=51.0 players=5 looks=true
+[08:09:55] [Render thread/INFO]: [Voidscar] bench fps=25 alloc=7.1 frame_max=60.8 players=5 looks=true
+[08:09:56] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=5.6 frame_max=47.2 players=5 looks=true
+[08:09:57] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=5.4 frame_max=54.7 players=5 looks=true
+[08:09:58] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=5.3 frame_max=36.4 players=5 looks=true
+[08:09:59] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=5.1 frame_max=55.7 players=5 looks=true
+[08:10:00] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=5.2 frame_max=35.9 players=5 looks=true
+[08:10:01] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=5.2 frame_max=48.6 players=5 looks=true
+[08:10:02] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=5.2 frame_max=44.0 players=5 looks=true
+[08:10:03] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=5.0 frame_max=59.2 players=5 looks=true
+[08:10:04] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=5.1 frame_max=53.7 players=5 looks=true
