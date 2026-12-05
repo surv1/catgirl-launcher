@@ -232,15 +232,19 @@ def main():
     app = os.path.join(ROOT, 'src/renderer/assets/sounds')  # the launcher's wardrobe previews them too
     os.makedirs(app, exist_ok=True)
     os.makedirs(os.path.join(game, 'sounds/emote'), exist_ok=True); os.makedirs(web, exist_ok=True)
-    sounds = {}
+    sounds, peaks = {}, {}
     for eid, make in MAKERS.items():
         x = make()
+        # the website draws each sound's waveform from these (96 bars, 0..1)
+        bars = np.array_split(np.abs(x), 96)
+        p = np.array([b.max() for b in bars]); peaks[eid] = [round(float(v), 3) for v in p / (p.max() or 1)]
         encode(x, os.path.join(game, 'sounds/emote', f'{eid}.ogg'), 'ogg')
         encode(x, os.path.join(web, f'{eid}.ogg'), 'ogg')
         encode(x, os.path.join(web, f'{eid}.mp3'), 'mp3')
         encode(x, os.path.join(app, f'{eid}.ogg'), 'ogg')
         sounds[f'emote.{eid}'] = {'subtitle': 'subtitles.voidscar.emote', 'sounds': [{'name': f'voidscar:emote/{eid}', 'attenuation_distance': 24}]}
         print(f'{eid:18} {len(x) / SR:4.2f}s')
+    with open(os.path.join(web, 'peaks.json'), 'w') as f: json.dump(peaks, f, separators=(',', ':'))
     with open(os.path.join(game, 'sounds.json'), 'w') as f: json.dump(sounds, f, indent=2); f.write('\n')
     for d in (web, app):
       with open(os.path.join(d, 'LICENSE.txt'), 'w') as f:

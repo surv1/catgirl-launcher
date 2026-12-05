@@ -136,7 +136,7 @@ function performanceHtml() {
         <div class="ram-notes" id="ramNotes"></div>
         <div class="ram-actions"><button class="ghost small" id="ramAuto">Pick for this PC</button><span class="muted">Instances can use their own amount in the Inspector.</span></div>
       </div>`)
-    + group('While you play', toggle('performance', 'ecoMode', 'Eco Mode in-game', 'Pauses the 3D stage, glow and animations while Minecraft is running, so the launcher uses next to no CPU or GPU.')
+    + group('While you play', toggle('performance', 'ecoMode', 'Eco Mode in-game', 'The 3D stage always stops while Minecraft runs. This also stops the glow and animations, so the launcher uses next to no CPU or GPU.')
       + seg('performance', 'afterLaunch', [['minimize', 'Minimise'], ['keep', 'Keep open'], ['close', 'Close']], 'When the game starts', 'Closing the launcher never closes Minecraft.'))
     + group('Mods', toggle('performance', 'autoFpsPack', 'Auto-install FPS Pack', 'New Fabric instances get Sodium, Lithium, FerriteCore, ImmediatelyFast and Entity Culling for their Minecraft version.'));
 }
