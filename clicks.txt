@@ -1,0 +1,18 @@
+click mod:coords at 271 184
+click mod:sprint at 502 234
+click mod:fullbright at 271 334
+click mod:hitcolor at 502 334
+click mod:freelook at 502 284
+click gear:hitcolor at 570 334
+click back at 187 29
+click gear:keystrokes at 570 134
+click back at 187 29
+click tab:HUD Editor at 75 106
+click tab:Cosmetics at 75 138
+click tab:Emotes at 75 170
+click tab:Themes at 75 202
+click theme:crimson at 502 101
+click theme:abyssal at 271 185
+click theme:amethyst at 271 101
+click tab:HUD Editor at 75 106
+click hud:open at 224 147
