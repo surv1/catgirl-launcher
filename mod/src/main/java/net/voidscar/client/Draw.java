@@ -111,13 +111,18 @@ final class Draw {
         ring(g, x - 3, y - 3, w + 6, h + 6, r + 3, fade(alpha(color, 0x0C), k));
     }
 
-    /** Toggle pill (22x12): k is how "on" it is (0..1, from its spring). */
+    /** Toggle pill (22x12): k is how "on" it is (0..1, smoothed, see Smooth). */
     static void pill(GuiGraphics g, int x, int y, float k, float hover, float alpha) {
         int track = mix(mix(0x2EFFFFFF, 0x40FFFFFF, hover), alpha(accent, 0xF0), k);
         round(g, x, y, 22, 12, 6, fade(track, alpha));
         if (k > 0.05F) gloss(g, x, y, 22, 6, fade(alpha(0xFFFFFF, Math.round(0x30 * k)), alpha));
-        int kx = Math.round(x + 2 + k * 10);
+        // the knob glides at sub-pixel positions, so it's smooth however high the frame rate
+        float kxF = x + 2 + k * 10;
+        int kx = (int) Math.floor(kxF);
+        g.pose().pushMatrix();
+        g.pose().translate(kxF - kx, 0);
         round(g, kx, y + 2, 8, 8, 4, fade(0xFFFFFFFF, alpha));
+        g.pose().popMatrix();
     }
 
     // ---------------------------------------------------------------- text
@@ -159,104 +164,5 @@ final class Draw {
         int width() { build(); return width; }
         void draw(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), comp, x, y, color, false); }
         void drawShadow(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), comp, x, y, color, true); }
-    }
-
-    // ---------------------------------------------------------------- little pixel glyphs (7x7)
-    static final String[] GEAR = {
-        "..#.#..",
-        ".#####.",
-        "##...##",
-        ".#...#.",
-        "##...##",
-        ".#####.",
-        "..#.#..",
-    };
-    static final String[] BACK = {
-        "...#...",
-        "..#....",
-        ".#.....",
-        "#######",
-        ".#.....",
-        "..#....",
-        "...#...",
-    };
-    static final String[] LEFT = {"..#", ".#.", "#..", ".#.", "..#"};
-    static final String[] RIGHT = {"#..", ".#.", "..#", ".#.", "#.."};
-    static final String[] CHECK = {
-        "......#",
-        ".....#.",
-        "#...#..",
-        ".#.#...",
-        "..#....",
-    };
-
-    static void glyph(GuiGraphics g, String[] rows, int x, int y, int color) { glyph(g, rows, x, y, color, 1); }
-
-    /** A glyph drawn with each dot px x px (module icons use 2). */
-    static void glyph(GuiGraphics g, String[] rows, int x, int y, int color, int px) {
-        for (int r = 0; r < rows.length; r++) {
-            String row = rows[r];
-            int run = -1;
-            for (int c = 0; c <= row.length(); c++) {
-                boolean on = c < row.length() && row.charAt(c) == '#';
-                if (on && run < 0) run = c;
-                if (!on && run >= 0) { g.fill(x + run * px, y + r * px, x + c * px, y + (r + 1) * px, color); run = -1; }
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------- module icons (11 wide, drawn at 2x)
-    static final String[] I_FPS = {
-        "...#####...", "..#.....#..", ".#.......#.", "#.......#.#", "#......#..#",
-        "#.....#...#", "#....##...#", "#....##...#", ".#.......#.", "..#######..",
-    };
-    static final String[] I_PING = {
-        ".........##", ".........##", "......##.##", "......##.##", "...##.##.##",
-        "...##.##.##", "##.##.##.##", "##.##.##.##", "##.##.##.##",
-    };
-    static final String[] I_CPS = {
-        "..#######..", ".#...#...#.", ".#...#...#.", ".#...#...#.", ".#########.",
-        ".#.......#.", ".#.......#.", ".#.......#.", "..#.....#..", "...#####...",
-    };
-    static final String[] I_KEYS = {
-        "....###....", "....#.#....", "....###....", "...........",
-        "###.###.###", "#.#.#.#.#.#", "###.###.###", "...........", "..#######..", "..#######..",
-    };
-    static final String[] I_COORDS = {
-        "...#####...", "..#######..", ".###...###.", ".###...###.", ".#########.",
-        "..#######..", "...#####...", "....###....", ".....#.....",
-    };
-    static final String[] I_ARMOR = {
-        ".###...###.", "#####.#####", "###########", ".#########.", "..#######..",
-        "..#######..", "..#######..", "..###.###..",
-    };
-    static final String[] I_POTION = {
-        "....###....", "....#.#....", "...#...#...", "..#.....#..", ".#.......#.",
-        ".#########.", ".#########.", ".#########.", "..#######..",
-    };
-    static final String[] I_SPRINT = {
-        "##...##....", ".##...##...", "..##...##..", "...##...##.", "..##...##..", ".##...##...", "##...##....",
-    };
-    static final String[] I_ZOOM = {
-        "..####.....", ".#....#....", "#......#...", "#......#...", "#......#...",
-        ".#....#....", "..####.#...", ".......##..", "........##.", ".........##",
-    };
-    static final String[] I_EYE = {
-        "...#####...", ".##.....##.", "#...###...#", "#..#####..#", "#...###...#", ".##.....##.", "...#####...",
-    };
-    static final String[] I_SUN = {
-        ".....#.....", "..#..#..#..", "...#...#...", "....###....", "##.#####.##",
-        "....###....", "...#...#...", "..#..#..#..", ".....#.....",
-    };
-    static final String[] I_SWORD = {
-        ".........##", "........###", ".......###.", "......###..", ".#...###...",
-        "..#.###....", "...###.....", "..#.#......", ".#...#.....", "#..........",
-    };
-
-    /** The Voidscar mark: a small diamond with a scar through it. */
-    static void mark(GuiGraphics g, int x, int y, int color, float k) {
-        for (int i = 0; i < 6; i++) g.fill(x + 5 - i, y + i, x + 7 + i, y + i + 1, fade(color, k));
-        for (int i = 0; i < 6; i++) g.fill(x + i, y + 6 + i, x + 12 - i, y + 7 + i, fade(color, k));
-        g.fill(x + 5, y + 3, x + 7, y + 10, fade(0xFF0B0A12, k));
     }
 }

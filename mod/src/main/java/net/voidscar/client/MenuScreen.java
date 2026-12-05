@@ -12,8 +12,9 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The Right Shift menu: a 640 x 400 glass window (smaller if your screen is) with a 135px rail of
  * tabs on the left. Nothing here exists or runs until you open it; the background is blurred once
- * for the whole window (Minecraft's own blur pass), never per card. All motion is springs on
- * System.nanoTime(), so it moves the same at 30 or 1000 FPS.
+ * for the whole window (Minecraft's own blur pass), never per card. All motion is exponential
+ * smoothing on System.nanoTime() (see Smooth), so it moves the same at 30 or 1,500 FPS. Icons are
+ * Lucide, baked into sprite atlases (see Icons).
  */
 final class MenuScreen extends Screen {
     enum Tab { MODULES("Modules"), HUD("HUD Editor"), COSMETICS("Cosmetics"), EMOTES("Emotes"), THEMES("Themes");
@@ -24,15 +25,15 @@ final class MenuScreen extends Screen {
     static final int MAX_W = 640, MAX_H = 400, RAIL = 135, ROW = 44, GAP = 6;
 
     // motion
-    private final Spring open = new Spring(0, 260, 0.82F);
-    private final Spring tabY = new Spring(0, 520, 0.86F);
-    private final Spring tabIn = new Spring(1, 240, 1F);
-    private final Spring scroll = new Spring(0, 320, 1F);
-    private final Spring[] tabHover = new Spring[TABS.length];
-    private final Spring[] slotHover = new Spring[8];
-    private final Spring[] themeHover = new Spring[Draw.THEMES.length];
-    private final Spring closeHover = new Spring(0, 420, 1F), othersToggle = new Spring(0, 380, 0.72F);
-    private final Spring[] btnHover = new Spring[4];
+    private final Smooth open = new Smooth(0);
+    private final Smooth tabY = new Smooth(0);
+    private final Smooth tabIn = new Smooth(1);
+    private final Smooth scroll = new Smooth(0);
+    private final Smooth[] tabHover = new Smooth[TABS.length];
+    private final Smooth[] slotHover = new Smooth[8];
+    private final Smooth[] themeHover = new Smooth[Draw.THEMES.length];
+    private final Smooth closeHover = new Smooth(0), othersToggle = new Smooth(0);
+    private final Smooth[] btnHover = new Smooth[4];
 
     private Tab tab = lastTab;
     private Module settingsFor = null;
@@ -81,10 +82,10 @@ final class MenuScreen extends Screen {
 
     MenuScreen() {
         super(Component.literal("Voidscar"));
-        for (int i = 0; i < TABS.length; i++) tabHover[i] = new Spring(0, 420, 1F);
-        for (int i = 0; i < 8; i++) { slotHover[i] = new Spring(0, 420, 1F); emoteNames[i] = new Draw.Label(false, true); }
-        for (int i = 0; i < themeHover.length; i++) themeHover[i] = new Spring(0, 420, 1F);
-        for (int i = 0; i < btnHover.length; i++) btnHover[i] = new Spring(0, 420, 1F);
+        for (int i = 0; i < TABS.length; i++) tabHover[i] = new Smooth(0);
+        for (int i = 0; i < 8; i++) { slotHover[i] = new Smooth(0); emoteNames[i] = new Draw.Label(false, true); }
+        for (int i = 0; i < themeHover.length; i++) themeHover[i] = new Smooth(0);
+        for (int i = 0; i < btnHover.length; i++) btnHover[i] = new Smooth(0);
         open.to(1);
         tabY.snap(tab.ordinal());
         enterTab(tab);
@@ -183,8 +184,7 @@ final class MenuScreen extends Screen {
         closeHover.to(in(mx, my, cb) ? 1 : 0);
         float ch = closeHover.value();
         if (ch > 0.01F) Draw.round(g, cb[0], cb[1], cb[2], cb[3], 5, Draw.fade(Draw.alpha(0xFFFFFF, Math.round(0x18 * ch)), k));
-        int xc = Draw.fade(Draw.mix(Draw.SUB, Draw.TEXT, ch), k);
-        for (int i = 0; i < 7; i++) { g.fill(cb[0] + 4 + i, cb[1] + 4 + i, cb[0] + 5 + i, cb[1] + 5 + i, xc); g.fill(cb[0] + 10 - i, cb[1] + 4 + i, cb[0] + 11 - i, cb[1] + 5 + i, xc); }
+        Icons.draw(g, Icons.CLOSE, cb[0] + 2, cb[1] + 2, 12, Draw.fade(Draw.mix(Draw.SUB, Draw.TEXT, ch), k));
 
         // the open tab slides and fades in
         float t = tabIn.value();
@@ -206,17 +206,21 @@ final class MenuScreen extends Screen {
 
     private void rail(GuiGraphics g, int mx, int my, float k) {
         int x0 = x0(), y0 = y0();
-        Draw.mark(g, x0 + 16, y0 + 17, Draw.accent, k);
+        Icons.draw(g, Icons.MARK, x0 + 14, y0 + 13, 15, Draw.fade(Draw.accent, k));
         BRAND.draw(g, x0 + 34, y0 + 15, Draw.fade(Draw.TEXT, k));
         BRAND_SUB.draw(g, x0 + 34 + BRAND.width() + 4, y0 + 15, Draw.fade(Draw.SUB, k));
-        // the active pill rides a spring between tabs
+        // the active pill glides between tabs (exponential smoothing), drawn at sub-pixel positions
         float ty = tabY.value();
         int[] b0 = tabBox(0);
-        int py = Math.round(b0[1] + ty * 32);
+        float pyF = b0[1] + ty * 32;
+        int py = (int) Math.floor(pyF);
+        g.pose().pushMatrix();
+        g.pose().translate(0, pyF - py);
         Draw.round(g, b0[0], py, b0[2], b0[3], 7, Draw.fade(Draw.alpha(Draw.accent, 0x2E), k));
         Draw.ring(g, b0[0], py, b0[2], b0[3], 7, Draw.fade(Draw.alpha(Draw.accent, 0x5A), k));
         Draw.gloss(g, b0[0], py, b0[2], 7, Draw.fade(Draw.GLOSS, k));
         g.fill(b0[0] + 1, py + 8, b0[0] + 3, py + b0[3] - 8, Draw.fade(Draw.accent, k));
+        g.pose().popMatrix();
         for (int i = 0; i < TABS.length; i++) {
             int[] b = tabBox(i);
             boolean active = TABS[i] == tab;
@@ -225,19 +229,13 @@ final class MenuScreen extends Screen {
             if (hv > 0.01F) Draw.round(g, b[0], b[1], b[2], b[3], 7, Draw.fade(Draw.alpha(0xFFFFFF, Math.round(0x12 * hv)), k));
             float near = Math.max(0F, 1F - Math.abs(ty - i));
             int c = Draw.mix(Draw.mix(Draw.SUB, Draw.TEXT, hv), Draw.TEXT, near);
-            Draw.glyph(g, TAB_ICONS[i], b[0] + 11, b[1] + 10, Draw.fade(Draw.mix(c, Draw.accent, near), k));
-            TABS[i].label.draw(g, b[0] + 26, b[1] + 10, Draw.fade(c, k));
+            Icons.draw(g, TAB_ICON[i], b[0] + 9, b[1] + 7, 14, Draw.fade(Draw.mix(c, Draw.accent, near), k));
+            TABS[i].label.draw(g, b[0] + 29, b[1] + 10, Draw.fade(c, k));
         }
         CLOSE_HINT.draw(g, x0 + 14, y0 + winH() - 22, Draw.fade(Draw.DIM, k));
     }
 
-    private static final String[][] TAB_ICONS = {
-        {"##.##", "##.##", ".....", "##.##", "##.##"},
-        {"#####", "#...#", "#.#.#", "#...#", "#####"},
-        {"#...#", "#####", ".###.", ".###.", ".###."},
-        {".###.", "#.#.#", "#####", "#...#", ".###."},
-        {"..#..", ".###.", "#####", "#####", ".###."},
-    };
+    private static final int[] TAB_ICON = {Icons.TAB_MODULES, Icons.TAB_HUD, Icons.TAB_COSMETICS, Icons.TAB_EMOTES, Icons.TAB_THEMES};
 
     private void header(GuiGraphics g, Draw.Label title, Draw.Label sub, float k) {
         int x = cx(), y = y0() + 14;
@@ -285,14 +283,13 @@ final class MenuScreen extends Screen {
             // icon badge
             Draw.round(g, r[0] + 8, r[1] + 8, 28, 28, 7, Draw.fade(Draw.mix(0x14FFFFFF, Draw.alpha(Draw.accent, 0x48), tk), k));
             Draw.gloss(g, r[0] + 8, r[1] + 8, 28, 7, Draw.fade(Draw.alpha(0xFFFFFF, 0x1C), k));
-            int iw = m.icon[0].length() * 2, ih = m.icon.length * 2;
-            Draw.glyph(g, m.icon, r[0] + 8 + (28 - iw) / 2, r[1] + 8 + (28 - ih) / 2, Draw.fade(Draw.mix(Draw.SUB, 0xFFFFFFFF, Math.max(tk, hv * 0.6F)), k), 2);
+            Icons.draw(g, m.icon, r[0] + 14, r[1] + 14, 16, Draw.fade(Draw.mix(Draw.SUB, 0xFFFFFFFF, Math.max(tk, hv * 0.6F)), k));
             m.name.draw(g, r[0] + 44, r[1] + 10, Draw.fade(Draw.TEXT, k));
             m.sub.draw(g, r[0] + 44, r[1] + 24, Draw.fade(Draw.SUB, k));
             if (m.options.length > 0) {
                 int[] gb = gearBox(r);
                 if (gk > 0.01F) Draw.round(g, gb[0], gb[1], gb[2], gb[3], 5, Draw.fade(Draw.alpha(0xFFFFFF, Math.round(0x1A * gk)), k));
-                Draw.glyph(g, Draw.GEAR, gb[0] + 6, gb[1] + 7, Draw.fade(Draw.mix(Draw.DIM, Draw.TEXT, Math.max(gk, hv * 0.5F)), k));
+                Icons.draw(g, Icons.GEAR, gb[0] + 3, gb[1] + 4, 12, Draw.fade(Draw.mix(Draw.DIM, Draw.TEXT, Math.max(gk, hv * 0.5F)), k));
             }
             int[] pb = pillBox(r);
             Draw.pill(g, pb[0], pb[1], tk, hv, k);
@@ -325,7 +322,7 @@ final class MenuScreen extends Screen {
         int x = cx(), y = y0() + 14;
         int[] back = backBox();
         boolean bh = in(mx, my, back);
-        Draw.glyph(g, Draw.BACK, x, y + 4, Draw.fade(bh ? Draw.TEXT : Draw.SUB, k));
+        Icons.draw(g, Icons.BACK, x - 3, y + 2, 12, Draw.fade(bh ? Draw.TEXT : Draw.SUB, k));
         BACK.draw(g, x + 11, y + 4, Draw.fade(bh ? Draw.TEXT : Draw.SUB, k));
         g.pose().pushMatrix();
         g.pose().translate(x, y + 17);
@@ -366,9 +363,9 @@ final class MenuScreen extends Screen {
                     } else {
                         Draw.Label v = op.choices[Math.round(op.value)];
                         int vx = right - 8 - v.width();
-                        Draw.glyph(g, Draw.RIGHT, right - 3, b[1] + 13, Draw.fade(Draw.mix(Draw.DIM, Draw.accent, hv), k));
+                        Icons.draw(g, Icons.RIGHT, right - 7, b[1] + 11, 10, Draw.fade(Draw.mix(Draw.DIM, Draw.accent, hv), k));
                         v.draw(g, vx, b[1] + 12, Draw.fade(Draw.TEXT, k));
-                        Draw.glyph(g, Draw.LEFT, vx - 9, b[1] + 13, Draw.fade(Draw.mix(Draw.DIM, Draw.accent, hv), k));
+                        Icons.draw(g, Icons.LEFT, vx - 12, b[1] + 11, 10, Draw.fade(Draw.mix(Draw.DIM, Draw.accent, hv), k));
                     }
                 }
                 case SLIDER -> {
@@ -389,7 +386,7 @@ final class MenuScreen extends Screen {
             row(g, b, 0, 0, k);
             POSITION.draw(g, b[0] + 12, b[1] + 12, Draw.fade(Draw.TEXT, k));
             int[] eb = editBox(b);
-            button(g, eb, EDIT, true, in(mx, my, eb), 0, k);
+            button(g, eb, Icons.MOVE, EDIT, true, in(mx, my, eb), 0, k);
         }
         g.disableScissor();
         scrollbar(g, k);
@@ -421,25 +418,32 @@ final class MenuScreen extends Screen {
         int[] ob = openEditorBox(), rb = resetBox();
         btnHover[0].to(in(mx, my, ob) ? 1 : 0);
         btnHover[1].to(in(mx, my, rb) ? 1 : 0);
-        button(g, ob, OPEN_EDITOR, true, false, btnHover[0].value(), k);
-        button(g, rb, RESET, false, false, btnHover[1].value(), k);
+        button(g, ob, Icons.MOVE, OPEN_EDITOR, true, false, btnHover[0].value(), k);
+        button(g, rb, Icons.RESET, RESET, false, false, btnHover[1].value(), k);
         int[] gr = gridRow();
         row(g, gr, in(mx, my, gr) ? 1 : 0, 0, k);
         GRID.draw(g, gr[0] + 12, gr[1] + 12, Draw.fade(Draw.TEXT, k));
         if (Settings.grid != lastGrid) { lastGrid = Settings.grid; GRID_V.set(Settings.grid == 0 ? "Off" : Settings.grid + " px"); }
         int right = gr[0] + gr[2] - 12, vx = right - 8 - GRID_V.width();
-        Draw.glyph(g, Draw.RIGHT, right - 3, gr[1] + 13, Draw.fade(Draw.SUB, k));
+        Icons.draw(g, Icons.RIGHT, right - 7, gr[1] + 11, 10, Draw.fade(Draw.SUB, k));
         GRID_V.draw(g, vx, gr[1] + 12, Draw.fade(Draw.TEXT, k));
-        Draw.glyph(g, Draw.LEFT, vx - 9, gr[1] + 13, Draw.fade(Draw.SUB, k));
+        Icons.draw(g, Icons.LEFT, vx - 12, gr[1] + 11, 10, Draw.fade(Draw.SUB, k));
     }
 
     private void button(GuiGraphics g, int[] b, Draw.Label label, boolean primary, boolean hotNow, float hover, float k) {
+        button(g, b, -1, label, primary, hotNow, hover, k);
+    }
+
+    /** A glass button; with an icon, the icon and label are centred together. */
+    private void button(GuiGraphics g, int[] b, int icon, Draw.Label label, boolean primary, boolean hotNow, float hover, float k) {
         float hv = Math.max(hover, hotNow ? 1 : 0);
         int face = primary ? Draw.mix(Draw.alpha(Draw.accent, 0xE0), Draw.alpha(Draw.mix(Draw.accent, 0xFFFFFFFF, 0.15F), 0xFF), hv) : Draw.mix(Draw.CARD, Draw.CARD_HOVER, hv);
         Draw.round(g, b[0], b[1], b[2], b[3], 6, Draw.fade(face, k));
         if (!primary) Draw.ring(g, b[0], b[1], b[2], b[3], 6, Draw.fade(Draw.EDGE, k));
         Draw.gloss(g, b[0], b[1], b[2], 6, Draw.fade(primary ? 0x40FFFFFF : Draw.GLOSS, k));
-        label.draw(g, b[0] + (b[2] - label.width()) / 2, b[1] + (b[3] - 8) / 2, Draw.fade(Draw.TEXT, k));
+        int w = label.width() + (icon >= 0 ? 14 : 0), x = b[0] + (b[2] - w) / 2;
+        if (icon >= 0) { Icons.draw(g, icon, x, b[1] + (b[3] - 10) / 2, 10, Draw.fade(Draw.TEXT, k)); x += 14; }
+        label.draw(g, x, b[1] + (b[3] - 8) / 2, Draw.fade(Draw.TEXT, k));
     }
 
     // ---------------------------------------------------------------- Cosmetics
@@ -508,11 +512,13 @@ final class MenuScreen extends Screen {
             if (has) {
                 emoteNames[i].draw(g, r[0] + 44, r[1] + 10, Draw.fade(Draw.TEXT, k));
                 PLAY.draw(g, r[0] + 44, r[1] + 24, Draw.fade(Draw.mix(Draw.SUB, Draw.accent, hv), k));
+                // a play button that lights up on hover
+                Icons.draw(g, Icons.PLAY, r[0] + r[2] - 26, r[1] + 15, 14, Draw.fade(Draw.mix(Draw.DIM, Draw.TEXT, hv), k));
             } else EMPTY.draw(g, r[0] + 44, r[1] + 17, Draw.fade(Draw.DIM, k));
         }
         int[] sb = stopBox();
         btnHover[2].to(in(mx, my, sb) ? 1 : 0);
-        button(g, sb, STOP, false, false, btnHover[2].value(), k);
+        button(g, sb, Icons.STOP, STOP, false, false, btnHover[2].value(), k);
         WHEEL_HINT.draw(g, sb[0] + sb[2] + 10, sb[1] + 6, Draw.fade(Draw.DIM, k));
     }
 
@@ -542,7 +548,7 @@ final class MenuScreen extends Screen {
                 Draw.ring(g, r[0], r[1], r[2], r[3], 9, Draw.fade(Draw.alpha(t.accent(), 0xE0), k));
                 Draw.glow(g, r[0], r[1], r[2], r[3], 9, t.accent(), k);
                 Draw.round(g, r[0] + r[2] - 24, r[1] + 46, 14, 14, 7, Draw.fade(t.accent(), k));
-                Draw.glyph(g, Draw.CHECK, r[0] + r[2] - 21, r[1] + 51, Draw.fade(0xFFFFFFFF, k));
+                Icons.draw(g, Icons.CHECK, r[0] + r[2] - 22, r[1] + 48, 10, Draw.fade(0xFFFFFFFF, k));
             } else {
                 Draw.ring(g, r[0], r[1], r[2], r[3], 9, Draw.fade(Draw.mix(Draw.EDGE, Draw.alpha(t.accent(), 0x80), hv), k));
             }

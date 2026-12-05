@@ -40,7 +40,7 @@ final class Features {
 
     // ---------------------------------------------------------------- smooth zoom
     /** 1 = no zoom; eased every frame from System.nanoTime() (see GameRendererFovMixin). */
-    static final Spring ZOOM = new Spring(1, 140, 1F);
+    static final Smooth ZOOM = new Smooth(1, 11F);
     private static float extra = 0;           // scrolled in or out while holding the key
     private static boolean zooming = false;
     private static Double savedSensitivity = null;

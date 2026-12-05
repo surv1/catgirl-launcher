@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
  */
 final class HudEditorScreen extends Screen {
     private final MenuScreen parent;
-    private final Spring open = new Spring(0, 300, 1F);
+    private final Smooth open = new Smooth(0);
     private Module dragging = null, hovered = null;
     private int grabX, grabY;
     private int guideX = -1, guideY = -1;
@@ -34,11 +34,11 @@ final class HudEditorScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     // ---------------------------------------------------------------- top bar
-    private int barW() { return HINT.width() + 24 + 70 + 52 + 46; }
+    private int barW() { return HINT.width() + 24 + 84 + 66 + 60; }
     private int barX() { return (width - barW()) / 2; }
-    private int[] gridBtn() { int x = barX() + HINT.width() + 20; return new int[] {x, 8, 66, 16}; }
-    private int[] resetBtn() { int[] b = gridBtn(); return new int[] {b[0] + b[2] + 4, 8, 48, 16}; }
-    private int[] doneBtn() { int[] b = resetBtn(); return new int[] {b[0] + b[2] + 4, 8, 42, 16}; }
+    private int[] gridBtn() { int x = barX() + HINT.width() + 20; return new int[] {x, 8, 80, 16}; }
+    private int[] resetBtn() { int[] b = gridBtn(); return new int[] {b[0] + b[2] + 4, 8, 62, 16}; }
+    private int[] doneBtn() { int[] b = resetBtn(); return new int[] {b[0] + b[2] + 4, 8, 56, 16}; }
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
@@ -79,9 +79,9 @@ final class HudEditorScreen extends Screen {
         Draw.glass(g, bx, 4, bw, 24, 7, Draw.GLASS, Draw.alpha(Draw.accent, 0x70), k);
         HINT.draw(g, bx + 10, 12, Draw.fade(Draw.SUB, k));
         if (Settings.grid != lastGrid) { lastGrid = Settings.grid; GRID.set(Settings.grid == 0 ? "Grid: off" : "Grid: " + Settings.grid + "px"); }
-        button(g, gridBtn(), GRID, false, mx, my, k);
-        button(g, resetBtn(), RESET, false, mx, my, k);
-        button(g, doneBtn(), DONE, true, mx, my, k);
+        button(g, gridBtn(), Icons.GRID, GRID, false, mx, my, k);
+        button(g, resetBtn(), Icons.RESET, RESET, false, mx, my, k);
+        button(g, doneBtn(), Icons.CHECK, DONE, true, mx, my, k);
         if (!logged && VoidscarClient.TESTING) {
             VoidscarClient.widget("editor:grid", gridBtn());
             VoidscarClient.widget("editor:reset", resetBtn());
@@ -90,12 +90,14 @@ final class HudEditorScreen extends Screen {
         logged = true;
     }
 
-    private void button(GuiGraphics g, int[] b, Draw.Label label, boolean primary, int mx, int my, float k) {
+    private void button(GuiGraphics g, int[] b, int icon, Draw.Label label, boolean primary, int mx, int my, float k) {
         boolean hot = in(mx, my, b);
         int face = primary ? Draw.alpha(Draw.accent, hot ? 0xFF : 0xE6) : (hot ? Draw.CARD_HOVER : Draw.CARD);
         Draw.round(g, b[0], b[1], b[2], b[3], 5, Draw.fade(face, k));
         Draw.gloss(g, b[0], b[1], b[2], 5, Draw.fade(Draw.GLOSS, k));
-        label.draw(g, b[0] + (b[2] - label.width()) / 2, b[1] + 4, Draw.fade(Draw.TEXT, k));
+        int x = b[0] + (b[2] - label.width() - 13) / 2;
+        Icons.draw(g, icon, x, b[1] + 3, 10, Draw.fade(Draw.TEXT, k));
+        label.draw(g, x + 13, b[1] + 4, Draw.fade(Draw.TEXT, k));
     }
 
     private static boolean in(double mx, double my, int[] b) { return mx >= b[0] && my >= b[1] && mx < b[0] + b[2] && my < b[1] + b[3]; }

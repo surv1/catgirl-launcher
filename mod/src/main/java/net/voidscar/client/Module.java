@@ -2,13 +2,13 @@ package net.voidscar.client;
 
 
 /**
- * One of the twelve modules. Everything the menu needs to draw it (labels, springs, options) is
+ * One of the twelve modules. Everything the menu needs to draw it (labels, animation, options) is
  * made when the game starts, so the menu and HUD never create objects while drawing.
  */
 final class Module {
     final String id;
     final Draw.Label name, sub;
-    final String[] icon;
+    final int icon;            // Icons.*
     final boolean hud;
     final Option[] options;
     boolean on;
@@ -20,9 +20,9 @@ final class Module {
     int w = 40, h = 14;
 
     // menu motion
-    final Spring hover = new Spring(0, 420, 1F), toggle = new Spring(0, 380, 0.72F), gear = new Spring(0, 420, 1F);
+    final Smooth hover = new Smooth(0), toggle = new Smooth(0), gear = new Smooth(0);
 
-    Module(String id, String name, String sub, String[] icon, boolean hud, float fx, float fy, Option... options) {
+    Module(String id, String name, String sub, int icon, boolean hud, float fx, float fy, Option... options) {
         this.id = id;
         this.name = new Draw.Label(name, true);
         this.sub = new Draw.Label(sub, false);
@@ -53,7 +53,7 @@ final class Module {
         final String unit;
         final Draw.Label valueLabel = new Draw.Label(false, true);
         float value;
-        final Spring anim = new Spring(0, 380, 0.72F), hover = new Spring(0, 420, 1F);
+        final Smooth anim = new Smooth(0), hover = new Smooth(0);
 
         private Option(String key, String label, Kind kind, float min, float max, float step, float def, String[] choices, int[] swatches, String unit) {
             this.key = key;

@@ -1,4 +1,8 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, clipboard } = require('electron');
+
+// On PCs with two GPUs, draw the launcher on the fast one (Chromium's own switch). Minecraft's Java
+// gets the same treatment from Windows' per-app setting, applied at launch (jvm.setGpuPreference).
+app.commandLine.appendSwitch('force_high_performance_gpu');
 const path = require('path');
 const fs = require('fs');
 
@@ -153,10 +157,12 @@ function handle(channel, fn) {
   });
 }
 
-// Eco mode: while a game runs, the launcher stops drawing (no 3D stage, no animations).
+// While a game runs the 3D stage always stops (it would compete with Minecraft for the GPU). Eco Mode,
+// on by default, also pauses the launcher's other animations and glow.
 function updateEco() {
-  const on = settings().performance.ecoMode && launcher.runningIds().length > 0;
-  send('app:eco', { on });
+  const playing = launcher.runningIds().length > 0;
+  const on = settings().performance.ecoMode && playing;
+  send('app:eco', { on, playing });
   try { win?.webContents.setBackgroundThrottling(true); } catch {}
 }
 
