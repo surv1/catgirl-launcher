@@ -301,7 +301,7 @@ export class AdminHub {
       const ban = { uuid, reason: clip(b.reason || 'Banned by a moderator', 200), at: Date.now(), until: hours ? Date.now() + hours * 3600_000 : 0, name: this.players.get(uuid)?.name || '' };
       await this.state.storage.put(`ban:${uuid}`, ban);
       await this.setKvBanned(uuid, true);
-      const dropped = await this.toRoom(uuid, 'kick', { code: 4003, reason: ban.reason });
+      const dropped = await this.toRoom(uuid, 'kick', { code: 4003, reason: ban.reason, until: ban.until });
       await this.log('ban', uuid, `${ban.reason}${hours ? ` (${hours} h)` : ' (permanent)'}`, ip);
       return json({ ok: true, ban, disconnected: dropped });
     }

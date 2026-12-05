@@ -206,8 +206,10 @@ export class LiveRoom {
     this.state.acceptWebSocket(server, [uuid]);
     const banned = request.headers.get('x-voidscar-banned');
     if (banned !== null) {
-      // tell the mod why, with the code that stops it reconnecting
-      server.close(4003, `Banned: ${banned}`.slice(0, 120));
+      // tell the mod why and until when, then close with the code that stops it reconnecting
+      const reason = decodeURIComponent(request.headers.get('x-voidscar-ban-reason') || '');
+      server.send(JSON.stringify({ t: 'moderation', action: 'ban', reason, until: Number(request.headers.get('x-voidscar-ban-until')) || 0 }));
+      server.close(4003, reason.slice(0, 100));
       return new Response(null, { status: 101, webSocket: client });
     }
     const cid = crypto.randomUUID().slice(0, 16);
@@ -227,7 +229,12 @@ export class LiveRoom {
   async moderate(action, b) {
     const uuid = String(b.uuid || '');
     for (const ws of this.state.getWebSockets(uuid)) {
-      if (action === 'kick') { try { ws.close(Number(b.code) === 4003 ? 4003 : 4001, String(b.reason || '').slice(0, 120)); } catch { /* gone */ } }
+      if (action === 'kick') {
+        // the mod disconnects the player from their server and shows this (KICK) or saves it (BAN)
+        const ban = Number(b.code) === 4003;
+        try { ws.send(JSON.stringify({ t: 'moderation', action: ban ? 'ban' : 'kick', reason: String(b.reason || ''), until: Number(b.until) || 0 })); } catch { /* gone */ }
+        try { ws.close(ban ? 4003 : 4001, String(b.reason || '').slice(0, 100)); } catch { /* gone */ }
+      }
       else {
         const a = ws.deserializeAttachment() || {};
         a.look = null;
@@ -331,7 +338,7 @@ export default {
         const p = await proveOwner(env, body);
         if (p.error) return json({ error: p.error }, p.status);
         const ban = await banCheck(env, p.uuid);
-        if (ban.banned) return json({ error: bannedText(ban), banned: true }, 403);
+        if (ban.banned) return json({ error: bannedText(ban), banned: true, reason: ban.reason || '', until: ban.until || 0 }, 403);
         ctx.waitUntil(tell(env, 'seen', { uuid: p.uuid, via: 'launcher', name: body?.name, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
         return json(await makeLiveToken(env.NONCE_SECRET, p.uuid));
       }
@@ -347,7 +354,12 @@ export default {
         headers.set('x-voidscar-room', room);
         headers.set('x-voidscar-ip-hash', await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')));
         const ban = await banCheck(env, uuid);
-        if (ban.banned) headers.set('x-voidscar-banned', bannedText(ban)); else headers.delete('x-voidscar-banned');
+        headers.delete('x-voidscar-banned');
+        if (ban.banned) {
+          headers.set('x-voidscar-banned', '1');
+          headers.set('x-voidscar-ban-reason', encodeURIComponent(ban.reason || ''));
+          headers.set('x-voidscar-ban-until', String(ban.until || 0));
+        }
         headers.set('x-voidscar-locked', ban.locked ? '1' : '0');
         return env.LIVE.get(env.LIVE.idFromName(room)).fetch(new Request(request.url, { headers }));
       }
@@ -358,7 +370,7 @@ export default {
         if (p.error) return json({ error: p.error }, p.status);
         const uuid = p.uuid;
         const ban = await banCheck(env, uuid);
-        if (ban.banned) return json({ error: bannedText(ban), banned: true }, 403);
+        if (ban.banned) return json({ error: bannedText(ban), banned: true, reason: ban.reason || '', until: ban.until || 0 }, 403);
         if (ban.locked) return json({ error: `A moderator locked your cosmetics until ${new Date(ban.lockUntil).toUTCString()}.` }, 403);
         const cosmetics = clean(body.cosmetics);
         if (body.capeImage && cosmetics.cloak) {
