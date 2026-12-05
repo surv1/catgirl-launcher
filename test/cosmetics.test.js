@@ -262,6 +262,36 @@ const cosmetics = require('../src/main/cosmetics');
   fs.writeFileSync(editPath, '{oops');
   assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null);
 
+  // ---- banned by Voidscar staff: no live pass, and the game is told (with the reason and end time)
+  {
+    const admin = await import('../cosmetics-worker/admin.js');
+    class St { constructor() { this.m = new Map(); } async get(k) { return structuredClone(this.m.get(k)); } async put(k, v) { this.m.set(k, structuredClone(v)); } async delete(k) { for (const x of [].concat(k)) this.m.delete(x); }
+      async list({ prefix = '', reverse = false, limit = Infinity } = {}) { let ks = [...this.m.keys()].filter((k) => k.startsWith(prefix)).sort(); if (reverse) ks.reverse(); return new Map(ks.slice(0, limit).map((k) => [k, this.m.get(k)])); } }
+    const hubs = new Map();
+    env.ADMIN = { idFromName: (n) => n, get: (id) => ({ fetch: async (u, i) => { if (!hubs.has(id)) hubs.set(id, new worker.AdminHub({ storage: new St() }, env)); return hubs.get(id).fetch(u instanceof Request ? u : new Request(u, i)); } }) };
+    env.ADMIN_PASSWORD_HASH = await admin.hashPassword('test admin password', 1000);
+    env.ADMIN_JWT_SECRET = 'jwt';
+    const login = await (await fetch(`${API}/api/admin/login`, { method: 'POST', body: JSON.stringify({ password: 'test admin password' }) })).json();
+    const until = Date.now() + 86400000;
+    await fetch(`${API}/api/admin/ban`, { method: 'POST', headers: { authorization: `Bearer ${login.token}` }, body: JSON.stringify({ uuid: acc.uuid, reason: 'Offensive cape', hours: 24 }) });
+    await assert.rejects(cosmetics.liveToken(API, acc), (e) => e.banned === true && /suspended/.test(e.message));
+    const banGame = path.join(tmp, 'banned-game');
+    cosmetics.writeForGame(banGame, API, acc);
+    const cfg = JSON.parse(fs.readFileSync(path.join(banGame, 'config', 'voidscar-cosmetics.json'), 'utf8'));
+    assert.strictEqual(cfg.live, null, 'no live pass while banned');
+    assert.strictEqual(cfg.ban.reason, 'Offensive cape');
+    assert.ok(Math.abs(cfg.ban.until - until) < 60000);
+    // unbanned: the next pass works and the ban is gone from the game's settings
+    await fetch(`${API}/api/admin/unban`, { method: 'POST', headers: { authorization: `Bearer ${login.token}` }, body: JSON.stringify({ uuid: acc.uuid }) });
+    const pass = await cosmetics.liveToken(API, acc);
+    assert.ok(pass.token);
+    cosmetics.writeForGame(banGame, API, acc);
+    const cfg2 = JSON.parse(fs.readFileSync(path.join(banGame, 'config', 'voidscar-cosmetics.json'), 'utf8'));
+    assert.strictEqual(cfg2.ban, null);
+    assert.strictEqual(cfg2.live.token, pass.token);
+    delete env.ADMIN;
+  }
+
   global.fetch = realFetch;
   assert.ok(certCalls >= 2);
   console.log('cosmetics tests passed');

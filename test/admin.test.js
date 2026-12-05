@@ -142,6 +142,18 @@ module.exports = async function run() {
   await admin.tell(env, 'left', { uuid, cid: 'c2' });
   assert.strictEqual((await call('GET', '/api/admin/players?status=online', { token })).data.online, 0);
 
+  // a live room: kick and ban send the reason (and end time) first, then close with the code the mod obeys
+  const sent = [], closed = [];
+  const sock = { send: (m) => sent.push(JSON.parse(m)), close: (code, why) => closed.push([code, why]), deserializeAttachment: () => ({ uuid }), serializeAttachment() {} };
+  const room = new worker.LiveRoom({ getWebSockets: (tag) => (tag === undefined || tag === uuid ? [sock] : []) }, env);
+  await room.fetch(new Request('https://room/internal/kick', { method: 'POST', body: JSON.stringify({ uuid, code: 4001, reason: 'Spamming emotes' }) }));
+  assert.deepStrictEqual(sent[0], { t: 'moderation', action: 'kick', reason: 'Spamming emotes', until: 0 });
+  assert.deepStrictEqual(closed[0], [4001, 'Spamming emotes']);
+  const until = Date.now() + 3600_000;
+  await room.fetch(new Request('https://room/internal/kick', { method: 'POST', body: JSON.stringify({ uuid, code: 4003, reason: 'Offensive cape', until }) }));
+  assert.deepStrictEqual(sent.find((m) => m.action === 'ban'), { t: 'moderation', action: 'ban', reason: 'Offensive cape', until });
+  assert.deepStrictEqual(closed[1], [4003, 'Offensive cape']);
+
   // logging out ends the session
   assert.strictEqual((await call('POST', '/api/admin/logout', { token })).status, 200);
   assert.strictEqual((await call('GET', '/api/admin/players', { token })).status, 401);

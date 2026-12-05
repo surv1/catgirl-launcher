@@ -158,6 +158,13 @@ async function prove(api, account) {
 
 // The pass the game uses for live emotes (valid a day; kept in memory and reused).
 const livePasses = new Map();
+// Players the service refused because Voidscar staff banned them: { reason, until } (0 = permanent).
+const bans = new Map();
+const banFor = (uuid) => {
+  const b = bans.get(String(uuid).replace(/-/g, '').toLowerCase());
+  if (b && b.until && b.until <= Date.now()) { bans.delete(String(uuid).replace(/-/g, '').toLowerCase()); return null; }
+  return b || null;
+};
 async function liveToken(api, account) {
   const uuid = String(account.uuid).replace(/-/g, '').toLowerCase();
   const have = livePasses.get(uuid);
@@ -165,7 +172,16 @@ async function liveToken(api, account) {
   const { base, body } = await prove(api, account);
   const res = await fetch(`${base}/v1/live/token`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body) });
   const r = await asJson(res);
+  if (res.status === 403 && r?.banned) {
+    // banned by Voidscar staff: no live pass, and the game is told (it won't connect until it ends)
+    bans.set(uuid, { reason: String(r.reason || ''), until: Number(r.until) || 0 });
+    livePasses.delete(uuid);
+    const err = new Error(r.error || 'Banned from Voidscar.');
+    err.banned = true;
+    throw err;
+  }
   if (!res.ok || !r?.token) throw new Error(r?.error || `No live pass (${res.status}).`);
+  bans.delete(uuid);
   const pass = { token: r.token, expires: r.expires, url: `${base.replace(/^http/, 'ws')}${SCHEMA.live.path}` };
   livePasses.set(uuid, pass);
   return pass;
@@ -253,12 +269,14 @@ function writeForGame(gameDir, api, account, { showCapePictures = true } = {}) {
   // The game reads your own cloak picture straight from this PC, so it shows even before it's online.
   const c = items.cloak.custom;
   if (c) { Object.assign(items.cloak, { image: c.sha, frames: c.frames, delay: c.delay, file: capeFile(c.sha) }); delete items.cloak.custom; }
-  const live = uuid ? livePasses.get(uuid) : null;
+  const ban = uuid ? banFor(uuid) : null;
+  const live = uuid && !ban ? livePasses.get(uuid) : null;
   fs.writeFileSync(f, JSON.stringify({
     api: api || '', uuid, showCapePictures: showCapePictures !== false, items,
     live: live ? { url: live.url, token: live.token, expires: live.expires } : null,
+    ban: ban ? { reason: ban.reason, until: ban.until } : null,
     wheelKey: SCHEMA.wheel.key,
   }, null, 2));
 }
 
-module.exports = { SCHEMA, liveToken, STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };
+module.exports = { SCHEMA, liveToken, banFor, STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };

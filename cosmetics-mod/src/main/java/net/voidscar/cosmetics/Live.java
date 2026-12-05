@@ -51,6 +51,7 @@ final class Live {
         long now = System.currentTimeMillis();
         if (!want.equals(room)) { close(); room = want; nextTry = 0; backoff = 2000; }
         if (want.equals(kickedFrom) || Cosmetics.liveToken().equals(bannedToken)) return;
+        if (Moderation.banned()) { close(); return; } // no Voidscar connections while banned
         if (kickedFrom != null && !want.equals(kickedFrom)) kickedFrom = null;
         if (socket == null && !connecting && now >= nextTry) connect(want, mc);
         if (socket != null && now - lastPing > 25_000) { lastPing = now; send("{\"t\":\"ping\"}"); }
@@ -148,6 +149,10 @@ final class Live {
             }
             case "look" -> Cosmetics.fromLive(u, m.get("look"));
             case "reset" -> Cosmetics.fromLive(u, new JsonObject()); // a moderator cleared their cosmetics
+            case "moderation" -> { // staff kicked or banned you: disconnect from the server and say why
+                long until = m.has("until") && m.get("until").isJsonPrimitive() ? m.get("until").getAsLong() : 0;
+                Moderation.received("ban".equals(Cosmetics.str(m, "action")), Cosmetics.str(m, "reason"), until);
+            }
             case "emote" -> { String id = Cosmetics.str(m, "id"); if (u != null) Minecraft.getInstance().execute(() -> Anim.play(u, id)); }
             case "stop" -> { if (u != null) Minecraft.getInstance().execute(() -> Anim.stop(u)); }
             default -> { /* pong, leave */ }
@@ -173,8 +178,9 @@ final class Live {
 
         @Override
         public CompletionStage<?> onClose(WebSocket ws, int code, String reason) {
-            if (code == KICKED) { kickedFrom = room; VoidscarCosmetics.LOG.info("[Voidscar] A moderator disconnected your live cosmetics on this server"); }
-            if (code == BANNED) { bannedToken = Cosmetics.liveToken(); VoidscarCosmetics.LOG.info("[Voidscar] Your Voidscar cosmetics access is suspended: {}", reason); }
+            // the moderation message usually came first; if not, the close code still does the job
+            if (code == KICKED) { kickedFrom = room; Moderation.received(false, reason, 0); }
+            if (code == BANNED) { bannedToken = Cosmetics.liveToken(); Moderation.received(true, reason, 0); }
             if (socket == ws) { socket = null; if (room.equals(Live.room)) retryLater(); }
             return null;
         }

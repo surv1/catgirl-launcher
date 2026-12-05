@@ -172,6 +172,11 @@ public final class Cosmetics {
                 w = Anim.defaultWheel();
             }
             wheel = w;
+            // the launcher was told you're banned (or not any more)
+            JsonObject ban = obj(o, "ban");
+            JsonObject pass = obj(o, "live");
+            Moderation.fromLauncher(ban == null ? "" : str(ban, "reason"), ban != null && ban.has("until") ? ban.get("until").getAsLong() : 0, ban != null,
+                pass != null && !str(pass, "token").isEmpty());
             JsonObject live = obj(o, "live");
             liveUrl = live == null ? "" : str(live, "url");
             liveToken = live == null ? "" : str(live, "token");
