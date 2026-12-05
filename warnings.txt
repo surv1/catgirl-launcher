@@ -1,0 +1,2 @@
+[08:08:35] [Render thread/WARN]: Removed resource pack fabric from options because it doesn't seem to exist anymore
+[08:08:39] [Download-1/ERROR]: Failed to retrieve profile key pair
