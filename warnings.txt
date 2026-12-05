@@ -1,0 +1,3 @@
+[02:26:53] [Render thread/WARN]: Removed resource pack fabric from options because it doesn't seem to exist anymore
+[02:26:57] [Download-2/ERROR]: Failed to retrieve profile key pair
+[02:27:34] [Render thread/WARN]: Client disconnected with reason: Kicked by Voidscar Staff: Spamming emotes in the lobby

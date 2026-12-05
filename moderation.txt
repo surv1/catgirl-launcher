@@ -1,0 +1,6 @@
+[02:27:34] [Render thread/INFO]: [Voidscar] Kicked by Voidscar Staff: Spamming emotes in the lobby
+[02:27:34] [Render thread/INFO]: [Voidscar] widget "Kicked by Voidscar Staff: Spamming emotes in the lobby" 182 178 276 9
+[02:27:34] [Render thread/WARN]: Client disconnected with reason: Kicked by Voidscar Staff: Spamming emotes in the lobby
+[02:27:34] [Render thread/INFO]: [Voidscar] widget "Kicked by Voidscar Staff: Spamming emotes in the lobby" 182 178 276 9
+[02:27:34] [Render thread/WARN]: Client disconnected with reason: Kicked by Voidscar Staff: Spamming emotes in the lobby
+[02:27:39] [Render thread/INFO]: [Voidscar] Banned from Voidscar: Offensive cape picture (second warning)
