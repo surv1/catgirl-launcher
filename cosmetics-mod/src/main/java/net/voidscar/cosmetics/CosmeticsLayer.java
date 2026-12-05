@@ -23,8 +23,10 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     static final int SCAR = 0xFFF43F5E;
     /** Cosmetics (and their particles) are drawn only for players within this many blocks of the camera. */
     static final double RANGE = 20;
-    /** 1 = full detail; 2 = every other spark (players over 8 blocks away). Render thread only. */
+    /** 1 = full detail; 2 = every other spark and half the cloth slices (players over 8 blocks away). Render thread only. */
     private static int LOD = 1;
+    /** Skip box faces turned away from the camera (other players in the world only; render thread only). */
+    private static boolean CULL = false;
     private static final Quaternionf Q = new Quaternionf(); // reused for every rotation (render thread only)
     private static final RenderType TYPE = RenderTypes.entityCutoutNoCull(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "textures/entity/grain.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -42,6 +44,10 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         Cosmetics.Look look = Cosmetics.forEntity(s.id);
         if (look == null) { Perf.stop(t0, Perf.BUILD); return; }
         Perf.drewPlayer();
+        boolean far = s.distanceToCameraSq > 8 * 8;
+        // your own model also shows in inventory previews, where "the camera" is elsewhere: never cull it
+        java.util.UUID who = Cosmetics.uuidOf(s.id);
+        boolean cull = who != null && !who.equals(Cosmetics.mine());
         int overlay = LivingEntityRenderer.getOverlayCoords(s, 0.0F);
         float t = s.ageInTicks;
         int seed = s.id;
@@ -56,7 +62,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.head.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, Job.get(Job.HEAD, look, light, overlay, t, seed));
+            Job hj = Job.get(Job.HEAD, look, light, overlay, t, seed);
+            hj.far = far; hj.cull = cull;
+            out.submitCustomGeometry(poses, TYPE, hj);
             poses.popPose();
         }
         boolean body = model.body.visible && (cloak.on() || scarf.on() || wings.on());
@@ -66,6 +74,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             model.body.translateAndRotate(poses);
             Job j = Job.get(Job.BODY, look, light, overlay, t, seed);
             j.walk = walk;
+            j.far = far; j.cull = cull;
             if (cloak.on()) {
                 j.swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
                 j.sideDeg = s.capeLean2 / 2F;
@@ -89,7 +98,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         }
         if (aura.on() && s.distanceToCameraSq <= Particles.RANGE * Particles.RANGE) {
             Job a = Job.get(Job.AURA, look, light, overlay, t, seed);
-            a.far = s.distanceToCameraSq > 8 * 8;
+            a.far = far; a.cull = cull;
             out.submitCustomGeometry(poses, TYPE, a);
         }
         Perf.stop(t0, Perf.BUILD);
@@ -103,7 +112,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         static final int HEAD = 0, BODY = 1, AURA = 2, PICTURE = 3;
         private static final java.util.ArrayDeque<Job> FREE = new java.util.ArrayDeque<>();
         int kind, light, overlay, seed, frame, frames;
-        boolean far;
+        boolean far, cull;
         float t, walk, swingDeg, sideDeg, bend, ct;
         boolean picture;
         Cosmetics.Look look;
@@ -114,6 +123,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             j.kind = kind; j.look = look; j.light = light; j.overlay = overlay; j.t = t; j.seed = seed;
             j.picture = false;
             j.far = false;
+            j.cull = false;
             return j;
         }
 
@@ -121,10 +131,12 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         public void render(PoseStack.Pose pose, VertexConsumer vc) {
             long t0 = Perf.start();
             LOD = far ? 2 : 1;
+            CULL = cull;
             try { draw(pose, vc); }
             finally {
                 look = null;
                 LOD = 1;
+                CULL = false;
                 if (FREE.size() < 512) FREE.push(this);
                 Perf.stop(t0, Perf.DRAW);
             }
@@ -590,6 +602,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         /** A box cut into n slices down its height, so it can bend. */
         void boxY(int color, float x0, float y0, float z0, float x1, float y1, float z1, int n) {
+            n = Math.max(2, n / LOD); // fewer slices far away
             for (int i = 0; i < n; i++) box(color, x0, y0 + (y1 - y0) * i / n, z0, x1, y0 + (y1 - y0) * (i + 1) / n, z1);
         }
 
@@ -635,6 +648,18 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         /** One face of a box: grain texture placed like quad() does, from a cheap hash of where it is. */
         private void face(int color, float[] a, float[] b, float[] c, float[] d, float nx, float ny, float nz,
                           int i1, int i2, float lo1, float hi1, float lo2, float hi2, float px, float py, float pz) {
+            if (CULL && bendTh == null) {
+                // camera-relative world space: the camera is at the origin, so a face whose normal points
+                // the same way as the line from the camera to it can't be seen
+                org.joml.Matrix4f m = p.pose();
+                float wx = m.m00() * px + m.m10() * py + m.m20() * pz + m.m30();
+                float wy = m.m01() * px + m.m11() * py + m.m21() * pz + m.m31();
+                float wz = m.m02() * px + m.m12() * py + m.m22() * pz + m.m32();
+                float qx = m.m00() * nx + m.m10() * ny + m.m20() * nz;
+                float qy = m.m01() * nx + m.m11() * ny + m.m21() * nz;
+                float qz = m.m02() * nx + m.m12() * ny + m.m22() * nz;
+                if (wx * qx + wy * qy + wz * qz > 0) return;
+            }
             final float k = 1F / 32F;
             float span1 = Math.min(1F, (hi1 - lo1) * k), span2 = Math.min(1F, (hi2 - lo2) * k);
             float hsh = hash01(px, py, pz);
