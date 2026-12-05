@@ -54,7 +54,10 @@ public final class Cosmetics {
     static final String[] VISOR_STYLES = {"rift", "shard"};
 
     /** look = null means "checked: no cosmetics" (a negative cache entry); next = when to ask again. */
-    private record Cached(Look look, long at, long next) {}
+    /** noPicture: the same look without the cape picture, made once (asked for every frame when pictures are hidden). */
+    private record Cached(Look look, long at, long next, Look noPicture) {
+        Cached(Look look, long at, long next) { this(look, at, next, look == null || look.capePicture() == null ? look : look.withoutPicture()); }
+    }
     private static final long REFRESH_MS = 5 * 60 * 1000;
     /** Players without Voidscar cosmetics are asked about again only this often (the live connection tells us sooner). */
     private static final long NEGATIVE_REFRESH_MS = 15 * 60 * 1000;
@@ -75,6 +78,8 @@ public final class Cosmetics {
     private static volatile boolean showOthersPictures = true;
     /** Off = other players' cosmetics and walk styles aren't drawn at all (the Voidscar Client menu's switch). */
     static volatile boolean showOthers = true;
+    /** The launcher's "Emote sounds" setting. */
+    static volatile boolean emoteSounds = true;
     private static volatile String[] wheel = new String[Anim.SLOTS];
     private static volatile String liveUrl = "", liveToken = "";
     /** {"t":"look","look":…} for the live connection, built on the background thread when your look changes. */
@@ -128,7 +133,7 @@ public final class Cosmetics {
         Cached c = CACHE.get(id);
         if (c == null || System.currentTimeMillis() >= c.next) WANTED.add(id);
         if (c == null || c.look == null) return null; // unknown yet, or known to have none
-        if (!showOthersPictures && c.look.capePicture() != null) return c.look.withoutPicture();
+        if (!showOthersPictures) return c.noPicture;
         return c.look;
     }
 
@@ -157,6 +162,7 @@ public final class Cosmetics {
             api = str(o, "api").replaceAll("/+$", "");
             mine = parseUuid(str(o, "uuid"));
             showOthersPictures = !o.has("showCapePictures") || !o.get("showCapePictures").isJsonPrimitive() || o.get("showCapePictures").getAsBoolean();
+            emoteSounds = !o.has("emoteSounds") || !o.get("emoteSounds").isJsonPrimitive() || o.get("emoteSounds").getAsBoolean();
             JsonObject items = obj(o, "items");
             myItems = items;
             if (items != null) { JsonObject m = new JsonObject(); m.addProperty("t", "look"); m.add("look", items); lookMessage = m.toString(); }

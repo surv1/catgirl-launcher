@@ -260,7 +260,7 @@ function applyGameEdits(gameDir, account) {
 
 // What the in-game mod reads: <game>/config/voidscar-cosmetics.json. The mod watches this file,
 // so changes show up while you're playing.
-function writeForGame(gameDir, api, account, { showCapePictures = true } = {}) {
+function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSounds = true } = {}) {
   const f = path.join(gameDir, 'config', 'voidscar-cosmetics.json');
   try { fs.unlinkSync(path.join(gameDir, 'config', 'catgirl-cosmetics.json')); } catch { /* not there */ }
   fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -272,7 +272,7 @@ function writeForGame(gameDir, api, account, { showCapePictures = true } = {}) {
   const ban = uuid ? banFor(uuid) : null;
   const live = uuid && !ban ? livePasses.get(uuid) : null;
   fs.writeFileSync(f, JSON.stringify({
-    api: api || '', uuid, showCapePictures: showCapePictures !== false, items,
+    api: api || '', uuid, showCapePictures: showCapePictures !== false, emoteSounds: emoteSounds !== false, items,
     live: live ? { url: live.url, token: live.token, expires: live.expires } : null,
     ban: ban ? { reason: ban.reason, until: ban.until } : null,
     wheelKey: SCHEMA.wheel.key,

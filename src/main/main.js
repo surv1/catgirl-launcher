@@ -122,7 +122,7 @@ function watchGameCosmeticEdits() {
         if (edited) await cosmetics.saveAndSync(config.cosmeticsApi, acc, edited);
       }
       for (const id of launcher.runningIds()) {
-        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
+        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures, emoteSounds: settings().game.emoteSounds }); } catch {}
       }
       send('cosmetics:changed', {});
     } catch { /* try again next time */ } finally { applyingEdits = false; }
@@ -224,7 +224,7 @@ async function startGame(id) {
       try { await Promise.race([cosmetics.liveToken(config.cosmeticsApi, account), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); }
       catch (e) { log(e.banned ? `[Voidscar] ${e.message} Voidscar cosmetics stay off in game until then.` : `[Voidscar] Live emotes are off this time: ${e.message}`); }
     }
-    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
+    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures, emoteSounds: s.game.emoteSounds }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
     if (cosmeticsInGame) { try { gameTheme.write(instances.gameDir(id), s.game); } catch (e) { log(`[Voidscar] Couldn't write the in-game theme: ${e.message}`); } }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
@@ -409,7 +409,7 @@ function registerIpc() {
     const r = await cosmetics.saveAndSync(config.cosmeticsApi, acc, items);
     // Show them straight away in any game that's already running.
     for (const id of launcher.runningIds()) {
-      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
+      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures, emoteSounds: settings().game.emoteSounds }); } catch {}
     }
     return r;
   });

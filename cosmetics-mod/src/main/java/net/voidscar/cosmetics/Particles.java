@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 final class Particles {
     private static final RandomSource R = RandomSource.create();
     /** Particles only for players this close to the camera (blocks), and in front of it. */
-    static final double RANGE = 20;
+    static final double RANGE = 24;
     /** At most this many a tick in all, and this many a second from any one player. */
     private static final int PER_TICK = 160, PER_PLAYER_SECOND = 90;
     private static int leftThisTick = PER_TICK;

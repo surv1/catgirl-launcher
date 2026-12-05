@@ -22,7 +22,7 @@ import net.minecraft.resources.Identifier;
 public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     static final int SCAR = 0xFFF43F5E;
     /** Cosmetics (and their particles) are drawn only for players within this many blocks of the camera. */
-    static final double RANGE = 20;
+    static final double RANGE = 24;
     /** 1 = full detail; 2 = every other spark and half the cloth slices (players over 8 blocks away). Render thread only. */
     private static int LOD = 1;
     /** Skip box faces turned away from the camera (other players in the world only; render thread only). */
@@ -38,7 +38,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector out, int light, AvatarRenderState s, float yRot, float xRot) {
         if (s.isInvisible || s.isSpectator) return;
-        // strictly 20 blocks; the game has already left out players outside the camera's view
+        // strictly 24 blocks; the game has already left out players outside the camera's view
         if (s.distanceToCameraSq > RANGE * RANGE) return;
         long t0 = Perf.start();
         Cosmetics.Look look = Cosmetics.forEntity(s.id);
@@ -52,7 +52,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         float t = s.ageInTicks;
         int seed = s.id;
         // scarves, wings and capes stream out as hard as the body moves (walk style, backflips…)
-        float walk = Motion.drag(s.id, Math.min(1F, s.walkAnimationSpeed * 1.4F) * Anim.walkDrag(look), s.ageInTicks);
+        float walk = Motion.drag(s.id, Math.min(1F, s.walkAnimationSpeed * 1.4F) * Anim.walkDrag(look), s.ageInTicks, s.bodyRot);
+        float sway = Motion.lastSway;
         PlayerModel model = getParentModel();
         Cosmetics.Part horns = look.horns(), crown = look.crown(), cloak = look.cloak(), scarf = look.scarf(), wings = look.wings(), aura = look.aura(), visor = look.visor();
 
@@ -74,6 +75,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             model.body.translateAndRotate(poses);
             Job j = Job.get(Job.BODY, look, light, overlay, t, seed);
             j.walk = walk;
+            j.sway = sway;
             j.far = far; j.cull = cull;
             if (cloak.on()) {
                 j.swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
@@ -113,7 +115,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         private static final java.util.ArrayDeque<Job> FREE = new java.util.ArrayDeque<>();
         int kind, light, overlay, seed, frame, frames;
         boolean far, cull;
-        float t, walk, swingDeg, sideDeg, bend, ct;
+        float t, walk, sway, swingDeg, sideDeg, bend, ct;
         boolean picture;
         Cosmetics.Look look;
 
@@ -163,7 +165,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     if (cloak.on()) cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                         cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct);
                     if (scarf.on()) scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                        scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk);
+                        scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk, sway);
                     if (wings.on()) wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                         wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90));
                 }
@@ -259,7 +261,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             m.p.rotate(Q.rotationY((float) (i * Math.PI * 2 / n)));
             m.p.translate(0F, 0F, 4.0F);
             float h = i % 2 == 0 ? 3.2F : 2.0F;
-            m.slab(i % 2 == 0 ? color : shade(color, 0.85F), new float[][] {{-0.8F, 0F}, {0.8F, 0F}, {0F, -h}}, -0.25F, 0.25F);
+            float[][] spike = SPIKE; spike[2][1] = -h;
+            m.slab(i % 2 == 0 ? color : shade(color, 0.85F), spike, -0.25F, 0.25F);
             if (i == 0) m.box(gem, -0.45F, -1.3F, -0.4F, 0.45F, -0.4F, 0.4F);
             m.load(1);
         }
@@ -281,7 +284,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             + (float) Math.sin(t * 0.55F - i * 0.8F + s) * 0.11F * walk;
     }
 
-    private static void scarf(Mesh m, Mesh glow, int style, int color, int trim, float g, float t, float walk) {
+    private static void scarf(Mesh m, Mesh glow, int style, int color, int trim, float g, float t, float walk, float sway) {
         float pulse = 0.85F + 0.15F * (float) Math.sin(t * 0.1F);
         int dark = shade(color, 0.72F), lit = shade(color, 1.16F), gc = glowc(trim, g * pulse);
         // the wrap: two bands, the upper one tighter and a shade darker, with a light fold between
@@ -322,8 +325,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             m.save(1);
             glow.from(m);
             m.p.translate(s * 1.5F, 1.0F, 2.75F);
-            m.p.rotate(Q.rotationZ(-s * 0.06F));
-            m.p.rotate(Q.rotationX(tailLift(t, walk, 0, s)));
+            m.p.rotate(Q.rotationZ(-s * 0.06F + sway * 0.22F));
+            m.p.rotate(Q.rotationX(tailLift(t, walk, 0, s) + Math.abs(sway) * 0.18F));
             for (int i = 0; i < n; i++) {
                 float w = 1.0F - i * 0.05F, len = 1.5F;
                 boolean tip = i == n - 1;
@@ -336,6 +339,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 m.p.translate(0F, len - 0.05F, 0F);
                 m.p.rotate(Q.rotationX(walk * -0.05F + 0.02F + (float) Math.sin(t * 0.55F - i * 0.8F + s) * 0.07F * walk));
                 m.p.rotate(Q.rotationY((float) Math.sin(t * 0.09F - i * 0.5F + s) * 0.04F));
+                m.p.rotate(Q.rotationZ(sway * 0.045F)); // a turn curls the tail further out, segment by segment
             }
             m.load(1);
         }
@@ -511,6 +515,10 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         m.p.rotate(Q.rotationZ((float) Math.PI / 180F * sideDeg));
     }
 
+    private static final float[][] SPIKE = {{-0.8F, 0F}, {0.8F, 0F}, {0F, -1F}};
+    private static final float[] QA = new float[3], QB = new float[3], QC = new float[3], QD = new float[3];
+    private static float[] at(float[] v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; return v; }
+
     /** Your own picture or GIF on the back of the cape (and, a little darker, on the inside). */
     private static void capePicture(Mesh m, float swingDeg, float sideDeg, int frame, int frames, float bend, float t, int inside) {
         capePose(m, swingDeg, sideDeg, bend, t);
@@ -520,8 +528,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         for (int i = 0; i < CAPE_SLICES; i++) {
             float ya = 16F * i / CAPE_SLICES, yb = 16F * (i + 1) / CAPE_SLICES;
             float va = v0 + (v1 - v0) * i / CAPE_SLICES, vb = v0 + (v1 - v0) * (i + 1) / CAPE_SLICES;
-            m.texQuad(0xFFFFFFFF, new float[]{5F, ya, 1.02F}, new float[]{-5F, ya, 1.02F}, new float[]{-5F, yb, 1.02F}, new float[]{5F, yb, 1.02F}, 0F, va, 1F, vb, 0F, ya, 0F);
-            m.texQuad(inside, new float[]{-4.8F, ya, -0.1F}, new float[]{4.8F, ya, -0.1F}, new float[]{4.8F, yb, -0.1F}, new float[]{-4.8F, yb, -0.1F}, 0F, va, 1F, vb, 0F, ya, 1F);
+            m.texQuad(0xFFFFFFFF, at(QA, 5F, ya, 1.02F), at(QB, -5F, ya, 1.02F), at(QC, -5F, yb, 1.02F), at(QD, 5F, yb, 1.02F), 0F, va, 1F, vb, 0F, ya, 0F);
+            m.texQuad(inside, at(QA, -4.8F, ya, -0.1F), at(QB, 4.8F, ya, -0.1F), at(QC, 4.8F, yb, -0.1F), at(QD, -4.8F, yb, -0.1F), 0F, va, 1F, vb, 0F, ya, 1F);
         }
     }
 

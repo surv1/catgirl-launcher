@@ -33,12 +33,16 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Anim {
     record Fx(float at, float every, String kind, String color, int count, float height, float spread) {}
-    record Clip(float length, boolean loop, float pivot, float look, Map<String, float[][]> tracks, List<Fx> fx, float[][][] byBone, boolean linear) {}
+    /** ease: SMOOTH (in and out of every key), LINEAR (steady) or SPLINE (a curve through the keys). */
+    record Clip(float length, boolean loop, float pivot, float look, Map<String, float[][]> tracks, List<Fx> fx, float[][][] byBone, int ease) {}
+    static final int SMOOTH = 0, LINEAR = 1, SPLINE = 2;
     record Walk(String id, String name, Clip cycle, float drag) {}
-    record Emote(String id, String name, Clip clip, float blend, boolean cancelOnMove, int primary, int accent, float bloom) {}
+    record Emote(String id, String name, Clip clip, float blend, boolean cancelOnMove, int primary, int accent, float bloom, float soundVolume, boolean soundRepeat) {}
     /** An emote someone is playing: when it started, and when it was told to stop (or -1). */
     static final class Playing {
         final Emote emote; final long start; long end = -1; float lastU = -1;
+        /** which time round the clip last made its sound (-1: not yet), and that sound */
+        int soundRound = -1; net.minecraft.client.resources.sounds.SoundInstance sound;
         Playing(Emote e, long start) { this.emote = e; this.start = start; }
     }
 
@@ -63,7 +67,8 @@ public final class Anim {
             for (JsonElement el : s.getAsJsonArray("emotes")) {
                 JsonObject e = el.getAsJsonObject(), d = e.getAsJsonObject("defaults");
                 EMOTES.put(e.get("id").getAsString(), new Emote(e.get("id").getAsString(), e.get("name").getAsString(), clip(e.getAsJsonObject("clip")),
-                    e.get("blend").getAsFloat(), e.get("cancelOnMove").getAsBoolean(), hex(d.get("primary").getAsString()), hex(d.get("accent").getAsString()), d.get("bloom").getAsFloat() / 100F));
+                    e.get("blend").getAsFloat(), e.get("cancelOnMove").getAsBoolean(), hex(d.get("primary").getAsString()), hex(d.get("accent").getAsString()), d.get("bloom").getAsFloat() / 100F,
+                    e.has("sound") ? e.getAsJsonObject("sound").get("volume").getAsFloat() : 0F, e.has("sound") && e.getAsJsonObject("sound").get("repeat").getAsBoolean()));
             }
             JsonArray w = s.getAsJsonObject("wheel").getAsJsonArray("defaults");
             for (int i = 0; i < SLOTS && i < w.size(); i++) defaultWheel[i] = w.get(i).isJsonNull() ? null : w.get(i).getAsString();
@@ -92,7 +97,8 @@ public final class Anim {
         float[][][] byBone = new float[7][][]; // root, then BONES
         byBone[0] = tracks.get("root");
         for (int i = 0; i < BONES.length; i++) byBone[i + 1] = tracks.get(BONES[i]);
-        return new Clip(c.get("length").getAsFloat(), c.get("loop").getAsBoolean(), c.get("pivot").getAsFloat(), c.get("look").getAsFloat(), tracks, fx, byBone, c.has("ease") && "linear".equals(c.get("ease").getAsString()));
+        return new Clip(c.get("length").getAsFloat(), c.get("loop").getAsBoolean(), c.get("pivot").getAsFloat(), c.get("look").getAsFloat(), tracks, fx, byBone,
+            !c.has("ease") ? SMOOTH : switch (c.get("ease").getAsString()) { case "linear" -> LINEAR; case "spline" -> SPLINE; default -> SMOOTH; });
     }
 
     private static int hex(String s) { return 0xFF000000 | Integer.parseInt(s.substring(1), 16); }
@@ -111,20 +117,48 @@ public final class Anim {
     static float[] sample(float[][] keys, float u) { return sampleInto(keys, u, new float[6]); }
 
     /** The same, written into out (no allocation: this runs every frame for every player). */
-    static float[] sampleInto(float[][] keys, float u, float[] out) { return sampleInto(keys, u, out, false); }
+    static float[] sampleInto(float[][] keys, float u, float[] out) { return sampleInto(keys, u, out, SMOOTH, false); }
 
-    static float[] sampleInto(float[][] keys, float u, float[] out, boolean linear) {
-        if (u <= keys[0][0]) { System.arraycopy(keys[0], 1, out, 0, 6); return out; }
-        for (int i = 1; i < keys.length; i++) {
+    /** Samples a track at u into out (6 values). Same maths as the launcher's preview (studio.js). */
+    static float[] sampleInto(float[][] keys, float u, float[] out, int ease, boolean loop) {
+        int n = keys.length;
+        if (u <= keys[0][0] && !(ease == SPLINE && loop)) { System.arraycopy(keys[0], 1, out, 0, 6); return out; }
+        for (int i = 1; i < n; i++) {
             float[] b = keys[i];
             if (u <= b[0]) {
                 float[] a = keys[i - 1];
-                float f = (u - a[0]) / (b[0] - a[0]), k = linear ? f : smooth(f);
+                float h = b[0] - a[0], f = h > 0 ? (u - a[0]) / h : 0;
+                if (ease == SPLINE) return hermite(keys, i - 1, f, loop, out);
+                float k = ease == LINEAR ? f : smooth(f);
                 for (int j = 0; j < 6; j++) out[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * k;
                 return out;
             }
         }
-        System.arraycopy(keys[keys.length - 1], 1, out, 0, 6);
+        System.arraycopy(keys[n - 1], 1, out, 0, 6);
+        return out;
+    }
+
+    /**
+     * A curve through the keys (time-aware Catmull-Rom / cubic Hermite) on the segment from key i to
+     * i + 1; looping clips wrap round (the first and last keys are the same pose). No objects made.
+     */
+    private static float[] hermite(float[][] keys, int i, float f, boolean loop, float[] out) {
+        int n = keys.length;
+        float[] a = keys[i], b = keys[i + 1];
+        float[] p0, p3;
+        float t0, t3;
+        if (i > 0) { p0 = keys[i - 1]; t0 = p0[0]; }
+        else if (loop && n > 2) { p0 = keys[n - 2]; t0 = p0[0] - 1; }
+        else { p0 = a; t0 = a[0] - (b[0] - a[0]); }
+        if (i + 2 < n) { p3 = keys[i + 2]; t3 = p3[0]; }
+        else if (loop && n > 2) { p3 = keys[1]; t3 = p3[0] + 1; }
+        else { p3 = b; t3 = b[0] + (b[0] - a[0]); }
+        float h = b[0] - a[0], f2 = f * f, f3 = f2 * f;
+        float h00 = 2 * f3 - 3 * f2 + 1, h10 = f3 - 2 * f2 + f, h01 = -2 * f3 + 3 * f2, h11 = f3 - f2;
+        for (int j = 1; j <= 6; j++) {
+            float m0 = (b[j] - p0[j]) / (b[0] - t0) * h, m1 = (p3[j] - a[j]) / (t3 - a[0]) * h;
+            out[j - 1] = h00 * a[j] + h10 * m0 + h01 * b[j] + h11 * m1;
+        }
         return out;
     }
 
@@ -132,7 +166,8 @@ public final class Anim {
     static void play(UUID who, String id) {
         Emote e = emote(id);
         if (who == null || e == null) return;
-        PLAYING.put(who, new Playing(e, System.currentTimeMillis()));
+        Playing before = PLAYING.put(who, new Playing(e, System.currentTimeMillis()));
+        if (before != null) EmoteSounds.cut(before, true);
         if (who.equals(Cosmetics.mine())) lookAtYourself();
     }
 
@@ -183,7 +218,8 @@ public final class Anim {
     private static void tickTimed(Minecraft mc) {
         long now = System.currentTimeMillis();
         UUID me = Cosmetics.mine();
-        PLAYING.entrySet().removeIf(en -> progress(en.getValue(), now) == null);
+        PLAYING.entrySet().removeIf(en -> { boolean done = progress(en.getValue(), now) == null; if (done) EmoteSounds.cut(en.getValue(), false); return done; });
+        EmoteSounds.flush();
         if (mc.level == null) { PLAYING.clear(); return; }
         net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().position();
         // the way you look, for skipping particles behind the camera
@@ -194,7 +230,7 @@ public final class Anim {
         for (Player pl : mc.level.players()) {
             UUID id = pl.getUUID();
             double dx = pl.getX() - cam.x, dy = pl.getY() + 1 - cam.y, dz = pl.getZ() - cam.z, d2 = dx * dx + dy * dy + dz * dz;
-            // particles only within 20 blocks, and only in front of the camera (always within 4 blocks)
+            // particles only within 24 blocks, and only in front of the camera (always within 4 blocks)
             boolean close = d2 <= Particles.RANGE * Particles.RANGE
                 && (d2 < 16 || behindToo || view == null || (dx * view.x + dy * view.y + dz * view.z) > 0.25 * Math.sqrt(d2));
             Playing p = PLAYING.get(id);
@@ -205,6 +241,7 @@ public final class Anim {
                     p.end = now;
                     if (id.equals(me)) Live.sendStop();
                 }
+                EmoteSounds.tick(pl, p, now, d2);
                 float[] pr = progress(p, now);
                 if (pr != null) {
                     float u = pr[0];
@@ -270,10 +307,10 @@ public final class Anim {
             float phase = s.walkAnimationPos * 0.6662F / (float) (Math.PI * 2);
             phase -= (float) Math.floor(phase);
             float[][][] tr = w.cycle.byBone;
-            if (tr[0] != null) { sampleInto(tr[0], phase, v, w.cycle.linear); for (int j = 0; j < 6; j++) root[j] = v[j] * amount; }
+            if (tr[0] != null) { sampleInto(tr[0], phase, v, w.cycle.ease, w.cycle.loop); for (int j = 0; j < 6; j++) root[j] = v[j] * amount; }
             for (int b = 0; b < 6; b++) {
                 if (tr[b + 1] == null || (b == 2 && (holdRight || swinging)) || (b == 3 && (holdLeft || swinging))) continue;
-                sampleInto(tr[b + 1], phase, v, w.cycle.linear);
+                sampleInto(tr[b + 1], phase, v, w.cycle.ease, w.cycle.loop);
                 if (b == 0) { for (int j = 0; j < 3; j++) pose[0][j] += v[j] * D2R * amount; continue; } // the head still looks around
                 for (int j = 0; j < 3; j++) pose[b][j] += (v[j] * D2R - pose[b][j]) * amount;
                 if ((b == 2 && s.rightArmPose == HumanoidModel.ArmPose.ITEM) || (b == 3 && s.leftArmPose == HumanoidModel.ArmPose.ITEM)) pose[b][0] -= 0.314F * amount;
@@ -286,14 +323,23 @@ public final class Anim {
             Clip c = p.emote.clip;
             float k = pr[1];
             float[][][] tr = c.byBone;
-            if (tr[0] != null) { sampleInto(tr[0], pr[0], v, c.linear); for (int j = 0; j < 6; j++) root[j] += (v[j] - root[j]) * k; }
+            if (tr[0] != null) { sampleInto(tr[0], pr[0], v, c.ease, c.loop); for (int j = 0; j < 6; j++) root[j] += (v[j] - root[j]) * k; }
             for (int b = 0; b < 6; b++) {
                 if (tr[b + 1] == null) continue;
-                sampleInto(tr[b + 1], pr[0], v, c.linear);
+                sampleInto(tr[b + 1], pr[0], v, c.ease, c.loop);
                 for (int j = 0; j < 3; j++) { float target = v[j] * D2R + (b == 0 ? pose[0][j] * c.look : 0); pose[b][j] += (target - pose[b][j]) * k; }
                 for (int j = 3; j < 6; j++) pose[b][j] += v[j] * k;
             }
             if (k > 0.5F) pivot = c.pivot;
+            // standing still, the limbs the emote leaves alone stop swinging (no leftover walk swing
+            // under a wave or a salute); walking, they keep walking
+            float still = k * Math.max(0F, 1F - s.walkAnimationSpeed * 4F);
+            for (int b = 2; b < 6 && still > 0; b++) {
+                if (tr[b + 1] != null || (b == 2 && (holdRight || swinging)) || (b == 3 && (holdLeft || swinging))) continue;
+                pose[b][0] -= pose[b][0] * still; pose[b][1] -= pose[b][1] * still;
+                if (b >= 4) pose[b][2] -= pose[b][2] * still;
+            }
+            Clearance.apply(pose, k);
         }
 
         for (int i = 0; i < 6; i++) {

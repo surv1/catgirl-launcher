@@ -65,10 +65,26 @@ function detectSlim(img) {
   } catch { return false; }
 }
 
+/* ======================================================================= emote sounds
+   The same sounds the game plays; quiet when "Emote sounds" is off in Settings. */
+let playingSound = null, soundTurn = 0;
+async function emoteSound(id, sound) {
+  const turn = ++soundTurn;
+  if (playingSound) { playingSound.pause(); playingSound = null; }
+  if (!sound) return;
+  const set = await api()?.settings?.get?.().catch(() => null);
+  if (set?.game?.emoteSounds === false || turn !== soundTurn) return;
+  const a = new Audio(`assets/sounds/${id}.ogg`);
+  a.volume = Math.min(1, sound.volume * 0.8);
+  a.play().catch(() => {});
+  playingSound = a;
+}
+
 /* ======================================================================= the 3D stage */
 function ensureStudio() {
   if (studio) return;
   studio = new Studio(q('#studioCanvas'));
+  studio.onSound = emoteSound;
   studio.setQuality(document.body.classList.contains('perf') ? 'performance' : 'ultra');
   studio.setItems(st.items);
   const c = document.createElement('canvas'); c.width = 280; c.height = 240;

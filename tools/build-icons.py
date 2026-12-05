@@ -27,7 +27,7 @@ ICONS = [
     ('COORDS', 'map-pin'), ('ARMOR', 'shield'), ('POTION', 'flask-conical'), ('SPRINT', 'footprints'),
     ('ZOOM', 'zoom-in'), ('EYE', 'eye'), ('SUN', 'sun'), ('SWORDS', 'swords'),
     # tabs
-    ('TAB_MODULES', 'layout-grid'), ('TAB_HUD', 'layout-dashboard'), ('TAB_COSMETICS', 'shirt'),
+    ('TAB_MODULES', 'layout-grid'), ('TAB_HUD', 'monitor'), ('TAB_COSMETICS', 'shirt'),
     ('TAB_EMOTES', 'hand'), ('TAB_THEMES', 'palette'),
     # controls
     ('GEAR', 'settings'), ('BACK', 'chevron-left'), ('LEFT', 'chevron-left'), ('RIGHT', 'chevron-right'),
