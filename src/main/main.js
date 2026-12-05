@@ -8,6 +8,7 @@ const versions = require('./versions');
 const instances = require('./instances');
 const mods = require('./mods');
 const clientmod = require('./clientmod');
+const admin = require('./admin');
 const { ping } = require('./ping');
 const assets = require('./userAssets');
 const { DiscordPresence, buildActivity } = require('./discord');
@@ -384,6 +385,11 @@ function registerIpc() {
   });
   handle('skins:remove', async (id) => { let acc = null; try { acc = await auth.getLaunchAccount(); } catch {} skins.removeFromHistory(id, acc?.uuid || ''); return true; });
   // ---------- cosmetics ----------
+  // Voidscar Admin (Ctrl+Shift+A): every request goes through admin.js, which keeps the session
+  handle('admin:login', (password) => admin.login(config.cosmeticsApi, password));
+  handle('admin:call', (method, path, body) => admin.call(config.cosmeticsApi, method, path, body));
+  handle('admin:logout', () => admin.logout(config.cosmeticsApi));
+  handle('admin:status', () => ({ signedIn: admin.signedIn() }));
   handle('cosmetics:get', async () => {
     const acc = await auth.getLaunchAccount();
     let skin = null;

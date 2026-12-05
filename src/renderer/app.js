@@ -580,3 +580,35 @@ window.voidscar.onEco(({ on }) => {
   document.body.classList.toggle('eco', !!on);
   window.dispatchEvent(new CustomEvent('voidscar:eco', { detail: !!on }));
 });
+
+// ------------------------------------------------------------------ Voidscar Admin
+// Opened with Ctrl+Shift+A or three quick clicks on the logo. Nothing admin-related is in the page
+// until then; the session lives in the main process.
+(() => {
+  const overlay = document.getElementById('adminOverlay'), root = document.getElementById('adminRoot');
+  let mounted = null;
+  async function open() {
+    if (!overlay.classList.contains('hidden')) return;
+    let signedIn = false;
+    try { signedIn = (await window.voidscar.admin.status()).signedIn; } catch { /* not signed in */ }
+    overlay.classList.remove('hidden');
+    mounted = window.VoidscarAdmin.mount(root, window.voidscar.admin, { signedIn, onClose: close });
+  }
+  function close() {
+    if (mounted) mounted.destroy();
+    mounted = null;
+    overlay.classList.add('hidden');
+  }
+  window.voidscarAdminOpen = open;
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) { e.preventDefault(); overlay.classList.contains('hidden') ? open() : close(); }
+    else if (e.key === 'Escape' && !overlay.classList.contains('hidden') && !document.querySelector('.vsa-pop')) close();
+  });
+  const logo = document.querySelector('.brand-logo');
+  let clicks = [];
+  logo?.addEventListener('click', () => {
+    const now = Date.now();
+    clicks = clicks.filter((t) => now - t < 700).concat(now);
+    if (clicks.length >= 3) { clicks = []; open(); }
+  });
+})();

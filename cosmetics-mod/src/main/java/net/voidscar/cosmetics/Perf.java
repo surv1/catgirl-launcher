@@ -15,14 +15,25 @@ public final class Perf {
 
     public static final boolean ON = Boolean.getBoolean("voidscar.perf");
 
-    private static long acc = 0, windowStart = System.nanoTime(), worstWindow = 0;
+    /** What the time went on: building (per player, each frame), drawing the geometry, posing walks/emotes, effects (per tick). */
+    public static final int BUILD = 0, DRAW = 1, POSE = 2, FX = 3;
+    private static final long[] ACC = new long[4];
+    private static final double[] US = new double[4];
+    /** Vertices written this second (counted only while the meter is on). */
+    public static long verts = 0;
+    private static long acc = 0, windowStart = System.nanoTime(), worstWindow = 0, vertsPerFrame = 0;
     private static double usPerFrame = 0;
     private static int players = 0, shownPlayers = 0;
     private static String text = "Voidscar: measuring...";
 
     /** Start a timed piece of work (0 when the meter is off). */
     public static long start() { return ON ? System.nanoTime() : 0L; }
-    public static void stop(long t0) { if (t0 != 0L) acc += System.nanoTime() - t0; }
+    public static void stop(long t0, int what) {
+        if (t0 == 0L) return;
+        long d = System.nanoTime() - t0;
+        acc += d;
+        ACC[what] += d;
+    }
     static void drewPlayer() { if (ON) players++; }
 
     /** Once a second: the average per frame (time in the last second / frames in it). */
@@ -31,12 +42,17 @@ public final class Perf {
         if (now - windowStart < 1_000_000_000L) return;
         int fps = Math.max(1, mc.getFps());
         usPerFrame = acc / 1000.0 / fps;
+        for (int i = 0; i < 4; i++) { US[i] = ACC[i] / 1000.0 / fps; ACC[i] = 0; }
         shownPlayers = Math.round(players / (float) fps);
+        vertsPerFrame = verts / fps;
         worstWindow = Math.max(worstWindow, (long) usPerFrame);
-        text = String.format(java.util.Locale.ROOT, "Voidscar %.1f us/frame (%.3f ms) · %d with cosmetics · %d fps", usPerFrame, usPerFrame / 1000.0, shownPlayers, fps);
+        text = String.format(java.util.Locale.ROOT, "Voidscar %.1f us/frame (%.3f ms) · build %.0f · draw %.0f · pose %.0f · fx %.0f · %d verts · %d players · %d fps",
+            usPerFrame, usPerFrame / 1000.0, US[BUILD], US[DRAW], US[POSE], US[FX], vertsPerFrame, shownPlayers, fps);
         if (Bench.ON || Boolean.getBoolean("voidscar.debugClicks"))
-            VoidscarCosmetics.LOG.info("[Voidscar] perf us_per_frame={} players={} fps={}", String.format(java.util.Locale.ROOT, "%.1f", usPerFrame), shownPlayers, fps);
+            VoidscarCosmetics.LOG.info("[Voidscar] perf us_per_frame={} build={} draw={} pose={} fx={} verts={} players={} fps={}",
+                String.format(java.util.Locale.ROOT, "%.1f", usPerFrame), Math.round(US[BUILD]), Math.round(US[DRAW]), Math.round(US[POSE]), Math.round(US[FX]), vertsPerFrame, shownPlayers, fps);
         acc = 0;
+        verts = 0;
         players = 0;
         windowStart = now;
     }

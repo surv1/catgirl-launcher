@@ -177,7 +177,7 @@ public final class Anim {
     /** Every client tick: end finished emotes, stop them when the player walks off, give off particles. */
     static void tick(Minecraft mc) {
         long t0 = Perf.start();
-        try { tickTimed(mc); } finally { Perf.stop(t0); }
+        try { tickTimed(mc); } finally { Perf.stop(t0, Perf.FX); }
     }
 
     private static void tickTimed(Minecraft mc) {
@@ -240,7 +240,7 @@ public final class Anim {
     static void apply(HumanoidModel<?> model, AvatarRenderState s) {
         if (s.isInvisible) return;
         long t0 = Perf.start();
-        try { applyTimed(model, s); } finally { Perf.stop(t0); }
+        try { applyTimed(model, s); } finally { Perf.stop(t0, Perf.POSE); }
     }
 
     private static void applyTimed(HumanoidModel<?> model, AvatarRenderState s) {
