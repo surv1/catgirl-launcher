@@ -44,6 +44,9 @@ public final class VoidscarCosmetics implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) helper.register(new CosmeticsLayer(avatar));
         });
+        // the frame-time meter (only with -Dvoidscar.perf=true; otherwise nothing is registered)
+        if (Perf.ON) net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+            Identifier.fromNamespaceAndPath("voidscar_cosmetics", "perf"), (g, d) -> Perf.draw(g));
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "main"));
         wheelKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.voidscar_cosmetics.wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
 

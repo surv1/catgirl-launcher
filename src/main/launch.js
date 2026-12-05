@@ -156,7 +156,9 @@ async function launch(instId, account, s, events, opts = {}) {
   if (flags.errors.length) throw new Error(`Your Java arguments have a problem: ${flags.errors.map((e) => `${e.token}: ${e.message}`).join(' ')}`);
   for (const w of flags.warnings) events.log({ instId, line: `[Voidscar] Java argument ${w.token}: ${w.message}` });
   events.log({ instId, line: `[Voidscar] Java ${javaMajor}, ${Math.round(memory / 102.4) / 10} GB, ${jvm.PRESETS[preset]?.name || preset}` });
-  const args = [`-Xmx${memory}M`, `-Xms${Math.min(memory, 1024)}M`, ...flags.args, ...jvmArgs, version.mainClass, ...gameArgs];
+  // Voidscar's frame-time meter (Settings, Game): shows how long Voidscar code takes each frame
+  const voidscarFlags = s.game.voidscarPerf ? ['-Dvoidscar.perf=true'] : [];
+  const args = [`-Xmx${memory}M`, `-Xms${Math.min(memory, 1024)}M`, ...flags.args, ...voidscarFlags, ...jvmArgs, version.mainClass, ...gameArgs];
 
   report('Starting Minecraft');
   const safeLog = args.map((a) => (a === account.mcToken ? '********' : a));

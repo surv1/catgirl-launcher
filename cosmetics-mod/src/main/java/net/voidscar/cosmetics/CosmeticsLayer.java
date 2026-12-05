@@ -21,7 +21,12 @@ import net.minecraft.resources.Identifier;
  */
 public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     static final int SCAR = 0xFFF43F5E;
-    static final double FAR = 64, NEAR = 24;
+    /** Cosmetics (and their particles) are drawn only for players within this many blocks of the camera. */
+    static final double RANGE = 20;
+    /** 1 = full detail; 2 = every other spark and half the cloth slices (players over 8 blocks away). Render thread only. */
+    private static int LOD = 1;
+    /** Skip box faces turned away from the camera (other players in the world only; render thread only). */
+    private static boolean CULL = false;
     private static final Quaternionf Q = new Quaternionf(); // reused for every rotation (render thread only)
     private static final RenderType TYPE = RenderTypes.entityCutoutNoCull(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "textures/entity/grain.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -33,12 +38,16 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector out, int light, AvatarRenderState s, float yRot, float xRot) {
         if (s.isInvisible || s.isSpectator) return;
-        // far away, cosmetics are a few pixels: not worth building (64 blocks); the effect and its
-        // particle-like pieces stop at 24 blocks
-        if (s.distanceToCameraSq > FAR * FAR) return;
+        // strictly 20 blocks; the game has already left out players outside the camera's view
+        if (s.distanceToCameraSq > RANGE * RANGE) return;
+        long t0 = Perf.start();
         Cosmetics.Look look = Cosmetics.forEntity(s.id);
-        if (look == null) return;
-        boolean near = s.distanceToCameraSq <= NEAR * NEAR;
+        if (look == null) { Perf.stop(t0, Perf.BUILD); return; }
+        Perf.drewPlayer();
+        boolean far = s.distanceToCameraSq > 8 * 8;
+        // your own model also shows in inventory previews, where "the camera" is elsewhere: never cull it
+        java.util.UUID who = Cosmetics.uuidOf(s.id);
+        boolean cull = who != null && !who.equals(Cosmetics.mine());
         int overlay = LivingEntityRenderer.getOverlayCoords(s, 0.0F);
         float t = s.ageInTicks;
         int seed = s.id;
@@ -47,63 +56,125 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         PlayerModel model = getParentModel();
         Cosmetics.Part horns = look.horns(), crown = look.crown(), cloak = look.cloak(), scarf = look.scarf(), wings = look.wings(), aura = look.aura(), visor = look.visor();
 
+        // one submit for everything on the head, one for everything on the body, one for the aura:
+        // each is a pooled Job (no lambda, no new object per frame)
         if ((crown.on() || horns.on() || visor.on()) && model.head.visible) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.head.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> {
-                if (visor.on()) visor(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
-                    visor.color(), glowc(visor.second(), visor.glow()), t + (seed % 40));
-                if (horns.on()) horns(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                    horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
-                if (crown.on()) {
-                    Mesh g = Mesh.get(0, pose, vc, FULL_BRIGHT, overlay);
-                    int c = glowc(crown.color(), crown.glow());
-                    if (crown.style() == 1) halo(g, c, t + (seed % 60));
-                    else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
-                }
-            });
+            Job hj = Job.get(Job.HEAD, look, light, overlay, t, seed);
+            hj.far = far; hj.cull = cull;
+            out.submitCustomGeometry(poses, TYPE, hj);
             poses.popPose();
         }
-        if (cloak.on() && model.body.visible) {
-            float swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
-            float sideDeg = s.capeLean2 / 2F;
-            float bend = 0.2F + Math.min(0.6F, Math.max(0F, s.capeFlap) * 0.02F);
-            float ct = t + (seed % 30);
+        boolean body = model.body.visible && (cloak.on() || scarf.on() || wings.on());
+        if (body) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.body.translateAndRotate(poses);
-            Cosmetics.CapePicture pic = look.capePicture();
-            Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
-            boolean picture = tex != null;
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct));
-            if (picture) {
-                int frames = pic.frames();
-                int frame = (int) ((System.currentTimeMillis() / pic.delay()) % frames);
-                out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0));
+            Job j = Job.get(Job.BODY, look, light, overlay, t, seed);
+            j.walk = walk;
+            j.far = far; j.cull = cull;
+            if (cloak.on()) {
+                j.swingDeg = 6F + s.capeLean / 2F + s.capeFlap;
+                j.sideDeg = s.capeLean2 / 2F;
+                j.bend = 0.2F + Math.min(0.6F, Math.max(0F, s.capeFlap) * 0.02F);
+                j.ct = t + (seed % 30);
+                Cosmetics.CapePicture pic = look.capePicture();
+                Identifier tex = pic == null ? null : CapeTextures.get(pic.sha(), pic.file(), Cosmetics.api());
+                j.picture = tex != null;
+                out.submitCustomGeometry(poses, TYPE, j);
+                if (tex != null) {
+                    Job p = Job.get(Job.PICTURE, look, light, overlay, t, seed);
+                    p.swingDeg = j.swingDeg; p.sideDeg = j.sideDeg; p.bend = j.bend; p.ct = j.ct;
+                    p.frames = pic.frames();
+                    p.frame = (int) ((System.currentTimeMillis() / pic.delay()) % p.frames);
+                    out.submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(tex), p);
+                }
+            } else {
+                out.submitCustomGeometry(poses, TYPE, j);
             }
             poses.popPose();
         }
-        if (scarf.on() && model.body.visible) {
-            poses.pushPose();
-            model.root().translateAndRotate(poses);
-            model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk));
-            poses.popPose();
+        if (aura.on() && s.distanceToCameraSq <= Particles.RANGE * Particles.RANGE) {
+            Job a = Job.get(Job.AURA, look, light, overlay, t, seed);
+            a.far = far; a.cull = cull;
+            out.submitCustomGeometry(poses, TYPE, a);
         }
-        if (wings.on() && model.body.visible) {
-            poses.pushPose();
-            model.root().translateAndRotate(poses);
-            model.body.translateAndRotate(poses);
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
-                wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90)));
-            poses.popPose();
+        Perf.stop(t0, Perf.BUILD);
+    }
+
+    /**
+     * One submitted piece of geometry, kept in a small free list: taken when submitted, handed back
+     * once the game has drawn it (the same frame), so no objects are made per frame.
+     */
+    private static final class Job implements SubmitNodeCollector.CustomGeometryRenderer {
+        static final int HEAD = 0, BODY = 1, AURA = 2, PICTURE = 3;
+        private static final java.util.ArrayDeque<Job> FREE = new java.util.ArrayDeque<>();
+        int kind, light, overlay, seed, frame, frames;
+        boolean far, cull;
+        float t, walk, swingDeg, sideDeg, bend, ct;
+        boolean picture;
+        Cosmetics.Look look;
+
+        static Job get(int kind, Cosmetics.Look look, int light, int overlay, float t, int seed) {
+            Job j = FREE.poll();
+            if (j == null) j = new Job();
+            j.kind = kind; j.look = look; j.light = light; j.overlay = overlay; j.t = t; j.seed = seed;
+            j.picture = false;
+            j.far = false;
+            j.cull = false;
+            return j;
         }
-        if (aura.on() && near) {
-            out.submitCustomGeometry(poses, TYPE, (pose, vc) -> aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
-                aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100)));
+
+        @Override
+        public void render(PoseStack.Pose pose, VertexConsumer vc) {
+            long t0 = Perf.start();
+            LOD = far ? 2 : 1;
+            CULL = cull;
+            try { draw(pose, vc); }
+            finally {
+                look = null;
+                LOD = 1;
+                CULL = false;
+                if (FREE.size() < 512) FREE.push(this);
+                Perf.stop(t0, Perf.DRAW);
+            }
+        }
+
+        private void draw(PoseStack.Pose pose, VertexConsumer vc) {
+            Cosmetics.Look l = look;
+            switch (kind) {
+                case HEAD -> {
+                    Cosmetics.Part visor = l.visor(), horns = l.horns(), crown = l.crown();
+                    if (visor.on()) visor(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), visor.style() == 1,
+                        visor.color(), glowc(visor.second(), visor.glow()), t + (seed % 40));
+                    if (horns.on()) horns(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        horns.color(), glowc(horns.second(), horns.glow()), horns.style() == 1, t + (seed % 40));
+                    if (crown.on()) {
+                        Mesh g = Mesh.get(0, pose, vc, FULL_BRIGHT, overlay);
+                        int c = glowc(crown.color(), crown.glow());
+                        if (crown.style() == 1) halo(g, c, t + (seed % 60));
+                        else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
+                    }
+                }
+                case BODY -> {
+                    Cosmetics.Part cloak = l.cloak(), scarf = l.scarf(), wings = l.wings();
+                    if (cloak.on()) cape(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        cloak.color(), cloak.second(), cloak.glow(), cloak.style(), swingDeg, sideDeg, picture, bend, ct);
+                    if (scarf.on()) scarf(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk);
+                    if (wings.on()) wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
+                        wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90));
+                }
+                case AURA -> {
+                    Cosmetics.Part aura = l.aura();
+                    aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
+                        aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100));
+                }
+                case PICTURE -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0);
+                default -> { }
+            }
         }
     }
 
@@ -303,7 +374,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     m.box(i % 2 == 0 ? a : c, -0.18F, -h - k * 8F, -0.18F, 0.18F, -k * 8F, 0.18F);
                     m.load(1);
                 }
-                for (int i = 0; i < 10; i++) {
+                for (int i = 0; i < 10; i += LOD) {
                     float k = ((t * 0.008F) + i / 10F) % 1F, ang = i * 2.4F + t * 0.01F, r = 6.5F - k * 2F;
                     float size = 0.9F * (1F - k * 0.7F);
                     shadow.from(m, 0);
@@ -312,7 +383,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 }
             }
             case 2 -> { // Crimson Sparks: bursts thrown out from your chest, falling as they fade
-                for (int i = 0; i < 22; i++) {
+                for (int i = 0; i < 22; i += LOD) {
                     float k = ((t * 0.035F) + hash(i, 1)) % 1F;
                     float ang = hash(i, 2) * 6.283F, up = 0.3F + hash(i, 3) * 0.7F, speed = 9F + hash(i, 4) * 7F;
                     float ease = 1F - (1F - k) * (1F - k);
@@ -341,7 +412,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 }
             }
             default -> { // Void Embers: sparks spiralling up round you, easing out as they rise
-                for (int i = 0; i < 18; i++) {
+                for (int i = 0; i < 18; i += LOD) {
                     float k = ((t * 0.012F) + i / 18F) % 1F;
                     float ease = 1F - (1F - k) * (1F - k);
                     float ang = i * 2.39F + ease * 5F, r = 7F - ease * 2.5F;
@@ -492,7 +563,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         private VertexConsumer vc;
         private int light;
         private int overlay;
-        private float[] bendBufY = new float[34], bendBufZ = new float[34], bendBufTh = new float[34];
+        private float[] bendBufY = new float[34], bendBufZ = new float[34], bendBufTh = new float[34], bendBufCos = new float[34], bendBufSin = new float[34];
 
         // Meshes are reused (render thread only): a geometry callback uses slot 0 and slot 1 at most at once.
         private static final Mesh[] POOL = new Mesh[3];
@@ -503,22 +574,24 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             m.p.normal().set(base.normal());
             m.p.scale(1F / 16F, 1F / 16F, 1F / 16F);
             m.vc = vc; m.light = light; m.overlay = overlay;
-            m.bendY = null; m.bendZ = null; m.bendTh = null;
+            m.bendY = null; m.bendZ = null; m.bendTh = null; m.bendCos = null; m.bendSin = null;
             return m;
         }
 
         // Optional cloth bend (used by the cape): local y runs down the cloth, and the cloth curls
         // backwards more and more towards the bottom, with a soft ripple travelling down it.
-        private float[] bendY, bendZ, bendTh;
+        private float[] bendY, bendZ, bendTh, bendCos, bendSin;
         private static final float BEND_STEP = 0.5F;
 
         void bendCape(float amount, float t) {
             int n = 34;
-            bendY = bendBufY; bendZ = bendBufZ; bendTh = bendBufTh;
+            bendY = bendBufY; bendZ = bendBufZ; bendTh = bendBufTh; bendCos = bendBufCos; bendSin = bendBufSin;
             java.util.Arrays.fill(bendY, 0F); java.util.Arrays.fill(bendZ, 0F);
             for (int k = 0; k < n; k++) {
                 float y = k * BEND_STEP, f = Math.min(1F, y / 16F);
                 bendTh[k] = amount * f * f + 0.06F * f * (float) Math.sin(t * 0.15F - y * 0.45F);
+                bendCos[k] = (float) Math.cos(bendTh[k]);
+                bendSin[k] = (float) Math.sin(bendTh[k]);
                 if (k > 0) {
                     float mid = (bendTh[k] + bendTh[k - 1]) / 2F;
                     bendY[k] = bendY[k - 1] + BEND_STEP * (float) Math.cos(mid);
@@ -529,6 +602,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         /** A box cut into n slices down its height, so it can bend. */
         void boxY(int color, float x0, float y0, float z0, float x1, float y1, float z1, int n) {
+            n = Math.max(2, n / LOD); // fewer slices far away
             for (int i = 0; i < n; i++) box(color, x0, y0 + (y1 - y0) * i / n, z0, x1, y0 + (y1 - y0) * (i + 1) / n, z1);
         }
 
@@ -559,15 +633,50 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         }
 
         void box(int color, float x0, float y0, float z0, float x1, float y1, float z1) {
-            float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+            // axis-aligned: the normals and texture spans are known, so no cross products or square roots
+            float lx = Math.min(x0, x1), hx = Math.max(x0, x1), ly = Math.min(y0, y1), hy = Math.max(y0, y1), lz = Math.min(z0, z1), hz = Math.max(z0, z1);
+            float cx = (lx + hx) / 2, cy = (ly + hy) / 2, cz = (lz + hz) / 2;
             float[] a = set(C[0], x0, y0, z0), b = set(C[1], x1, y0, z0), c = set(C[2], x1, y1, z0), d = set(C[3], x0, y1, z0);
             float[] e = set(C[4], x0, y0, z1), f = set(C[5], x1, y0, z1), g = set(C[6], x1, y1, z1), h = set(C[7], x0, y1, z1);
-            quad(color, a, b, c, d, cx, cy, cz);
-            quad(color, e, h, g, f, cx, cy, cz);
-            quad(color, a, e, f, b, cx, cy, cz);
-            quad(color, d, c, g, h, cx, cy, cz);
-            quad(color, a, d, h, e, cx, cy, cz);
-            quad(color, b, f, g, c, cx, cy, cz);
+            float sx = Math.signum(x1 - x0), sy = Math.signum(y1 - y0), sz = Math.signum(z1 - z0);
+            boolean wx = hx > lx, wy = hy > ly, wz = hz > lz;
+            if (wx && wy) { face(color, a, b, c, d, 0, 0, -sz, 0, 1, lx, hx, ly, hy, cx, cy, z0); face(color, e, h, g, f, 0, 0, sz, 0, 1, lx, hx, ly, hy, cx, cy, z1); }
+            if (wx && wz) { face(color, a, e, f, b, 0, -sy, 0, 0, 2, lx, hx, lz, hz, cx, y0, cz); face(color, d, c, g, h, 0, sy, 0, 0, 2, lx, hx, lz, hz, cx, y1, cz); }
+            if (wy && wz) { face(color, a, d, h, e, -sx, 0, 0, 2, 1, lz, hz, ly, hy, x0, cy, cz); face(color, b, f, g, c, sx, 0, 0, 2, 1, lz, hz, ly, hy, x1, cy, cz); }
+        }
+
+        /** One face of a box: grain texture placed like quad() does, from a cheap hash of where it is. */
+        private void face(int color, float[] a, float[] b, float[] c, float[] d, float nx, float ny, float nz,
+                          int i1, int i2, float lo1, float hi1, float lo2, float hi2, float px, float py, float pz) {
+            if (CULL && bendTh == null) {
+                // camera-relative world space: the camera is at the origin, so a face whose normal points
+                // the same way as the line from the camera to it can't be seen
+                org.joml.Matrix4f m = p.pose();
+                float wx = m.m00() * px + m.m10() * py + m.m20() * pz + m.m30();
+                float wy = m.m01() * px + m.m11() * py + m.m21() * pz + m.m31();
+                float wz = m.m02() * px + m.m12() * py + m.m22() * pz + m.m32();
+                float qx = m.m00() * nx + m.m10() * ny + m.m20() * nz;
+                float qy = m.m01() * nx + m.m11() * ny + m.m21() * nz;
+                float qz = m.m02() * nx + m.m12() * ny + m.m22() * nz;
+                if (wx * qx + wy * qy + wz * qz > 0) return;
+            }
+            final float k = 1F / 32F;
+            float span1 = Math.min(1F, (hi1 - lo1) * k), span2 = Math.min(1F, (hi2 - lo2) * k);
+            float hsh = hash01(px, py, pz);
+            float s1 = hsh * (1F - span1), s2 = frac(hsh * 7.13F) * (1F - span2);
+            float d1 = hi1 > lo1 ? span1 / (hi1 - lo1) : 0F, d2 = hi2 > lo2 ? span2 / (hi2 - lo2) : 0F;
+            vertex(a, color, s1 + (a[i1] - lo1) * d1, s2 + (a[i2] - lo2) * d2, nx, ny, nz);
+            vertex(b, color, s1 + (b[i1] - lo1) * d1, s2 + (b[i2] - lo2) * d2, nx, ny, nz);
+            vertex(c, color, s1 + (c[i1] - lo1) * d1, s2 + (c[i2] - lo2) * d2, nx, ny, nz);
+            vertex(d, color, s1 + (d[i1] - lo1) * d1, s2 + (d[i2] - lo2) * d2, nx, ny, nz);
+        }
+
+        private static float frac(float v) { return v - (float) Math.floor(v); }
+        /** 0..1 from a position, with integer maths only (was a sine hash per face). */
+        private static float hash01(float x, float y, float z) {
+            int hb = Float.floatToRawIntBits(x) * 73856093 ^ Float.floatToRawIntBits(y) * 19349663 ^ Float.floatToRawIntBits(z) * 83492791;
+            hb ^= hb >>> 15; hb *= 0x2C1B3C6D; hb ^= hb >>> 12;
+            return (hb >>> 8) / 16777216F;
         }
 
         /** A triangle (in x/y) pushed out between z0 and z1. */
@@ -593,8 +702,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         }
 
         /** A flat triangle at z, facing away from insideZ. */
+        private static final float[][] TRI = new float[3][3];
         void flatTri(int color, float[][] t, float z, float insideZ) {
-            float[] a = {t[0][0], t[0][1], z}, b = {t[1][0], t[1][1], z}, c = {t[2][0], t[2][1], z};
+            float[] a = set(TRI[0], t[0][0], t[0][1], z), b = set(TRI[1], t[1][0], t[1][1], z), c = set(TRI[2], t[2][0], t[2][1], z);
             quad(color, a, b, c, c, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, insideZ);
         }
 
@@ -612,18 +722,17 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             int i1, i2;
             float ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
             if (ax >= ay && ax >= az) { i1 = 2; i2 = 1; } else if (ay >= az) { i1 = 0; i2 = 2; } else { i1 = 0; i2 = 1; }
-            float[][] vs = {a, b, c, d};
-            float min1 = Float.MAX_VALUE, min2 = Float.MAX_VALUE, max1 = -Float.MAX_VALUE, max2 = -Float.MAX_VALUE;
-            for (float[] v : vs) { min1 = Math.min(min1, v[i1]); max1 = Math.max(max1, v[i1]); min2 = Math.min(min2, v[i2]); max2 = Math.max(max2, v[i2]); }
+            float min1 = Math.min(Math.min(a[i1], b[i1]), Math.min(c[i1], d[i1])), max1 = Math.max(Math.max(a[i1], b[i1]), Math.max(c[i1], d[i1]));
+            float min2 = Math.min(Math.min(a[i2], b[i2]), Math.min(c[i2], d[i2])), max2 = Math.max(Math.max(a[i2], b[i2]), Math.max(c[i2], d[i2]));
             float k = 1F / 32F;
             float span1 = Math.min(1F, (max1 - min1) * k), span2 = Math.min(1F, (max2 - min2) * k);
-            float h = (float) Math.abs(Math.sin((mx + ix) * 12.9898 + (my + iy) * 78.233 + (mz + iz) * 37.719) * 43758.5453);
-            float s1 = (h % 1F) * (1F - span1), s2 = ((h * 7.13F) % 1F) * (1F - span2);
-            for (float[] v : vs) {
-                float u = s1 + (max1 > min1 ? (v[i1] - min1) / (max1 - min1) * span1 : 0F);
-                float w = s2 + (max2 > min2 ? (v[i2] - min2) / (max2 - min2) * span2 : 0F);
-                vertex(v, color, u, w, nx, ny, nz);
-            }
+            float h = hash01(mx + ix, my + iy, mz + iz);
+            float s1 = h * (1F - span1), s2 = frac(h * 7.13F) * (1F - span2);
+            float d1 = max1 > min1 ? span1 / (max1 - min1) : 0F, d2 = max2 > min2 ? span2 / (max2 - min2) : 0F;
+            vertex(a, color, s1 + (a[i1] - min1) * d1, s2 + (a[i2] - min2) * d2, nx, ny, nz);
+            vertex(b, color, s1 + (b[i1] - min1) * d1, s2 + (b[i2] - min2) * d2, nx, ny, nz);
+            vertex(c, color, s1 + (c[i1] - min1) * d1, s2 + (c[i2] - min2) * d2, nx, ny, nz);
+            vertex(d, color, s1 + (d[i1] - min1) * d1, s2 + (d[i2] - min2) * d2, nx, ny, nz);
         }
 
         /** A quad with its own texture corners: a→(u0,v0), b→(u1,v0), c→(u1,v1), d→(u0,v1). */
@@ -648,15 +757,16 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 float k = Math.max(0F, Math.min(bendTh.length - 1.001F, y / BEND_STEP));
                 int i = (int) k;
                 float f = k - i;
-                float th = bendTh[i] + (bendTh[i + 1] - bendTh[i]) * f;
+                // the angle changes little per step: blend the step's cos/sin instead of computing them per vertex
                 float cy = bendY[i] + (bendY[i + 1] - bendY[i]) * f, cz = bendZ[i] + (bendZ[i + 1] - bendZ[i]) * f;
-                float c = (float) Math.cos(th), sn = (float) Math.sin(th);
+                float c = bendCos[i] + (bendCos[i + 1] - bendCos[i]) * f, sn = bendSin[i] + (bendSin[i + 1] - bendSin[i]) * f;
                 y = cy - z * sn;
                 z = cz + z * c;
                 float ny2 = ny * c - nz * sn, nz2 = ny * sn + nz * c;
                 ny = ny2; nz = nz2;
             }
             vc.addVertex(p, x, y, z).setColor(color).setUv(u, w).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+            if (Perf.ON) Perf.verts++;
         }
     }
 }

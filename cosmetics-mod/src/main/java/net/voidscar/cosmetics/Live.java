@@ -22,9 +22,13 @@ import java.util.concurrent.CompletionStage;
  * The live connection to the Voidscar cosmetics service: when you play an emote, or change what you
  * wear, everyone on the same server who uses Voidscar sees it straight away, and you see theirs.
  *
- * One room per server: the room is a hash of the server's address, so the service never learns
- * which server you're on. Nothing is sent in single player. Your pass comes from the launcher
- * (it proved the account is yours), so nobody can send emotes as you.
+ * One room per server (a hash of the server's address). When you join, the mod says hello with your
+ * name, Minecraft version and the server's address, which Voidscar moderators can see in the admin
+ * console. Nothing is sent in single player. Your pass comes from the launcher (it proved the
+ * account is yours), so nobody can send emotes as you.
+ *
+ * Nothing here runs JSON or hashing on the game's threads: messages are read on the socket's own
+ * thread, and only finished results (an emote to play) are handed to the game.
  */
 final class Live {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -32,6 +36,11 @@ final class Live {
     private static volatile String room = null;      // the room we're in (or connecting to)
     private static volatile boolean connecting = false;
     private static long nextTry = 0, backoff = 2000, lastPing = 0;
+    // the room for the server you're on, worked out once per address (not every tick)
+    private static String hashedIp = null, hashedRoom = null;
+    // a moderator kicked you from this room (don't rejoin until you change server) or banned this pass
+    private static volatile String kickedFrom = null, bannedToken = null;
+    public static final int KICKED = 4001, BANNED = 4003;
 
     private Live() {}
 
@@ -41,7 +50,9 @@ final class Live {
         if (want == null || Cosmetics.liveUrl().isEmpty() || Cosmetics.liveToken().isEmpty()) { close(); return; }
         long now = System.currentTimeMillis();
         if (!want.equals(room)) { close(); room = want; nextTry = 0; backoff = 2000; }
-        if (socket == null && !connecting && now >= nextTry) connect(want);
+        if (want.equals(kickedFrom) || Cosmetics.liveToken().equals(bannedToken)) return;
+        if (kickedFrom != null && !want.equals(kickedFrom)) kickedFrom = null;
+        if (socket == null && !connecting && now >= nextTry) connect(want, mc);
         if (socket != null && now - lastPing > 25_000) { lastPing = now; send("{\"t\":\"ping\"}"); }
     }
 
@@ -49,16 +60,22 @@ final class Live {
         if (mc.level == null || mc.player == null) return null;
         ServerData server = mc.getCurrentServer();
         if (server == null || server.ip == null || server.ip.isBlank()) return null; // single player
+        if (server.ip.equals(hashedIp)) return hashedRoom;
         try {
             byte[] h = MessageDigest.getInstance("SHA-256").digest(("voidscar:" + server.ip.trim().toLowerCase()).getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(h).substring(0, 16);
+            hashedRoom = HexFormat.of().formatHex(h).substring(0, 16);
+            hashedIp = server.ip;
+            return hashedRoom;
         } catch (Exception e) {
             return null;
         }
     }
 
-    private static void connect(String r) {
+    private static void connect(String r, Minecraft mc) {
         connecting = true;
+        // who you are and where, for the admin console (strings only; turned into JSON off this thread)
+        String name = mc.getUser() == null ? "" : mc.getUser().getName();
+        String server = mc.getCurrentServer() == null ? "" : mc.getCurrentServer().ip.trim();
         String url = Cosmetics.liveUrl() + "?room=" + r + "&token=" + URLEncoder.encode(Cosmetics.liveToken(), StandardCharsets.UTF_8);
         HTTP.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10)).header("User-Agent", "VoidscarCosmetics")
             .buildAsync(URI.create(url), new Listener(r))
@@ -68,6 +85,7 @@ final class Live {
                 if (!r.equals(room)) { ws.sendClose(WebSocket.NORMAL_CLOSURE, "moved"); return; }
                 socket = ws;
                 backoff = 2000;
+                send(hello(name, server));
                 sendLook();
             });
     }
@@ -90,38 +108,48 @@ final class Live {
         try { ws.sendText(text, true); } catch (Exception e) { socket = null; retryLater(); }
     }
 
-    static void sendLook() {
-        JsonObject items = Cosmetics.myItems();
-        if (items == null || socket == null) return;
+    private static String hello(String name, String server) {
         JsonObject m = new JsonObject();
-        m.addProperty("t", "look");
-        m.add("look", items);
-        send(m.toString());
+        m.addProperty("t", "hello");
+        m.addProperty("name", name);
+        m.addProperty("server", server);
+        m.addProperty("mc", version("minecraft"));
+        m.addProperty("mod", version("voidscar-cosmetics"));
+        return m.toString();
+    }
+
+    private static String version(String modId) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(modId)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
+    }
+
+    /** Sends your look (the message was built on the background thread when it changed). */
+    static void sendLook() {
+        String m = Cosmetics.lookMessage();
+        if (m != null && socket != null) send(m);
     }
 
     static void sendEmote(String id) {
-        JsonObject m = new JsonObject();
-        m.addProperty("t", "emote");
-        m.addProperty("id", id);
-        send(m.toString());
+        if (Anim.emote(id) != null) send("{\"t\":\"emote\",\"id\":\"" + id + "\"}"); // ids are [a-z-]
     }
 
     static void sendStop() { send("{\"t\":\"stop\"}"); }
 
-    /** Messages from the service, handled on the game thread. */
+    /** Messages from the service, read on the socket's thread; only emotes are handed to the game. */
     private static void handle(String text) {
         JsonObject m;
         try { m = JsonParser.parseString(text).getAsJsonObject(); } catch (Exception e) { return; }
         String t = Cosmetics.str(m, "t");
         UUID u = Cosmetics.parseUuid(Cosmetics.str(m, "u"));
         switch (t) {
-            case "peers" -> {
+            case "peers" -> { // the look cache is thread-safe
                 JsonObject looks = Cosmetics.obj(m, "looks");
                 if (looks != null) for (Map.Entry<String, JsonElement> e : looks.entrySet()) Cosmetics.fromLive(Cosmetics.parseUuid(e.getKey()), e.getValue());
             }
             case "look" -> Cosmetics.fromLive(u, m.get("look"));
-            case "emote" -> Anim.play(u, Cosmetics.str(m, "id"));
-            case "stop" -> Anim.stop(u);
+            case "reset" -> Cosmetics.fromLive(u, new JsonObject()); // a moderator cleared their cosmetics
+            case "emote" -> { String id = Cosmetics.str(m, "id"); if (u != null) Minecraft.getInstance().execute(() -> Anim.play(u, id)); }
+            case "stop" -> { if (u != null) Minecraft.getInstance().execute(() -> Anim.stop(u)); }
             default -> { /* pong, leave */ }
         }
     }
@@ -137,7 +165,7 @@ final class Live {
             if (last) {
                 String text = buf.toString();
                 buf.setLength(0);
-                if (text.length() < 65536) Minecraft.getInstance().execute(() -> handle(text));
+                if (text.length() < 65536) handle(text);
             }
             ws.request(1);
             return null;
@@ -145,6 +173,8 @@ final class Live {
 
         @Override
         public CompletionStage<?> onClose(WebSocket ws, int code, String reason) {
+            if (code == KICKED) { kickedFrom = room; VoidscarCosmetics.LOG.info("[Voidscar] A moderator disconnected your live cosmetics on this server"); }
+            if (code == BANNED) { bannedToken = Cosmetics.liveToken(); VoidscarCosmetics.LOG.info("[Voidscar] Your Voidscar cosmetics access is suspended: {}", reason); }
             if (socket == ws) { socket = null; if (room.equals(Live.room)) retryLater(); }
             return null;
         }

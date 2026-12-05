@@ -20,6 +20,8 @@
 // player's signature with their key — no call to Mojang needed (Mojang blocks Cloudflare servers).
 //
 // Setup: a KV namespace bound as COSMETICS, and a secret NONCE_SECRET (any long random text).
+// Admin console: secrets ADMIN_PASSWORD_HASH and ADMIN_JWT_SECRET, and the ADMIN Durable Object
+// (see admin.js and the README).
 
 // Mojang's player-certificate keys (from https://api.minecraftservices.com/publickeys). Used if that
 // page can't be reached from here; the live list is cached for a day when it can.
@@ -30,6 +32,9 @@ const MOJANG_CERT_KEYS = [
 
 // What can be worn, walk styles and emotes: shared/cosmetics-schema.ts (copied here as schema.js).
 import { SCHEMA } from './schema.js';
+// The moderator API and its Durable Object (see admin.js).
+import { AdminHub, adminRoute, tell, banCheck, ipHash } from './admin.js';
+export { AdminHub };
 export const ITEMS = Object.fromEntries(SCHEMA.items.map((it) => [it.id, {
   color: it.color, styles: it.styles.map((st) => st.id), ...(it.second ? { second: [it.second[0], it.second[2]] } : {}),
 }]));
@@ -183,26 +188,55 @@ async function proveOwner(env, body) {
 }
 
 /* ------------------------------------------------------------------ live rooms
-   One per Minecraft server (the room id is a hash of the server address, so we never learn it).
+   One per Minecraft server (the room id is a hash of the server address). The mod also says which
+   server it is in its hello, for the admin console.
    Uses WebSocket hibernation: an idle room costs nothing. */
 export class LiveRoom {
-  constructor(state) { this.state = state; }
+  constructor(state, env) { this.state = state; this.env = env || {}; }
 
   async fetch(request) {
+    const url = new URL(request.url);
+    // from AdminHub only (the worker never forwards these paths)
+    if (url.pathname === '/internal/kick' || url.pathname === '/internal/reset') return this.moderate(url.pathname.slice(10), await request.json().catch(() => ({})));
     const uuid = request.headers.get('x-voidscar-uuid');
     if (!uuid) return new Response('no', { status: 400 });
     // one connection per player: a newer one replaces the old
     for (const ws of this.state.getWebSockets(uuid)) { try { ws.close(4000, 'replaced'); } catch { /* gone */ } }
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server, [uuid]);
-    server.serializeAttachment({ uuid, look: null, emotes: [] });
+    const banned = request.headers.get('x-voidscar-banned');
+    if (banned !== null) {
+      // tell the mod why, with the code that stops it reconnecting
+      server.close(4003, `Banned: ${banned}`.slice(0, 120));
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    const cid = crypto.randomUUID().slice(0, 16);
+    const room = request.headers.get('x-voidscar-room') || '';
+    server.serializeAttachment({ uuid, look: null, emotes: [], cid, room, locked: request.headers.get('x-voidscar-locked') === '1', seenAt: Date.now() });
     const looks = {};
     for (const ws of this.state.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (a && a.uuid !== uuid && a.look) looks[a.uuid] = a.look;
     }
     server.send(JSON.stringify({ t: 'peers', looks }));
+    await tell(this.env, 'seen', { uuid, online: true, connected: true, room, cid, via: 'game', ip: request.headers.get('x-voidscar-ip-hash') || '' });
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** A moderator kicked/banned (close with a code the mod obeys) or reset someone's cosmetics. */
+  async moderate(action, b) {
+    const uuid = String(b.uuid || '');
+    for (const ws of this.state.getWebSockets(uuid)) {
+      if (action === 'kick') { try { ws.close(Number(b.code) === 4003 ? 4003 : 4001, String(b.reason || '').slice(0, 120)); } catch { /* gone */ } }
+      else {
+        const a = ws.deserializeAttachment() || {};
+        a.look = null;
+        if (b.lock) a.locked = true;
+        ws.serializeAttachment(a);
+      }
+    }
+    this.broadcast(null, action === 'kick' ? { t: 'leave', u: uuid } : { t: 'reset', u: uuid });
+    return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
   }
 
   broadcast(from, msg) {
@@ -218,14 +252,25 @@ export class LiveRoom {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     const a = ws.deserializeAttachment() || {};
-    if (m.t === 'ping') return ws.send('{"t":"pong"}');
+    const now = Date.now();
+    if (m.t === 'ping') {
+      // keeps the admin console's "online" honest without a write on every ping
+      if (now - (a.seenAt || 0) > 120000) { a.seenAt = now; ws.serializeAttachment(a); await tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid }); }
+      return ws.send('{"t":"pong"}');
+    }
+    if (m.t === 'hello') {
+      a.seenAt = now;
+      ws.serializeAttachment(a);
+      return tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid, name: m.name, mc: m.mc, mod: m.mod, server: m.server });
+    }
     if (m.t === 'look') {
+      if (a.locked) return; // a moderator reset and locked their cosmetics
       a.look = clean(m.look);
       ws.serializeAttachment(a);
-      return this.broadcast(ws, { t: 'look', u: a.uuid, look: a.look });
+      this.broadcast(ws, { t: 'look', u: a.uuid, look: a.look });
+      return tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid, look: a.look });
     }
     if (m.t === 'emote' && EMOTE_IDS.has(m.id)) {
-      const now = Date.now();
       a.emotes = (a.emotes || []).filter((x) => now - x < 60000);
       if (a.emotes.length >= SCHEMA.live.maxEmotesPerMinute) return;
       a.emotes.push(now);
@@ -237,16 +282,24 @@ export class LiveRoom {
 
   async webSocketClose(ws) {
     const a = ws.deserializeAttachment();
-    if (a?.uuid) this.broadcast(ws, { t: 'leave', u: a.uuid });
+    if (a?.uuid) {
+      this.broadcast(ws, { t: 'leave', u: a.uuid });
+      if (a.cid) await tell(this.env, 'left', { uuid: a.uuid, cid: a.cid });
+    }
   }
   async webSocketError(ws) { await this.webSocketClose(ws); }
+}
+
+function bannedText(ban) {
+  const until = ban.until ? ` until ${new Date(ban.until).toUTCString()}` : '';
+  return `Your Voidscar cosmetics access is suspended${until}. Reason: ${ban.reason || 'not given'}`;
 }
 
 async function getMany(env, uuids) {
   const result = {};
   await Promise.all(uuids.map(async (u) => {
     const v = await env.COSMETICS.get(`c:${u}`, 'json');
-    if (v) result[u] = v;
+    if (v && !v.banned) result[u] = v; // banned players' cosmetics aren't shown
   }));
   return result;
 }
@@ -255,6 +308,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith('/api/admin/')) return await adminRoute(request, env);
+
       if (request.method === 'GET' && url.pathname === '/v1/cosmetics') {
         const uuids = [...new Set((url.searchParams.get('uuids') || '').split(',').map(normUuid).filter((u) => /^[0-9a-f]{32}$/.test(u)))].slice(0, MAX_UUIDS);
         if (!uuids.length) return json({});
@@ -272,8 +327,12 @@ export default {
       }
 
       if (request.method === 'POST' && url.pathname === '/v1/live/token') {
-        const p = await proveOwner(env, await request.json().catch(() => null));
+        const body = await request.json().catch(() => null);
+        const p = await proveOwner(env, body);
         if (p.error) return json({ error: p.error }, p.status);
+        const ban = await banCheck(env, p.uuid);
+        if (ban.banned) return json({ error: bannedText(ban), banned: true }, 403);
+        ctx.waitUntil(tell(env, 'seen', { uuid: p.uuid, via: 'launcher', name: body?.name, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
         return json(await makeLiveToken(env.NONCE_SECRET, p.uuid));
       }
 
@@ -285,6 +344,11 @@ export default {
         const room = /^[0-9a-f]{16}$/.test(url.searchParams.get('room') || '') ? url.searchParams.get('room') : 'lobby';
         const headers = new Headers(request.headers);
         headers.set('x-voidscar-uuid', uuid);
+        headers.set('x-voidscar-room', room);
+        headers.set('x-voidscar-ip-hash', await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')));
+        const ban = await banCheck(env, uuid);
+        if (ban.banned) headers.set('x-voidscar-banned', bannedText(ban)); else headers.delete('x-voidscar-banned');
+        headers.set('x-voidscar-locked', ban.locked ? '1' : '0');
         return env.LIVE.get(env.LIVE.idFromName(room)).fetch(new Request(request.url, { headers }));
       }
 
@@ -293,6 +357,9 @@ export default {
         const p = await proveOwner(env, body);
         if (p.error) return json({ error: p.error }, p.status);
         const uuid = p.uuid;
+        const ban = await banCheck(env, uuid);
+        if (ban.banned) return json({ error: bannedText(ban), banned: true }, 403);
+        if (ban.locked) return json({ error: `A moderator locked your cosmetics until ${new Date(ban.lockUntil).toUTCString()}.` }, 403);
         const cosmetics = clean(body.cosmetics);
         if (body.capeImage && cosmetics.cloak) {
           let img;
@@ -303,6 +370,7 @@ export default {
           Object.assign(cosmetics.cloak, { image: sha, frames: img.frames, delay: img.delay });
         }
         await env.COSMETICS.put(`c:${uuid}`, JSON.stringify(cosmetics));
+        ctx.waitUntil(tell(env, 'seen', { uuid, via: 'launcher', name: body.name, look: cosmetics, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
         return json({ ok: true, uuid, cosmetics });
       }
 

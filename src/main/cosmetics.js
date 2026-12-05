@@ -153,7 +153,7 @@ async function prove(api, account) {
   try { res = await fetch(`${base}/v1/challenge`, { method: 'POST', headers: { 'User-Agent': UA } }); } catch { throw new Error("Couldn't reach the Voidscar cosmetics service."); }
   const ch = await asJson(res);
   if (!res.ok || !ch?.nonce) throw new Error(`The cosmetics service isn't answering right now (${res.status}).`);
-  return { base, body: { uuid: String(account.uuid).replace(/-/g, ''), nonce: ch.nonce, ...signWithPlayerKey(await playerCertificate(account), ch.nonce) } };
+  return { base, body: { uuid: String(account.uuid).replace(/-/g, ''), name: account.name || '', nonce: ch.nonce, ...signWithPlayerKey(await playerCertificate(account), ch.nonce) } };
 }
 
 // The pass the game uses for live emotes (valid a day; kept in memory and reused).
@@ -189,7 +189,7 @@ async function upload(api, account, items) {
   const put = await fetch(`${base}/v1/me`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
-    body: JSON.stringify({ uuid: String(account.uuid).replace(/-/g, ''), nonce: ch.nonce, ...proof, cosmetics: normalize(items), capeImage: capeUpload(normalize(items).cloak.custom) }),
+    body: JSON.stringify({ uuid: String(account.uuid).replace(/-/g, ''), name: account.name || '', nonce: ch.nonce, ...proof, cosmetics: normalize(items), capeImage: capeUpload(normalize(items).cloak.custom) }),
   });
   const body = await asJson(put);
   if (!put.ok) throw new Error(body?.error || `The cosmetics service said no (${put.status}).`);

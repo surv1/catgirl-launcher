@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../../node_modules/@fontsource/pixelify-sans/400.css" />
   <link rel="stylesheet" href="../../node_modules/@fontsource/pixelify-sans/600.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin/console.css" />
 </head>
 <body data-theme="voidscar">
   <div id="appBg"></div><div id="appBgDim"></div>
@@ -197,7 +198,10 @@
   </div>
 
   <div class="toasts" id="toasts"></div>
+  <!-- Voidscar Admin (Ctrl+Shift+A, or click the logo three times) -->
+  <div id="adminOverlay" class="admin-overlay hidden" role="dialog" aria-modal="true" aria-label="Voidscar Admin"><div id="adminRoot"></div></div>
   <script src="../../node_modules/motion/dist/motion.js"></script>
+  <script src="admin/console.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
   <script src="instances.js"></script>

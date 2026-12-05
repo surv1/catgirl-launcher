@@ -57,6 +57,12 @@ contextBridge.exposeInMainWorld('voidscar', {
     fromPlayer: (name) => call('skins:fromPlayer', name),
     pickFile: () => call('skins:pickFile'),
   },
+  admin: {
+    login: (password) => call('admin:login', password),
+    call: (method, path, body) => call('admin:call', method, path, body),
+    logout: () => call('admin:logout'),
+    status: () => call('admin:status'),
+  },
   cosmetics: {
     get: () => call('cosmetics:get'),
     save: (items) => call('cosmetics:save', items),

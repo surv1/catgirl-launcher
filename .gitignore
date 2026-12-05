@@ -3,3 +3,7 @@ dist/
 mod/build/
 mod/.gradle/
 mod/run/
+
+# Worker secrets for wrangler dev
+cosmetics-worker/.dev.vars
+.dev.vars
