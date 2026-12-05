@@ -39,15 +39,23 @@ final class ModerationScreen extends Screen {
     @Override
     public boolean shouldCloseOnEsc() { return false; }
 
+    /** The panel is part of the background, so the buttons draw on top of it. */
     @Override
-    public void render(GuiGraphics g, int mx, int my, float delta) {
-        super.render(g, mx, my, delta);
+    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+        super.renderBackground(g, mx, my, delta);
         int w = panelW(), h = panelH(), x = (width - w) / 2, y = (height - h) / 2;
         int accent = notice.ban() ? 0xFFF43F5E : Theme.primary();
         // glass panel, a 1px highlight along the top, and an accent edge
         Glass.fill(g, x, y, w, h, 10, Glass.GLASS);
         Glass.ring(g, x, y, w, h, 10, Glass.alpha(accent, 0x90));
         g.fill(x + 10, y + 1, x + w - 10, y + 2, 0x24FFFFFF);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float delta) {
+        super.render(g, mx, my, delta);
+        int w = panelW(), h = panelH(), y = (height - h) / 2;
+        int accent = notice.ban() ? 0xFFF43F5E : Theme.primary();
         g.drawCenteredString(font, Component.literal(notice.ban() ? "Banned from Voidscar" : "Kicked by Voidscar Staff").withStyle(st -> st.withBold(true)), width / 2, y + 16, accent);
         g.drawCenteredString(font, "Reason", width / 2, y + 36, 0xFF9A95AE);
         int ly = y + 50;
