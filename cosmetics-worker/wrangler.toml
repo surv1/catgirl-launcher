@@ -19,3 +19,17 @@ class_name = "LiveRoom"
 [[migrations]]
 tag = "v1-live"
 new_sqlite_classes = ["LiveRoom"]
+
+# Voidscar Admin (the moderator console): one Durable Object holds who's online, bans, the audit log
+# and login rate limits. Secrets (never in this file or the apps):
+#   node tools/admin-password.js            → prints ADMIN_PASSWORD_HASH (a salted PBKDF2 hash)
+#   npx wrangler secret put ADMIN_PASSWORD_HASH
+#   npx wrangler secret put ADMIN_JWT_SECRET  (any long random text; changing it logs everyone out)
+# Optional plain variable ADMIN_ORIGINS: websites allowed to use the console (default catgirlclient.lol).
+[[durable_objects.bindings]]
+name = "ADMIN"
+class_name = "AdminHub"
+
+[[migrations]]
+tag = "v2-admin"
+new_sqlite_classes = ["AdminHub"]

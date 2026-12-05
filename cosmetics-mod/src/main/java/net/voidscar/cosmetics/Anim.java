@@ -188,7 +188,7 @@ public final class Anim {
         net.minecraft.world.phys.Vec3 cam = mc.gameRenderer.getMainCamera().position();
         // the way you look, for skipping particles behind the camera
         net.minecraft.world.entity.Entity viewer = mc.getCameraEntity();
-        net.minecraft.world.phys.Vec3 look = viewer == null ? null : viewer.getViewVector(1F);
+        net.minecraft.world.phys.Vec3 view = viewer == null ? null : viewer.getViewVector(1F);
         boolean behindToo = !mc.options.getCameraType().isFirstPerson();
         Particles.newTick();
         for (Player pl : mc.level.players()) {
@@ -196,7 +196,7 @@ public final class Anim {
             double dx = pl.getX() - cam.x, dy = pl.getY() + 1 - cam.y, dz = pl.getZ() - cam.z, d2 = dx * dx + dy * dy + dz * dz;
             // particles only within 20 blocks, and only in front of the camera (always within 4 blocks)
             boolean close = d2 <= Particles.RANGE * Particles.RANGE
-                && (d2 < 16 || behindToo || look == null || (dx * look.x + dy * look.y + dz * look.z) > 0.25 * Math.sqrt(d2));
+                && (d2 < 16 || behindToo || view == null || (dx * view.x + dy * view.y + dz * view.z) > 0.25 * Math.sqrt(d2));
             Playing p = PLAYING.get(id);
             Cosmetics.Look look = Cosmetics.forUuid(id);
             if (p != null) {
