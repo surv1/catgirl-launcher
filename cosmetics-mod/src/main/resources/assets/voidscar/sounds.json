@@ -1,0 +1,74 @@
+{
+  "emote.void-rift-summon": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/void-rift-summon",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.shadow-meditation": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/shadow-meditation",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.crimson-salute": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/crimson-salute",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.backflip": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/backflip",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.wave": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/wave",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.breakdance": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/breakdance",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.sit": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/sit",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.facepalm": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/facepalm",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

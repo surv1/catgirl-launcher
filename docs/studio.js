@@ -31,34 +31,124 @@ class Pose {
 
 /* ======================================================================= keyframed animation
    Walk styles and emotes come from shared/cosmetics-schema.ts. A key is [t, rotX, rotY, rotZ, posX,
-   posY, posZ] in degrees and model pixels; between keys the value eases with smoothstep. The in-game
-   mod (Anim.java) samples the same data the same way. */
+   posY, posZ] in degrees and model pixels. Between keys a clip either eases in and out of each key
+   ('smooth', the default), moves steadily ('linear') or follows a curve through the keys ('spline',
+   for walk cycles: no stop at every key). The in-game mod (Anim.java) samples the same data the
+   same way. */
 export const WALKS = Object.fromEntries(SCHEMA.walks.map((w) => [w.id, w]));
 export const EMOTES = Object.fromEntries(SCHEMA.emotes.map((e) => [e.id, e]));
 const D2R = Math.PI / 180;
 const smooth = (u) => u * u * (3 - 2 * u);
-export function sampleTrack(keys, u, linear = false) {
-  const val = (k, j) => k[j] || 0;
-  if (u <= keys[0][0]) return [1, 2, 3, 4, 5, 6].map((j) => val(keys[0], j));
-  for (let i = 1; i < keys.length; i++) {
+const val = (k, j) => k[j] || 0;
+export function sampleTrack(keys, u, ease = 'smooth', loop = false) {
+  if (ease === true) ease = 'linear'; // (older callers passed "linear" as a flag)
+  const n = keys.length;
+  if (u <= keys[0][0] && !(ease === 'spline' && loop)) return [1, 2, 3, 4, 5, 6].map((j) => val(keys[0], j));
+  for (let i = 1; i < n; i++) {
     const b = keys[i];
     if (u <= b[0]) {
-      const a = keys[i - 1], f = (u - a[0]) / (b[0] - a[0]), k = linear ? f : smooth(f);
+      const a = keys[i - 1], h = b[0] - a[0], f = h > 0 ? (u - a[0]) / h : 0;
+      if (ease === 'spline') return hermite(keys, i - 1, f, loop);
+      const k = ease === 'linear' ? f : smooth(f);
       return [1, 2, 3, 4, 5, 6].map((j) => val(a, j) + (val(b, j) - val(a, j)) * k);
     }
   }
-  return [1, 2, 3, 4, 5, 6].map((j) => val(keys[keys.length - 1], j));
+  return [1, 2, 3, 4, 5, 6].map((j) => val(keys[n - 1], j));
+}
+/**
+ * A curve through the keys (time-aware Catmull-Rom / cubic Hermite) on the segment from key i to
+ * key i + 1. Looping clips wrap round: the first and last keys are the same pose at t = 0 and 1.
+ */
+function hermite(keys, i, f, loop) {
+  const n = keys.length, a = keys[i], b = keys[i + 1];
+  // the neighbours either side, with their times moved by a whole cycle when wrapping
+  let p0 = keys[i - 1], t0 = p0 ? p0[0] : 0, p3 = keys[i + 2], t3 = p3 ? p3[0] : 0;
+  if (!p0) { if (loop && n > 2) { p0 = keys[n - 2]; t0 = p0[0] - 1; } else { p0 = a; t0 = a[0] - (b[0] - a[0]); } }
+  if (!p3) { if (loop && n > 2) { p3 = keys[1]; t3 = p3[0] + 1; } else { p3 = b; t3 = b[0] + (b[0] - a[0]); } }
+  const h = b[0] - a[0], f2 = f * f, f3 = f2 * f;
+  const h00 = 2 * f3 - 3 * f2 + 1, h10 = f3 - 2 * f2 + f, h01 = -2 * f3 + 3 * f2, h11 = f3 - f2;
+  return [1, 2, 3, 4, 5, 6].map((j) => {
+    const m0 = (val(b, j) - val(p0, j)) / (b[0] - t0) * h, m1 = (val(p3, j) - val(a, j)) / (t3 - a[0]) * h;
+    return h00 * val(a, j) + h10 * m0 + h01 * val(b, j) + h11 * m1;
+  });
 }
 /** { bone: [rx, ry, rz (radians), px, py, pz (pixels)] } for every bone the clip moves. */
 export function sampleClip(clip, u) {
   const out = {};
   for (const [bone, keys] of Object.entries(clip.tracks)) {
-    const v = sampleTrack(keys, u, clip.ease === 'linear');
+    const v = sampleTrack(keys, u, clip.ease || 'smooth', !!clip.loop);
     out[bone] = [v[0] * D2R, v[1] * D2R, v[2] * D2R, v[3], v[4], v[5]];
   }
   return out;
 }
 const mixPose = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w);
+
+/* Keeps an emote's arms out of the head and chest: the same steps as the game's Clearance.java.
+   Shoulders and hips move out a little; an arm still passing through the chest or head (sleeves and
+   hat included) turns sideways to the nearest clear angle; a shoulder top still digging in slides out
+   (at most 1.2px). Poses here are absolute: [xRot, yRot, zRot, x, y, z] in Minecraft model space. */
+const Clear = (() => {
+  const TOL = 0.3, STEP = (3 * Math.PI) / 180, LEVELS = [3, 6, 9.5];
+  const BODY_OUTER = [-4.25, 0, -2.25, 4.25, 12, 2.25], HEAD_OUTER = [-4.5, -8.5, -4.5, 4.5, 0.5, 4.5];
+  const BODY_INNER = [-4, 0, -2, 4, 12, 2], HEAD_INNER = [-4, -8, -4, 4, 0, 4];
+  const matrix = (x, y, z) => {
+    const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+    return [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, -sy, cy * sx, cy * cx];
+  };
+  const inside = (b, r, box, wx, wy, wz) => {
+    const dx = wx - b[3], dy = wy - b[4], dz = wz - b[5];
+    const lx = r[0] * dx + r[3] * dy + r[6] * dz, ly = r[1] * dx + r[4] * dy + r[7] * dz, lz = r[2] * dx + r[5] * dy + r[8] * dz;
+    return Math.max(0, Math.min(lx - box[0], box[3] - lx, ly - box[1], box[4] - ly, lz - box[2], box[5] - lz));
+  };
+  function apply(P, k) {
+    if (k <= 0.001) return;
+    P.rightArm[3] -= 0.4 * k; P.leftArm[3] += 0.4 * k; P.rightLeg[3] -= 0.2 * k; P.leftLeg[3] += 0.2 * k;
+    const mb = matrix(P.body[0], P.body[1], P.body[2]), mh = matrix(P.head[0], P.head[1], P.head[2]);
+    const depth = (m, a, x, y, z, outer) => {
+      const wx = m[0] * x + m[1] * y + m[2] * z + a[3], wy = m[3] * x + m[4] * y + m[5] * z + a[4], wz = m[6] * x + m[7] * y + m[8] * z + a[5];
+      return Math.max(inside(P.body, mb, outer ? BODY_OUTER : BODY_INNER, wx, wy, wz), inside(P.head, mh, outer ? HEAD_OUTER : HEAD_INNER, wx, wy, wz));
+    };
+    for (const arm of ['rightArm', 'leftArm']) {
+      const a = P[arm], cx = arm === 'rightArm' ? -1 : 1;
+      const armDepth = (dz) => {
+        const m = matrix(a[0], a[1], a[2] + dz); let worst = 0;
+        for (const y of LEVELS) for (let c = 0; c < 5; c++) {
+          const x = c === 4 ? cx : cx + ((c & 1) === 0 ? -2.2 : 2.2), z = c === 4 ? 0 : (c & 2) === 0 ? -2.2 : 2.2;
+          worst = Math.max(worst, depth(m, a, x, y, z, true));
+        }
+        return worst;
+      };
+      // the smallest sideways turn, either way, that clears
+      let turn = 0;
+      const p0 = armDepth(0);
+      if (p0 > TOL) {
+        let best = 0, bestDepth = p0, found = false;
+        for (let i = 1; i <= 20 && !found; i++) for (const sign of [1, -1]) {
+          const dz = sign * i * STEP, d = armDepth(dz);
+          if (d <= TOL) {
+            let lo = (i - 1) * STEP, hi = i * STEP;
+            for (let n = 0; n < 4; n++) { const mid = (lo + hi) * 0.5; if (armDepth(sign * mid) > TOL) lo = mid; else hi = mid; }
+            turn = sign * hi; found = true; break;
+          }
+          if (d < bestDepth - 0.01) { best = dz; bestDepth = d; }
+        }
+        if (!found) turn = best;
+      }
+      a[2] += turn * k;
+      // then the top of the shoulder
+      const capDepth = () => {
+        const m = matrix(a[0], a[1], a[2]); let worst = 0;
+        for (let c = 0; c < 4; c++) worst = Math.max(worst, depth(m, a, cx + ((c & 1) === 0 ? -2 : 2), -2, (c & 2) === 0 ? -2 : 2, false));
+        return worst;
+      };
+      const x0 = a[3], sign = arm === 'rightArm' ? -1 : 1; let shift = 0;
+      while (shift < 1.2 && capDepth() > 0.02) { shift += 0.1; a[3] = x0 + sign * shift; }
+      a[3] = x0 + sign * shift * k;
+    }
+  }
+  return { apply };
+})();
+const REST = { head: [0, 0, 0], body: [0, 0, 0], rightArm: [-5, 2, 0], leftArm: [5, 2, 0], rightLeg: [-1.9, 12, 0], leftLeg: [1.9, 12, 0] };
 
 /* ======================================================================= voxel builder
    Collects shaded triangles (solid), glowing triangles, and soft glow "halos" for one bone. */
@@ -615,7 +705,8 @@ export class Studio {
     const e = EMOTES[id];
     if (!e) return;
     if (e.cancelOnMove) this.walkTarget = 0;
-    this.emote = { id, start: this.clock, end: null, lastU: -1 };
+    if (this.emote?.sounding) this.onSound?.(this.emote.id, null); // the one it replaces goes quiet
+    this.emote = { id, start: this.clock, end: null, lastU: -1, round: -1, sounding: false };
     this.onEmote?.(id);
   }
   stopEmote() { if (this.emote && this.emote.end === null) this.emote.end = this.clock; }
@@ -758,6 +849,23 @@ export class Studio {
         const c = sampleClip(clip, u);
         for (const [b, v] of Object.entries(c)) P[b] = mixPose(P[b], v, k);
         if (k > 0.5) pivot = clip.pivot;
+        // its sound, as in game: once, or every time a repeating loop comes round; a loop goes quiet when stopped
+        // (onSound(id, sound) plays it, onSound(id, null) stops it)
+        if (def.sound && em.end === null) {
+          const round = clip.loop && def.sound.repeat ? Math.floor(el / clip.length) : 0;
+          if (round !== em.round) { em.round = round; em.sounding = true; this.onSound?.(em.id, def.sound); }
+        } else if (em.sounding && clip.loop) { em.sounding = false; this.onSound?.(em.id, null); }
+        // standing still, the limbs the emote leaves alone stop swinging; then keep the arms clear
+        const still = k * Math.max(0, 1 - w * 4);
+        if (still > 0) for (const b of ['rightArm', 'leftArm', 'rightLeg', 'leftLeg']) {
+          if (c[b]) continue;
+          P[b] = P[b].slice(); P[b][0] -= P[b][0] * still; P[b][1] -= P[b][1] * still;
+          if (b.endsWith('Leg')) P[b][2] -= P[b][2] * still;
+        }
+        const A = {};
+        for (const b of Object.keys(REST)) { const v = P[b]; A[b] = [v[0], v[1], v[2], REST[b][0] + v[3], REST[b][1] + v[4], REST[b][2] + v[5]]; }
+        Clear.apply(A, k);
+        for (const b of Object.keys(REST)) { const v = A[b]; P[b] = [v[0], v[1], v[2], v[3] - REST[b][0], v[4] - REST[b][1], v[5] - REST[b][2]]; }
         this.emoteFx(def, u, em);
         em.lastU = u;
         if (em.end !== null && k <= 0) { this.emote = null; this.onEmote?.(null); }

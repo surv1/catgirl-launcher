@@ -43,13 +43,13 @@ final class Hud {
         }
     }
 
-    // keystrokes: the keys, their labels (rebuilt only if you rebind a key) and their pressed springs
+    // keystrokes: the keys, their labels (rebuilt only if you rebind a key) and their pressed animation
     private static final KeyMapping[] KEY_MAPS = new KeyMapping[7];
     private static final String[] KEY_SAVED = new String[7];
     private static final Draw.Label[] KEY_LABEL = new Draw.Label[7];
-    private static final Spring[] KEY_SPRING = new Spring[7];
+    private static final Smooth[] KEY_SPRING = new Smooth[7];
     static {
-        for (int i = 0; i < 7; i++) { KEY_LABEL[i] = new Draw.Label(false, false); KEY_SPRING[i] = new Spring(0, 900, 1F); }
+        for (int i = 0; i < 7; i++) { KEY_LABEL[i] = new Draw.Label(false, false); KEY_SPRING[i] = new Smooth(0, 30F); }
     }
 
     // armour: up to 6 stacks and their durability text
@@ -129,6 +129,14 @@ final class Hud {
     static final Identifier GLASS = Identifier.fromNamespaceAndPath("voidscar", "hud/glass");
     static final Identifier LIT = Identifier.fromNamespaceAndPath("voidscar", "hud/lit");
 
+    // flat colour from the same atlas as the glass, so a whole HUD's backgrounds stay one batch
+    // (a plain fill() uses another pipeline and splits the batch every time)
+    static final Identifier SOLID = Identifier.fromNamespaceAndPath("voidscar", "hud/solid");
+
+    private static void solid(GuiGraphics g, int x0, int y0, int x1, int y1, int argb) {
+        if (x1 > x0 && y1 > y0) g.blitSprite(RenderPipelines.GUI_TEXTURED, SOLID, x0, y0, x1 - x0, y1 - y0, argb);
+    }
+
     private static void bgAt(GuiGraphics g, int x, int y, int w, int h) {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, GLASS, x, y, w, h);
     }
@@ -141,7 +149,7 @@ final class Hud {
         value.draw(g, PAD, 4, color);
         if (unit != null) unit.draw(g, PAD + value.width(), 4, Draw.SUB);
         if (!bg) return;
-        g.fill(1, 4, 2, H - 4, Draw.alpha(Draw.accent, 0xC0)); // a hairline of your theme colour
+        solid(g, 1, 4, 2, H - 4, Draw.alpha(Draw.accent, 0xC0)); // a hairline of your theme colour
     }
 
     private static int ping(Minecraft mc) {
@@ -198,7 +206,7 @@ final class Hud {
             float k = KEY_SPRING[6].value();
             bgAt(g, 0, y, W3, 10);
             if (k > 0.01F) g.blitSprite(RenderPipelines.GUI_TEXTURED, LIT, 0, y, W3, 10, Draw.alpha(Draw.accent, Math.round(k * 235)));
-            g.fill(W3 / 2 - 10, y + 4, W3 / 2 + 10, y + 5, Draw.mix(Draw.SUB, 0xFFFFFFFF, k));
+            solid(g, W3 / 2 - 10, y + 4, W3 / 2 + 10, y + 5, Draw.mix(Draw.SUB, 0xFFFFFFFF, k));
             y += 10 + G;
         }
         m.w = W3; m.h = y - G;
@@ -285,7 +293,7 @@ final class Hud {
             if (bg) bgAt(g, 0, y, w, 20);
             Draw.Label name = sample ? SAMPLE_FX[i * 2] : FX_NAME[i], time = sample ? SAMPLE_FX[i * 2 + 1] : FX_TIME[i];
             if (!sample && FX_SPRITE[i] != null) g.blitSprite(RenderPipelines.GUI_TEXTURED, FX_SPRITE[i], 2, y + 1, 18, 18);
-            else g.fill(4, y + 3, 18, y + 17, Draw.alpha(Draw.accent, 0x60));
+            else solid(g, 4, y + 3, 18, y + 17, Draw.alpha(Draw.accent, 0x60));
             int tx = 24;
             if (names) { name.draw(g, tx, y + 6, Draw.TEXT); tx += name.width() + 6; }
             boolean low = !sample && FX_SECS[i] >= 0 && FX_SECS[i] < 10;

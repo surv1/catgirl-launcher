@@ -576,9 +576,11 @@ document.addEventListener('DOMContentLoaded', async function boot() {
 });
 
 /* Eco Mode: main says when a game is running with Eco Mode on */
-window.voidscar.onEco(({ on }) => {
+window.voidscar.onEco(({ on, playing }) => {
   document.body.classList.toggle('eco', !!on);
-  window.dispatchEvent(new CustomEvent('voidscar:eco', { detail: !!on }));
+  document.body.classList.toggle('playing', !!playing);
+  // the 3D stage stops whenever Minecraft runs, Eco Mode or not
+  window.dispatchEvent(new CustomEvent('voidscar:eco', { detail: !!(on || playing) }));
 });
 
 // ------------------------------------------------------------------ Voidscar Admin

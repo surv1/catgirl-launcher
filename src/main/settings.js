@@ -51,6 +51,7 @@ const SCHEMA = {
     menuPosition: ['enum', 'right', ['right', 'left', 'top', 'bottom', 'hidden']],
     menuIconsOnly: ['bool', false],
     showCapePictures: ['bool', true],
+    emoteSounds: ['bool', true],
   },
   network: {
     threads: ['int', 16, 4, 32, 1],

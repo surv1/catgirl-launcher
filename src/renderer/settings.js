@@ -136,7 +136,7 @@ function performanceHtml() {
         <div class="ram-notes" id="ramNotes"></div>
         <div class="ram-actions"><button class="ghost small" id="ramAuto">Pick for this PC</button><span class="muted">Instances can use their own amount in the Inspector.</span></div>
       </div>`)
-    + group('While you play', toggle('performance', 'ecoMode', 'Eco Mode in-game', 'Pauses the 3D stage, glow and animations while Minecraft is running, so the launcher uses next to no CPU or GPU.')
+    + group('While you play', toggle('performance', 'ecoMode', 'Eco Mode in-game', 'The 3D stage always stops while Minecraft runs. This also stops the glow and animations, so the launcher uses next to no CPU or GPU.')
       + seg('performance', 'afterLaunch', [['minimize', 'Minimise'], ['keep', 'Keep open'], ['close', 'Close']], 'When the game starts', 'Closing the launcher never closes Minecraft.'))
     + group('Mods', toggle('performance', 'autoFpsPack', 'Auto-install FPS Pack', 'New Fabric instances get Sodium, Lithium, FerriteCore, ImmediatelyFast and Entity Culling for their Minecraft version.'));
 }
@@ -191,6 +191,7 @@ function gameHtml() {
       <p class="muted small-note">Changes show straight away in a game that's running. A theme you pick on the pause menu comes back here when the game closes.</p>` : ''))
     + group('In game (Fabric)', toggle('game', 'cosmeticsMod', 'Voidscar Cosmetics', `Your cosmetics, walk style and emotes in Minecraft, and every other Voidscar player's. Hold ${'B'} for your emote wheel. Nothing else in the game changes.`)
       + toggle('game', 'showCapePictures', 'Show other players\' cloak pictures', 'Off shows their cloaks in plain colours.')
+      + toggle('game', 'emoteSounds', 'Emote sounds', 'Each emote has its own sound, heard from where the player is (Minecraft\'s Players volume). Off mutes them.')
       + toggle('game', 'voidscarMenu', 'Voidscar Client (Right Shift)', 'A fast menu with twelve essentials: FPS, Ping, CPS, Keystrokes, Coordinates, Armor HUD, Potion Effects, Toggle Sprint, Smooth Zoom, Freelook, Fullbright and Hit Color, plus a snap-to-grid HUD editor. Costs nothing while closed.'));
 }
 

@@ -1,4 +1,8 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, clipboard } = require('electron');
+
+// On PCs with two GPUs, draw the launcher on the fast one (Chromium's own switch). Minecraft's Java
+// gets the same treatment from Windows' per-app setting, applied at launch (jvm.setGpuPreference).
+app.commandLine.appendSwitch('force_high_performance_gpu');
 const path = require('path');
 const fs = require('fs');
 
@@ -118,7 +122,7 @@ function watchGameCosmeticEdits() {
         if (edited) await cosmetics.saveAndSync(config.cosmeticsApi, acc, edited);
       }
       for (const id of launcher.runningIds()) {
-        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
+        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures, emoteSounds: settings().game.emoteSounds }); } catch {}
       }
       send('cosmetics:changed', {});
     } catch { /* try again next time */ } finally { applyingEdits = false; }
@@ -153,10 +157,12 @@ function handle(channel, fn) {
   });
 }
 
-// Eco mode: while a game runs, the launcher stops drawing (no 3D stage, no animations).
+// While a game runs the 3D stage always stops (it would compete with Minecraft for the GPU). Eco Mode,
+// on by default, also pauses the launcher's other animations and glow.
 function updateEco() {
-  const on = settings().performance.ecoMode && launcher.runningIds().length > 0;
-  send('app:eco', { on });
+  const playing = launcher.runningIds().length > 0;
+  const on = settings().performance.ecoMode && playing;
+  send('app:eco', { on, playing });
   try { win?.webContents.setBackgroundThrottling(true); } catch {}
 }
 
@@ -218,7 +224,7 @@ async function startGame(id) {
       try { await Promise.race([cosmetics.liveToken(config.cosmeticsApi, account), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); }
       catch (e) { log(e.banned ? `[Voidscar] ${e.message} Voidscar cosmetics stay off in game until then.` : `[Voidscar] Live emotes are off this time: ${e.message}`); }
     }
-    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
+    try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, account, { showCapePictures: s.game.showCapePictures, emoteSounds: s.game.emoteSounds }); } catch (e) { log(`[Voidscar] Couldn't write cosmetics: ${e.message}`); }
     if (cosmeticsInGame) { try { gameTheme.write(instances.gameDir(id), s.game); } catch (e) { log(`[Voidscar] Couldn't write the in-game theme: ${e.message}`); } }
     cosmetics.retryIfNeeded(config.cosmeticsApi, account);
   }
@@ -403,7 +409,7 @@ function registerIpc() {
     const r = await cosmetics.saveAndSync(config.cosmeticsApi, acc, items);
     // Show them straight away in any game that's already running.
     for (const id of launcher.runningIds()) {
-      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures }); } catch {}
+      try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures, emoteSounds: settings().game.emoteSounds }); } catch {}
     }
     return r;
   });
