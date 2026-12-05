@@ -24,7 +24,7 @@ public final class Perf {
     private static long acc = 0, windowStart = System.nanoTime(), worstWindow = 0, vertsPerFrame = 0;
     private static double usPerFrame = 0;
     private static int players = 0, shownPlayers = 0;
-    private static String text = "Voidscar: measuring...";
+    private static String text = "Voidscar: measuring...", detail = "";
 
     /** Start a timed piece of work (0 when the meter is off). */
     public static long start() { return ON ? System.nanoTime() : 0L; }
@@ -46,8 +46,8 @@ public final class Perf {
         shownPlayers = Math.round(players / (float) fps);
         vertsPerFrame = verts / fps;
         worstWindow = Math.max(worstWindow, (long) usPerFrame);
-        text = String.format(java.util.Locale.ROOT, "Voidscar %.1f us/frame (%.3f ms) · build %.0f · draw %.0f · pose %.0f · fx %.0f · %d verts · %d players · %d fps",
-            usPerFrame, usPerFrame / 1000.0, US[BUILD], US[DRAW], US[POSE], US[FX], vertsPerFrame, shownPlayers, fps);
+        text = String.format(java.util.Locale.ROOT, "Voidscar %.3f ms/frame · %d players", usPerFrame / 1000.0, shownPlayers);
+        detail = String.format(java.util.Locale.ROOT, "build %.0f  draw %.0f  pose %.0f  fx %.0f us · %.1fk verts", US[BUILD], US[DRAW], US[POSE], US[FX], vertsPerFrame / 1000.0);
         if (Bench.ON || Boolean.getBoolean("voidscar.debugClicks"))
             VoidscarCosmetics.LOG.info("[Voidscar] perf us_per_frame={} build={} draw={} pose={} fx={} verts={} players={} fps={}",
                 String.format(java.util.Locale.ROOT, "%.1f", usPerFrame), Math.round(US[BUILD]), Math.round(US[DRAW]), Math.round(US[POSE]), Math.round(US[FX]), vertsPerFrame, shownPlayers, fps);
@@ -62,10 +62,12 @@ public final class Perf {
         if (!ON) return;
         Minecraft mc = Minecraft.getInstance();
         roll(mc);
-        int w = mc.font.width(text) + 8, x = g.guiWidth() - w - 2, y = g.guiHeight() - 14;
+        // two short lines in the bottom-right corner, clear of the hotbar
+        int w = Math.max(mc.font.width(text), mc.font.width(detail)) + 8, x = g.guiWidth() - w - 2, y = g.guiHeight() - 25;
         int c = usPerFrame < 100 ? 0xFF86EFAC : usPerFrame < 500 ? 0xFFFDE68A : 0xFFFCA5A5;
-        g.fill(x, y, x + w, y + 12, 0xB80C0A16);
+        g.fill(x, y, x + w, y + 23, 0xB80C0A16);
         g.fill(x, y, x + w, y + 1, 0x24FFFFFF);
-        g.drawString(mc.font, text, x + 4, y + 2, c, false);
+        g.drawString(mc.font, text, x + 4, y + 3, c, false);
+        g.drawString(mc.font, detail, x + 4, y + 13, 0xFF9A95AE, false);
     }
 }

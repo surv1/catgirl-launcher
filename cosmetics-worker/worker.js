@@ -188,7 +188,8 @@ async function proveOwner(env, body) {
 }
 
 /* ------------------------------------------------------------------ live rooms
-   One per Minecraft server (the room id is a hash of the server address, so we never learn it).
+   One per Minecraft server (the room id is a hash of the server address). The mod also says which
+   server it is in its hello, for the admin console.
    Uses WebSocket hibernation: an idle room costs nothing. */
 export class LiveRoom {
   constructor(state, env) { this.state = state; this.env = env || {}; }
