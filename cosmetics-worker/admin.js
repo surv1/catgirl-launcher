@@ -190,7 +190,10 @@ export class AdminHub {
 
   async log(action, uuid, detail, ip) {
     const at = Date.now();
-    const key = `log:${String(at).padStart(15, '0')}:${crypto.randomUUID().slice(0, 8)}`;
+    // a running number after the time keeps entries from the same millisecond in order
+    const seq = ((await this.state.storage.get('logSeq')) || 0) + 1;
+    await this.state.storage.put('logSeq', seq);
+    const key = `log:${String(at).padStart(15, '0')}:${String(seq).padStart(10, '0')}`;
     await this.state.storage.put(key, { at, action, uuid: uuid || '', name: this.players?.get(uuid)?.name || '', detail: detail || '', ip: ip || '' });
     const n = ((await this.state.storage.get('logCount')) || 0) + 1;
     await this.state.storage.put('logCount', n);
