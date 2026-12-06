@@ -49,7 +49,8 @@ function normalise(items) {
   out.emotes.wheel = Array.from({ length: SCHEMA.wheel.slots }, (_, i) => (EMOTES[wheel[i]] ? wheel[i] : null));
   return out;
 }
-const dirty = () => JSON.stringify(st.items) !== JSON.stringify(st.saved) || (st.skin?.dataUrl || null) !== (st.savedSkin?.dataUrl || null);
+const skinKey = (k) => (k?.dataUrl ? `${k.variant || 'classic'}:${k.dataUrl}` : null);
+const dirty = () => JSON.stringify(st.items) !== JSON.stringify(st.saved) || skinKey(st.skin) !== skinKey(st.savedSkin);
 function setStatus(text) { q('#cosStatus').textContent = text; }
 
 async function skinImage(dataUrl) {
@@ -197,7 +198,7 @@ function renderGrid() {
   const grid = q('#studioGrid');
   qa('#studioTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === st.tab));
   if (st.tab === 'outfits') { grid.innerHTML = outfitsGrid(); return; }
-  if (st.tab === 'skins') { grid.innerHTML = skinsGrid(); return; }
+  if (st.tab === 'skins') { renderSkinsTab(grid); return; }
   if (st.tab === 'walk') { grid.innerHTML = walkGrid(); return; }
   if (st.tab === 'emotes') { grid.innerHTML = emotesGrid(); return; }
   let html = '';
@@ -258,25 +259,183 @@ function emotesGrid() {
   return html;
 }
 
-function skinsGrid() {
-  const seen = new Set(), list = [];
-  if (st.savedSkin?.dataUrl) { list.push({ ...st.savedSkin, current: true }); seen.add(st.savedSkin.dataUrl); }
-  for (const h of st.history) if (h.dataUrl && !seen.has(h.dataUrl)) { seen.add(h.dataUrl); list.push(h); }
-  let html = `<div class="grid-head"><b>Skins</b><small>Click one to try it on. Save puts it on in Minecraft.</small></div>`;
-  html += card({ action: true, glyph: '⌕', name: 'Find skins', sub: 'Open the Wardrobe', attrs: 'data-act="wardrobe"' });
-  html += card({ action: true, glyph: '＋', name: 'From a file', sub: 'A 64×64 skin PNG', attrs: 'data-act="skin-file"' });
-  list.forEach((s, i) => {
-    const on = st.skin?.dataUrl === s.dataUrl;
-    html += card({
-      on, name: s.current ? 'Wearing now' : s.name || 'Old skin', sub: s.current ? 'Your Minecraft skin' : s.variant === 'slim' ? 'Slim arms' : 'Classic arms',
-      badge: on ? 'Selected' : '', thumb: thumbImg(`skin:${i}`, {}, s, 'full'), attrs: `data-skin="${i}"`,
-    });
-  });
-  st.skinList = list;
-  if (!list.length) html += '<div class="studio-empty">No skins yet. Find one in the Wardrobe and it will show up here.</div>';
-  return html;
+/* ======================================================================= the Skins tab
+   Find any player or paste a NameMC link, browse skins people have shared, and switch back to old
+   ones. Everything you pick shows on your character with your cosmetics still on; "Wear" puts it on
+   your real Minecraft account at once. The tab is built once and its parts redrawn on their own, so
+   typing in the search boxes never loses its place. */
+const TAGS = ['Knight', 'Hoodie', 'Anime', 'Demon', 'Cat', 'Robot', 'Ninja', 'Galaxy', 'Steampunk', 'Pirate'];
+const sk = { found: null, finding: false, findError: '', browse: { q: '', items: [], next: '', loading: false, error: '', started: false }, wearing: null };
+
+function renderSkinsTab(grid) {
+  if (!grid.querySelector('#skFind')) {
+    grid.innerHTML = `
+      <div class="grid-head"><b>Find a skin</b><small>A username, or a NameMC player or skin link</small></div>
+      <form class="sk-search" id="skFind" autocomplete="off">
+        <input id="skFindText" type="text" spellcheck="false" maxlength="200" placeholder="Username or namemc.com/… link" aria-label="Username or NameMC link" />
+        <button type="submit" class="primary">Find</button>
+      </form>
+      <div class="sk-found" id="skFound"></div>
+      <div class="sk-now" id="skNow"></div>
+      <div class="grid-head"><b>Your skins</b><small>Click to try on · Wear puts it on your account</small></div>
+      <div class="sk-cards" id="skMine"></div>
+      <div class="grid-head"><b>Browse</b><small>Skins players shared on MineSkin</small></div>
+      <form class="sk-search" id="skBrowseForm" autocomplete="off">
+        <input id="skBrowseText" type="search" spellcheck="false" maxlength="40" placeholder="Search by name, like knight" aria-label="Search shared skins" />
+        <button type="submit" class="ghost">Search</button>
+      </form>
+      <div class="sk-tags" id="skTags">${TAGS.map((t) => `<button type="button" data-tag="${t.toLowerCase()}">${t}</button>`).join('')}</div>
+      <div class="sk-cards" id="skBrowse"></div>
+      <div class="sk-more" id="skMore"></div>`;
+  }
+  renderFound(); renderNow(); renderMine(); renderBrowse();
+  if (!sk.browse.started) browseSkins('');
 }
 
+function skinCard(skin, key, { badge = '', sub = '', wear = true, attrs = '' } = {}) {
+  const on = skinKey(st.skin) === skinKey(skin);
+  const isWorn = skinKey(st.savedSkin) === skinKey(skin);
+  const tools = wear && !isWorn ? `<span class="tools"><button type="button" class="wear" data-wear="${key}" title="Put it on your Minecraft account">Wear</button></span>` : '';
+  return card({ on, badge: isWorn ? 'Wearing' : on ? 'Trying on' : badge, name: skin.name || 'Skin', sub: sub || (skin.variant === 'slim' ? 'Slim arms' : 'Classic arms'),
+    tools, thumb: thumbImg(`skin:${key}`, {}, skin, SKIN_VIEW), attrs: `data-sk="${key}" ${attrs}` });
+}
+
+// every skin a card can point at, by key
+const skinByKey = new Map();
+function keep(key, skin) { skinByKey.set(key, skin); return key; }
+
+function renderFound() {
+  const el = q('#skFound'); if (!el) return;
+  if (sk.finding) { el.innerHTML = '<div class="sk-note">Looking…</div>'; return; }
+  if (sk.findError) { el.innerHTML = `<div class="sk-note err">${escape(sk.findError)}</div>`; return; }
+  el.innerHTML = sk.found ? skinCard(sk.found, keep('found', sk.found), { badge: 'Found' }) : '';
+}
+
+/** The skin on your character right now: arm shape, and Wear if it isn't on your account yet. */
+function renderNow() {
+  const el = q('#skNow'); if (!el) return;
+  const s = st.skin;
+  if (!s?.dataUrl) { el.innerHTML = ''; return; }
+  const worn = skinKey(s) === skinKey(st.savedSkin);
+  el.innerHTML = `<div class="sk-now-name"><small>${worn ? 'On your account' : 'Trying on'}</small><b>${escape(worn ? 'Your skin' : s.name || 'New skin')}</b></div>
+    <div class="seg sk-arms" role="radiogroup" aria-label="Arm shape">
+      <button type="button" data-arms="classic" class="${s.variant !== 'slim' ? 'on' : ''}" aria-pressed="${s.variant !== 'slim'}">Classic</button>
+      <button type="button" data-arms="slim" class="${s.variant === 'slim' ? 'on' : ''}" aria-pressed="${s.variant === 'slim'}">Slim</button>
+    </div>
+    ${worn ? '<span class="sk-ok">Wearing</span>' : `<button type="button" class="primary" data-wear-now ${sk.wearing ? 'disabled' : ''}>${sk.wearing ? 'Putting it on…' : 'Wear on my account'}</button>`}`;
+}
+
+function renderMine() {
+  const el = q('#skMine'); if (!el) return;
+  const seen = new Set(), list = [];
+  if (st.savedSkin?.dataUrl) { list.push({ ...st.savedSkin, name: 'Your skin' }); seen.add(st.savedSkin.dataUrl); }
+  for (const h of st.history) if (h.dataUrl && !seen.has(h.dataUrl)) { seen.add(h.dataUrl); list.push(h); }
+  let html = list.map((s, i) => skinCard(s, keep(`mine:${i}`, s), { sub: i === 0 && st.savedSkin ? 'On your account' : '' })).join('');
+  html += card({ action: true, glyph: '＋', name: 'From a file', sub: 'A 64×64 skin PNG', attrs: 'data-act="skin-file"' });
+  html += card({ action: true, glyph: '↗', name: 'Skin sites', sub: 'NameMC, The Skindex and more', attrs: 'data-act="wardrobe"' });
+  el.innerHTML = html;
+}
+
+function renderBrowse() {
+  const el = q('#skBrowse'); if (!el) return;
+  const b = sk.browse;
+  qa('#skTags button').forEach((x) => x.classList.toggle('on', x.dataset.tag === b.q));
+  el.innerHTML = b.items.map((it, i) => it.dataUrl
+    ? skinCard(it, keep(`b:${it.id}`, it), { sub: it.variant === 'slim' ? 'Slim arms' : 'Classic arms' })
+    : `<div class="item-card loading"><span class="thumb"></span><span class="meta"><b>${escape(it.name || 'Skin')}</b><small>Loading…</small></span></div>`).join('');
+  if (!b.items.length && !b.loading) el.innerHTML = `<div class="sk-note${b.error ? ' err' : ''}">${escape(b.error || (b.q ? `No shared skins called “${b.q}”. Try another word.` : 'Nothing here yet.'))}</div>`;
+  q('#skMore').innerHTML = b.loading ? '<div class="sk-note">Loading skins…</div>' : b.next && b.items.length ? '<button type="button" class="ghost" data-more>Show more</button>' : '';
+}
+
+/**
+ * A whole skin, not a fragment: the gallery also holds pictures made for custom heads and single
+ * arm or leg pieces. The fronts of the head, body, an arm and a leg must all be filled in.
+ */
+function wholeSkin(img) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const solid = (sx, sy, w, h) => { const d = x.getImageData(sx, sy, w, h).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n / (w * h); };
+    return solid(8, 8, 8, 8) > 0.95 && solid(20, 20, 8, 12) > 0.9 && solid(4, 20, 4, 12) > 0.9 && solid(44, 20, 3, 12) > 0.9;
+  } catch { return false; }
+}
+const PIECE = /(^|[_\s-])(arm|leg|head|body|torso|left|right)([_\s-]|\d|$)|^archmc-|^[0-9a-f-]{16,}$/i;
+const WANT = 12;
+const SKIN_VIEW = { target: 0.98, dist: 4.1, yaw: 0.42 }; // skin cards: the whole player, close up, turned a little
+
+let browseTurn = 0;
+async function browseSkins(query, { more = false, keepPages = false } = {}) {
+  const b = sk.browse, turn = ++browseTurn;
+  b.started = true;
+  if (!more) { b.q = query; b.items = []; b.next = ''; b.pages = 0; b.shown = 0; }
+  if (more && !keepPages) { b.pages = 0; }
+  b.loading = true; b.error = ''; renderBrowse();
+  try {
+    const r = await api().skins.browse(b.q, more ? b.next : '');
+    if (turn !== browseTurn) return;
+    const fresh = r.items
+      .filter((x) => !b.items.some((y) => y.id === x.id || y.hash === x.hash) && !PIECE.test(x.name || ''))
+      .map((x) => ({ ...x, name: x.name ? x.name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()) : 'Untitled skin' }));
+    b.items.push(...fresh); b.next = r.next;
+    b.loading = false; renderBrowse();
+    // the pictures, a few at a time; each card fills in when its skin arrives
+    const queueTex = [...fresh];
+    const worker = async () => {
+      for (let it; (it = queueTex.shift());) {
+        try {
+          it.dataUrl = await api().skins.texture(it.hash);
+          const img = await skinImage(it.dataUrl);
+          if (!img || !wholeSkin(img)) throw new Error('not a whole skin');
+          it.variant = detectSlim(img) ? 'slim' : 'classic';
+        } catch { b.items = b.items.filter((x) => x !== it); }
+        if (turn === browseTurn && st.tab === 'skins') renderBrowse();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    // fragments were dropped: fetch on until there's a good handful (a few pages at most)
+    if (turn === browseTurn && b.next && b.items.length < (more ? b.shown + WANT : WANT) && (b.pages = (b.pages || 0) + 1) < 4) return browseSkins(b.q, { more: true, keepPages: true });
+    b.pages = 0; b.shown = b.items.length;
+  } catch (e) {
+    if (turn !== browseTurn) return;
+    b.loading = false; b.error = e.message; renderBrowse();
+  }
+}
+
+async function findSkin(text) {
+  sk.finding = true; sk.findError = ''; renderFound();
+  try {
+    const r = await api().skins.lookup(text);
+    const img = await skinImage(r.dataUrl);
+    sk.found = { dataUrl: r.dataUrl, name: r.name || 'Skin', source: r.source, variant: r.variant || (img && detectSlim(img) ? 'slim' : 'classic') };
+    tryOn(sk.found);
+  } catch (e) { sk.found = null; sk.findError = e.message; }
+  sk.finding = false; renderFound();
+}
+
+/** Put a skin on your character in the studio (your cosmetics stay on top). */
+function tryOn(skin) {
+  st.skin = { dataUrl: skin.dataUrl, variant: skin.variant || 'classic', name: skin.name, ...(skin.id && /^[0-9a-f]{40}$/.test(skin.id) ? { id: skin.id } : {}) };
+  showSkin(st.skin);
+  changed();
+}
+
+/** One click: this skin goes on your real Minecraft account. */
+async function wearSkin(skin) {
+  if (sk.wearing) return;
+  sk.wearing = skin; renderNow();
+  try {
+    const hist = await api().skins.wear(skin.id && /^[0-9a-f]{40}$/.test(skin.id)
+      ? { historyId: skin.id, variant: skin.variant, name: skin.name }
+      : { dataUrl: skin.dataUrl, variant: skin.variant, name: skin.name || 'Skin', source: skin.source || 'studio' });
+    if (Array.isArray(hist)) st.history = hist;
+    st.savedSkin = { dataUrl: skin.dataUrl, variant: skin.variant || 'classic' };
+    st.skin = { ...st.savedSkin };
+    showSkin(st.skin);
+    say(`You're wearing ${skin.name && skin.name !== 'Your skin' ? skin.name : 'it'} on your Minecraft account now. Servers show it when you next join.`, 'ok');
+  } catch (e) { say(e.message, 'err'); }
+  sk.wearing = null;
+  changed();
+}
 function outfitsGrid() {
   let html = `<div class="grid-head"><b>Outfits</b><small>Your skin and cosmetics together. Click one to switch to it.</small></div>`;
   html += card({ action: true, glyph: '＋', name: 'Save current look', sub: 'Skin, scarf, effect, wings and more', attrs: 'data-act="outfit-save"' });
@@ -286,10 +445,10 @@ function outfitsGrid() {
     const tools = `<span class="tools"><button type="button" data-oact="rename" data-id="${o.id}" title="Rename" aria-label="Rename ${escape(o.name)}">✎</button><button type="button" data-oact="update" data-id="${o.id}" title="Replace with your current look" aria-label="Update ${escape(o.name)}">⟳</button><button type="button" class="del" data-oact="delete" data-id="${o.id}" title="Delete" aria-label="Delete ${escape(o.name)}">✕</button></span>`;
     const current = o.skin?.dataUrl === (st.skin?.dataUrl || null) && JSON.stringify(normalise(o.items)) === JSON.stringify(st.items);
     if (renaming) {
-      html += `<div class="item-card on"><span class="thumb">${thumbImg(`outfit:${o.id}`, o.items, o.skin || st.skin, 'full')}</span>
+      html += `<div class="item-card on"><span class="thumb">${thumbImg(`outfit:${o.id}`, o.items, o.skin || st.savedSkin || st.skin, 'full')}</span>
         <span class="meta"><input class="rename" id="renameInput" data-id="${o.id}" value="${escape(o.name)}" maxlength="32" aria-label="Outfit name" /><small>Enter to save, Esc to cancel</small></span></div>`;
     } else {
-      html += card({ on: current, badge: current ? 'Wearing' : '', name: o.name, sub: `${o.skin ? 'Skin + ' : ''}${worn} cosmetic${worn === 1 ? '' : 's'}`, tools, thumb: thumbImg(`outfit:${o.id}`, o.items, o.skin || st.skin, 'full'), attrs: `data-outfit="${o.id}"` });
+      html += card({ on: current, badge: current ? 'Wearing' : '', name: o.name, sub: `${o.skin ? 'Skin + ' : ''}${worn} cosmetic${worn === 1 ? '' : 's'}`, tools, thumb: thumbImg(`outfit:${o.id}`, o.items, o.skin || st.savedSkin || st.skin, 'full'), attrs: `data-outfit="${o.id}"` });
     }
   }
   if (!st.outfits.length) html += '<div class="studio-empty">Dress up, then save the look here to switch back to it in one click.</div>';
@@ -303,7 +462,7 @@ grid.addEventListener('pointerover', (e) => {
   if (!c || c.contains(e.relatedTarget)) return;
   if (c.dataset.slot) previewItems({ ...st.items, [c.dataset.slot]: withStyle(c.dataset.slot, c.dataset.style || null) });
   else if (c.dataset.outfit) { const o = st.outfits.find((x) => x.id === c.dataset.outfit); if (o) { previewItems(normalise(o.items)); if (o.skin) showSkin(o.skin); } }
-  else if (c.dataset.skin) showSkin(st.skinList[+c.dataset.skin]);
+  else if (c.dataset.sk && skinByKey.has(c.dataset.sk)) showSkin(skinByKey.get(c.dataset.sk));
   else if (c.dataset.walk) { studio?.setWalkStyle(c.dataset.walk); studio?.setAnim('walk'); }
   else if (c.dataset.emote && studio?.emoteId !== c.dataset.emote) studio?.playEmote(c.dataset.emote);
 });
@@ -311,7 +470,7 @@ grid.addEventListener('pointerout', (e) => {
   const c = e.target.closest('.item-card');
   if (!c || c.contains(e.relatedTarget)) return;
   previewItems(st.items);
-  if (c.dataset.outfit || c.dataset.skin) showSkin(st.skin);
+  if (c.dataset.outfit || c.dataset.sk) showSkin(st.skin);
   if (c.dataset.walk) { studio?.setWalkStyle(null); studio?.setAnim(q('#animSeg .on')?.dataset.v || 'idle'); }
   if (c.dataset.emote && EMOTES[c.dataset.emote].clip.loop) studio?.stopEmote();
 });
@@ -322,8 +481,18 @@ grid.addEventListener('click', async (e) => {
   if (ws) { st.wheelSlot = st.wheelSlot === +ws.dataset.wslot ? null : +ws.dataset.wslot; st.slot = 'emotes'; return renderGrid(); }
   const tool = e.target.closest('[data-oact]');
   if (tool) { e.stopPropagation(); return outfitTool(tool.dataset.oact, tool.dataset.id); }
+  // the Skins tab
+  const wearBtn = e.target.closest('[data-wear]');
+  if (wearBtn) { e.stopPropagation(); const sk0 = skinByKey.get(wearBtn.dataset.wear); if (sk0) wearSkin(sk0); return; }
+  if (e.target.closest('[data-wear-now]')) { if (st.skin?.dataUrl) wearSkin({ ...st.skin, name: st.skin.name || 'New skin' }); return; }
+  const arms = e.target.closest('[data-arms]');
+  if (arms && st.skin) { st.skin = { ...st.skin, variant: arms.dataset.arms }; showSkin(st.skin); return changed(); }
+  const tag = e.target.closest('[data-tag]');
+  if (tag) { const t = sk.browse.q === tag.dataset.tag ? '' : tag.dataset.tag; q('#skBrowseText').value = t; return browseSkins(t); }
+  if (e.target.closest('[data-more]')) return browseSkins(sk.browse.q, { more: true });
   const c = e.target.closest('.item-card');
   if (!c) return;
+  if (c.dataset.sk) { const sk0 = skinByKey.get(c.dataset.sk); if (sk0) tryOn(sk0); return; }
   if (c.dataset.slot) return equip(c.dataset.slot, c.dataset.style || null);
   if (c.dataset.walk) {
     const w = WALKS[c.dataset.walk], cur = st.items.walk, prev = WALKS[cur.style];
@@ -346,7 +515,6 @@ grid.addEventListener('click', async (e) => {
     }
     return renderCustomise();
   }
-  if (c.dataset.skin) { st.skin = { ...st.skinList[+c.dataset.skin] }; delete st.skin.current; showSkin(st.skin); return changed(); }
   if (c.dataset.outfit) return applyOutfit(c.dataset.outfit);
   const act = c.dataset.act;
   if (act === 'cape-pick') pickCapePicture();
@@ -357,13 +525,18 @@ grid.addEventListener('click', async (e) => {
       const r = await api().skins.pickFile();
       if (!r) return;
       const img = await skinImage(r.dataUrl);
-      st.skin = { dataUrl: r.dataUrl, variant: img && detectSlim(img) ? 'slim' : 'classic', name: r.name };
-      st.history = [{ ...st.skin }, ...st.history];
-      showSkin(st.skin); changed();
+      sk.found = { dataUrl: r.dataUrl, variant: img && detectSlim(img) ? 'slim' : 'classic', name: r.name || 'Skin from a file', source: 'file' };
+      sk.findError = '';
+      tryOn(sk.found);
     } catch (err) { say(err.message, 'err'); }
   }
   if (act === 'outfit-save') saveOutfit();
   if (act === 'wheel-reset') { st.items.emotes = { ...st.items.emotes, wheel: [...SCHEMA.wheel.defaults] }; st.wheelSlot = null; changed(); }
+});
+grid.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (e.target.id === 'skFind') { const t = q('#skFindText').value.trim(); if (t) findSkin(t); }
+  if (e.target.id === 'skBrowseForm') browseSkins(q('#skBrowseText').value.trim().toLowerCase());
 });
 grid.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('item-card')) { e.preventDefault(); e.target.click(); return; }
@@ -602,6 +775,15 @@ window.addEventListener('blur', stageRun);
 window.addEventListener('voidscar:quality', (e) => studio?.setQuality(e.detail));
 // changed in the game's Voidscar menu: show it here too, unless you're in the middle of something
 api()?.cosmetics?.onChanged?.(() => { if (q('#page-cosmetics').classList.contains('active') && !dirty()) load(); });
+// Mojang has a newer skin for you (changed on minecraft.net, or the cache was old), or you put one on
+// from here or the Wardrobe: show it, unless you're trying a different one on right now.
+api()?.skins?.onAccount?.((fresh) => {
+  if (!st.loaded || !fresh?.dataUrl || (st.account?.uuid && fresh.uuid && fresh.uuid.replace(/-/g, '') !== st.account.uuid.replace(/-/g, ''))) return;
+  const trying = skinKey(st.skin) !== skinKey(st.savedSkin);
+  st.savedSkin = { dataUrl: fresh.dataUrl, variant: fresh.variant };
+  if (!trying) { st.skin = { ...st.savedSkin }; showSkin(st.skin); }
+  renderGrid(); setStatus(dirty() ? 'Not saved yet' : st.synced ? 'Saved' : '');
+});
 // the Wardrobe put a skin on: show it
 renderGrid(); renderCustomise();
 if (q('#page-cosmetics').classList.contains('active')) window.renderCosmetics();

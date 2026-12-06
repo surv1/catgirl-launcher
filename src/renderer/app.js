@@ -35,7 +35,36 @@ async function safe(fn, okMsg) {
     return undefined;
   }
 }
-function head(uuid, size = 64) { return uuid ? `https://mc-heads.net/avatar/${uuid}/${size}` : 'assets/logo.png'; }
+/* ---------- player heads, drawn from each account's own skin ----------
+   The skin comes from Mojang by UUID (cached on this PC, so it's there at once next time); we draw
+   the face and its hat layer ourselves, pixel for pixel. */
+const faces = new Map(); // uuid → data URL of the face, or a Promise while it loads
+function drawFace(dataUrl) {
+  return new Promise((resolve) => {
+    if (!dataUrl) return resolve('assets/logo.png');
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 72;
+      const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+      x.drawImage(img, 8, 8, 8, 8, 4, 4, 64, 64);     // face
+      x.drawImage(img, 40, 8, 8, 8, 0, 0, 72, 72);    // hat layer, a little bigger, like in game
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve('assets/logo.png');
+    img.src = dataUrl;
+  });
+}
+function showFace(uuid, url) { faces.set(uuid, url); $$(`img[data-head="${CSS.escape(uuid)}"]`).forEach((el) => { el.src = url; }); }
+function head(uuid) {
+  if (!uuid) return 'assets/logo.png';
+  const f = faces.get(uuid);
+  if (typeof f === 'string') return f;
+  if (!f) {
+    faces.set(uuid, window.voidscar.skins.account(uuid).then((s) => drawFace(s.dataUrl)).then((url) => showFace(uuid, url)).catch(() => faces.delete(uuid)));
+  }
+  return 'assets/logo.png';
+}
+window.voidscar.skins.onAccount?.((s) => { if (s?.uuid) drawFace(s.dataUrl).then((url) => showFace(s.uuid, url)); });
 function fmtPlay(ms) {
   if (!ms) return 'Never played';
   const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
@@ -78,6 +107,7 @@ async function refreshAccounts() {
   state.accounts = (await safe(() => window.voidscar.auth.list())) || { selected: null, accounts: [] };
   const sel = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
   $('#accountName').textContent = sel ? (sel.needsLogin ? `${sel.name} · sign in again` : sel.name) : 'Not signed in';
+  $('#accountHead').dataset.head = sel?.uuid || '';
   $('#accountHead').src = sel ? head(sel.uuid) : 'assets/logo.png';
   renderHome();
   if ($('#page-accounts').classList.contains('active')) renderAccounts();
@@ -524,7 +554,7 @@ function renderAccounts() {
   const { accounts, selected } = state.accounts;
   $('#accountList').innerHTML = accounts.length ? accounts.map((a) => `
     <div class="account ${a.uuid === selected ? 'selected' : ''}">
-      <img src="${head(a.uuid)}" alt="" />
+      <img src="${head(a.uuid)}" data-head="${esc(a.uuid)}" alt="" />
       <div class="info"><b>${esc(a.name)}</b><br /><small>${a.needsLogin ? 'Sign-in needs refreshing' : esc(a.uuid)}</small></div>
       ${a.needsLogin ? '<button class="primary small" data-relogin>Sign in again</button>' : ''}
       ${a.uuid === selected ? '<span class="tag">Active</span>' : `<button class="ghost small" data-useacc="${esc(a.uuid)}">Use</button>`}
