@@ -40,7 +40,7 @@ final class Draw {
     // ---------------------------------------------------------------- shapes (textures, see tools/build-ui.py)
     // 4 texels per GUI pixel, linear filtering: smooth corners and circles at every GUI scale
     private static Identifier ui(String n) { return Identifier.fromNamespaceAndPath("voidscar", "textures/gui/ui/" + n + ".png"); }
-    static final Identifier CARD = ui("card"), SHADOW = ui("shadow"), ROUND = ui("round"), RING = ui("ring"), TRACK = ui("track"), KNOB = ui("knob");
+    static final Identifier TEX_CARD = ui("card"), TEX_SHADOW = ui("shadow"), TEX_ROUND = ui("round"), TEX_RING = ui("ring"), TEX_TRACK = ui("track"), TEX_KNOB = ui("knob");
 
     /**
      * Draws a texture nine-slice: corners r GUI pixels square (from c texels of a size x size texture),
@@ -67,25 +67,25 @@ final class Draw {
 
     /** The glass card: rgba(11, 10, 18, 0.82), hairline edge, 1px top highlight, radius 10, soft shadow. k fades it. */
     static void card(GuiGraphics g, int x, int y, int w, int h, float k) {
-        nine(g, SHADOW, 192, 88, x - 12, y - 12, w + 24, h + 24, 22, fade(0xFFFFFFFF, k));
-        nine(g, CARD, 96, 40, x, y, w, h, 10, fade(0xFFFFFFFF, k));
+        nine(g, TEX_SHADOW, 192, 88, x - 12, y - 12, w + 24, h + 24, 22, fade(0xFFFFFFFF, k));
+        nine(g, TEX_CARD, 96, 40, x, y, w, h, 10, fade(0xFFFFFFFF, k));
     }
 
     /** A filled rounded rectangle (radius up to 6) in any colour. */
-    static void round(GuiGraphics g, int x, int y, int w, int h, int r, int argb) { nine(g, ROUND, 64, 24, x, y, w, h, Math.min(r, 6), argb); }
+    static void round(GuiGraphics g, int x, int y, int w, int h, int r, int argb) { nine(g, TEX_ROUND, 64, 24, x, y, w, h, Math.min(r, 6), argb); }
     /** Its 1px outline. */
-    static void ring(GuiGraphics g, int x, int y, int w, int h, int r, int argb) { nine(g, RING, 64, 24, x, y, w, h, Math.min(r, 6), argb); }
+    static void ring(GuiGraphics g, int x, int y, int w, int h, int r, int argb) { nine(g, TEX_RING, 64, 24, x, y, w, h, Math.min(r, 6), argb); }
 
     /** Switch (22 x 12): k is how "on" it is (0..1, smoothed, see Smooth). */
     static void pill(GuiGraphics g, int x, int y, float k, float hover, float alpha) {
         int track = mix(mix(0x2EFFFFFF, 0x45FFFFFF, hover), ACCENT, k);
-        g.blit(RenderPipelines.GUI_TEXTURED, TRACK, x, y, 0F, 0F, 22, 12, 88, 48, 88, 48, fade(track, alpha));
+        g.blit(RenderPipelines.GUI_TEXTURED, TEX_TRACK, x, y, 0F, 0F, 22, 12, 88, 48, 88, 48, fade(track, alpha));
         // the knob glides at sub-pixel positions, so it's smooth however high the frame rate
         float kx = x + 1 + k * 10;
         int ix = (int) Math.floor(kx);
         g.pose().pushMatrix();
         g.pose().translate(kx - ix, 0);
-        g.blit(RenderPipelines.GUI_TEXTURED, KNOB, ix, y + 1, 0F, 0F, 10, 10, 40, 40, 40, 40, fade(0xFFFFFFFF, alpha));
+        g.blit(RenderPipelines.GUI_TEXTURED, TEX_KNOB, ix, y + 1, 0F, 0F, 10, 10, 40, 40, 40, 40, fade(0xFFFFFFFF, alpha));
         g.pose().popMatrix();
     }
 

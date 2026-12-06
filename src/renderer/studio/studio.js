@@ -569,6 +569,46 @@ function fillCloud(pts, list, defaultColor) {
   g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
 }
 
+/* Minecraft's own entity lighting, so colours here are the colours in game: two fixed white lights
+   from above (front and back), 40% ambient and 60% diffuse, worked out per vertex and multiplied
+   straight into the sRGB colour, as the game's entity shader does. Textures and vertex colours stay
+   in sRGB (no conversion), and the result is written out as it is. Top faces come out at full
+   brightness, fronts and backs at 74%, sides at 50%, like a player in daylight. */
+const MC_VERT = `
+  varying vec2 vUv; varying vec3 vTint; varying float vLight;
+  #ifdef USE_COLOR_ATTR
+  attribute vec3 color;
+  #endif
+  void main() {
+    vUv = uv;
+    vec3 n = normalize(mat3(modelMatrix) * normal);
+    vec3 l0 = normalize(vec3(0.2, 1.0, -0.7)), l1 = normalize(vec3(-0.2, 1.0, 0.7));
+    vLight = min(1.0, 0.4 + 0.6 * (max(0.0, dot(n, l0)) + max(0.0, dot(n, l1))));
+    #ifdef USE_COLOR_ATTR
+    vTint = color;
+    #else
+    vTint = vec3(1.0);
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const MC_FRAG = `
+  uniform sampler2D map; uniform float alphaCut; uniform vec3 shade;
+  varying vec2 vUv; varying vec3 vTint; varying float vLight;
+  void main() {
+    vec4 t = texture2D(map, vUv);
+    if (t.a < alphaCut) discard;
+    gl_FragColor = vec4(vTint * t.rgb * shade * vLight, 1.0);
+  }`;
+function mcMaterial({ map = null, vertexColors = false, side = THREE.FrontSide, alphaCut = 0.1 } = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, alphaCut: { value: alphaCut }, shade: { value: new THREE.Color(1, 1, 1) } },
+    vertexShader: MC_VERT, fragmentShader: MC_FRAG, side, defines: vertexColors ? { USE_COLOR_ATTR: '' } : {},
+  });
+  m.toneMapped = false;
+  return m;
+}
+const rawTexture = (t) => { t.colorSpace = THREE.NoColorSpace; return t; };
+
 function grainTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 16;
   const x = c.getContext('2d'), img = x.createImageData(16, 16);
@@ -579,7 +619,7 @@ function grainTexture() {
   x.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; // raw sRGB, see mcMaterial
   return t;
 }
 
@@ -631,11 +671,8 @@ export class Studio {
     this.focus = 'full'; this.cam = { target: FOCUS.full.target, dist: FOCUS.full.dist }; this.zoom = 1;
     this.t0 = performance.now();
 
-    // light: violet sky, a cool key from the front, and a rim from behind that takes the effect's colour
-    this.scene.add(new THREE.HemisphereLight(0xece8ff, 0x1a1426, 1.05));
-    this.key = new THREE.DirectionalLight(0xfffaf5, 2.3); this.key.position.set(2.5, 4, 4); this.scene.add(this.key);
-    this.fill = new THREE.DirectionalLight(0x8b5cf6, 0.35); this.fill.position.set(-4, 1.5, 2); this.scene.add(this.fill);
-    this.rim = new THREE.DirectionalLight(0x9333ea, 1.6); this.scene.add(this.rim); this.scene.add(this.rim.target);
+    // light: the player and everything they wear are lit the way the game lights them (mcMaterial),
+    // so the colours you pick here are the colours everyone sees in game; no coloured studio lights
 
     // floor: a soft round shadow and a faint grid that fades out
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: floorTexture(), transparent: true, depthWrite: false }));
@@ -664,7 +701,7 @@ export class Studio {
 
     // cosmetics: one dynamic mesh set per bone, rebuilt every frame from the shape code above
     this.grain = grainTexture();
-    this.solidMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: this.grain, side: THREE.DoubleSide });
+    this.solidMat = mcMaterial({ vertexColors: true, map: this.grain, side: THREE.DoubleSide });
     this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
     this.layers = {};
     for (const b of ['head', 'body', 'root']) {
@@ -675,7 +712,7 @@ export class Studio {
       parent.add(solid, glow, halos);
       this.layers[b] = { solid, glow, halos };
     }
-    this.picMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+    this.picMesh = new THREE.Mesh(new THREE.BufferGeometry(), mcMaterial({ side: THREE.DoubleSide }));
     this.picMesh.frustumCulled = false; this.picMesh.visible = false; this.bones.body.add(this.picMesh);
     this.dustGlow = spriteCloud(false); this.dustDark = spriteCloud(true);
     this.dustGlow.renderOrder = 6; this.dustDark.renderOrder = 4;
@@ -722,8 +759,8 @@ export class Studio {
   setCapePicture(img, frames = 1, delay = 100) {
     if (!img) { this.cape = null; this.picMesh.visible = false; return; }
     const tex = new THREE.Texture(img); tex.needsUpdate = true;
-    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.colorSpace = THREE.SRGBColorSpace;
-    this.picMesh.material.map = tex; this.picMesh.material.needsUpdate = true;
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; rawTexture(tex);
+    this.picMesh.material.uniforms.map.value = tex;
     this.cape = { frames, delay };
   }
   setSkin(img, variant = 'classic') {
@@ -738,9 +775,9 @@ export class Studio {
       const x = c.getContext('2d'); x.fillStyle = '#2a2338'; x.fillRect(0, 0, 64, 64);
       tex = new THREE.CanvasTexture(c); T = { w: 64, h: 64 };
     }
-    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
-    const base = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.FrontSide });
-    const over = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+    tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; rawTexture(tex);
+    const base = mcMaterial({ map: tex, alphaCut: 0.5, side: THREE.FrontSide });
+    const over = mcMaterial({ map: tex, alphaCut: 0.5, side: THREE.DoubleSide });
     const modern = T.h >= 64, aw = variant === 'slim' ? 3 : 4;
     const add = (b, g, m) => { const mesh = new THREE.Mesh(g, m); this.bones[b].add(mesh); this.skinMeshes.push(mesh); };
     add('head', skinBox(T, 0, 0, 8, 8, 8, -4, -8, -4, 0), base);
@@ -954,7 +991,7 @@ export class Studio {
     if (it.aura?.on) aura(V.root, dust, it.aura, t);
     for (const [b, v] of Object.entries(V)) {
       const L = this.layers[b];
-      this.upload(L.solid.geometry, v.solid);
+      this.upload(L.solid.geometry, v.solid, true);
       this.upload(L.glow.geometry, v.glow);
       fillCloud(L.halos, this.lite ? [] : v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
     }
@@ -982,17 +1019,15 @@ export class Studio {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(idx); g.computeVertexNormals();
     }
-    // rim light: the effect's colour (or the cloak's trim, or Void Violet), as strong as its glow
-    const src = it.aura?.on ? it.aura : it.scarf?.on ? { color: it.scarf.trim, glow: it.scarf.glow } : it.cloak?.on ? { color: it.cloak.trim, glow: it.cloak.glow } : null;
-    this.rim.color.setHex(src ? hex(src.color) : 0x9333ea);
-    this.rim.intensity = src ? 0.8 + (src.glow / 100) * 3.2 * (1 + 0.12 * Math.sin(t * 0.12)) : 1.2;
   }
 
-  upload(g, tris) {
+  /** raw: keep colours in sRGB, for mcMaterial (glow parts go through three's colour management). */
+  upload(g, tris, raw = false) {
     const n = tris.length, pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), col = new Float32Array(n * 9), uv = new Float32Array(n * 6);
     const c = new THREE.Color();
     tris.forEach((t, i) => {
-      c.setHex(t.color);
+      if (raw) c.setRGB(((t.color >> 16) & 255) / 255, ((t.color >> 8) & 255) / 255, (t.color & 255) / 255, THREE.LinearSRGBColorSpace);
+      else c.setHex(t.color);
       for (let k = 0; k < 3; k++) {
         pos.set(t.W[k], i * 9 + k * 3); nor.set(t.n, i * 9 + k * 3);
         col[i * 9 + k * 3] = c.r; col[i * 9 + k * 3 + 1] = c.g; col[i * 9 + k * 3 + 2] = c.b;
@@ -1014,7 +1049,7 @@ export class Studio {
     this.camera.position.set(0, ty + d * 0.12, d);
     this.camera.lookAt(0, ty, 0);
     // the rim sits behind the player as seen from the camera
-    this.rim.position.set(-1.5, ty + 1.5, -4); this.rim.target.position.set(0, ty, 0);
+
     this.renderer.render(this.scene, this.camera);
   }
 

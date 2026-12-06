@@ -106,28 +106,6 @@ function setupUpdates() {
   setInterval(check, 4 * 60 * 60 * 1000);
 }
 
-// While a game is running, pick up cosmetics changed in its Voidscar menu (Right Shift), save them,
-// share them online, and send the saved version back to every running game.
-let applyingEdits = false;
-function watchGameCosmeticEdits() {
-  setInterval(async () => {
-    if (applyingEdits) return;
-    const ids = launcher.runningIds().filter((id) => cosmetics.hasGameEdits(instances.gameDir(id)));
-    if (!ids.length) return;
-    applyingEdits = true;
-    try {
-      const acc = await auth.getLaunchAccount();
-      for (const id of ids) {
-        const edited = cosmetics.applyGameEdits(instances.gameDir(id), acc);
-        if (edited) await cosmetics.saveAndSync(config.cosmeticsApi, acc, edited);
-      }
-      for (const id of launcher.runningIds()) {
-        try { cosmetics.writeForGame(instances.gameDir(id), config.cosmeticsApi, acc, { showCapePictures: settings().game.showCapePictures, emoteSounds: settings().game.emoteSounds }); } catch {}
-      }
-      send('cosmetics:changed', {});
-    } catch { /* try again next time */ } finally { applyingEdits = false; }
-  }, 3000);
-}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -205,6 +183,11 @@ async function startGame(id) {
     const changed = sharedFolders.apply(instances.gameDir(id), s.game.sharePacks);
     if (changed.length) log(`[Voidscar] Shared packs: ${changed.join(', ')}`);
   } catch (e) { log(`[Voidscar] Couldn't link the shared pack folders: ${e.message}`); }
+  if (inst.loader === 'fabric' && s.performance.autoFpsPack) {
+    stage('Checking the FPS Pack');
+    const r = await fpsPack.beforeLaunch(id, log, (st, done, total) => send('fps:progress', { instId: id, stage: st, done, total }));
+    if (r && (r.installed.length || r.updated.length)) send('fps:done', { instId: id, ...r });
+  }
   await clientmod.sync(inst, {
     // the menu starts in the in-game theme's colour (Amethyst, Crimson Rift, Abyssal Cyan, Obsidian) until you pick one in it
     enabled: s.game.voidscarMenu, github: config.github, settings: { accentHex: s.game.themeInGame ? gameTheme.themeJson(s.game).primary : s.appearance.accentHex, theme: s.game.inGameTheme },
@@ -217,8 +200,10 @@ async function startGame(id) {
   }
   const cosmeticsInGame = inst.loader === 'fabric' && (await clientmod.syncCosmetics(inst, { enabled: s.game.cosmeticsMod, github: config.github }, log));
   if (inst.loader === 'fabric' && (s.game.voidscarMenu || cosmeticsInGame)) {
-    // Anything you changed in the game's Voidscar menu last time (if the launcher was closed then).
-    try { const edited = cosmetics.applyGameEdits(instances.gameDir(id), account); if (edited) cosmetics.save(account.uuid, edited, false); } catch {}
+    // What you wear comes from here only (Save in the Studio). Older versions of the game's menu left
+    // their own edits in a file that used to be merged in on the next launch, putting old colours back:
+    // throw any such leftover away.
+    cosmetics.dropOldGameEdits(instances.gameDir(id));
     // a pass for live emotes (best effort: without it you still see everyone's cosmetics)
     if (cosmeticsInGame && config.cosmeticsApi) {
       try { await Promise.race([cosmetics.liveToken(config.cosmeticsApi, account), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 8000))]); }
@@ -487,7 +472,6 @@ app.whenReady().then(() => {
   if (process.argv.includes('--wardrobe')) { win.minimize(); openWardrobe({ fromGame: true }); }
   if (process.argv.some((a) => a.startsWith('--relaunch='))) win.webContents.once('did-finish-load', () => relaunchFromGame(process.argv));
   setupUpdates();
-  watchGameCosmeticEdits();
   updatePresence();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

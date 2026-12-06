@@ -69,7 +69,7 @@ async function latest(slug, inst) {
  * Installs or updates the pack. progress(stage, done, total).
  * Returns { installed: [], updated: [], enabled: [], current: [], skipped: [{ name, why }] }.
  */
-async function boost(instId, progress = () => {}) {
+async function boost(instId, progress = () => {}, { keepDisabled = false } = {}) {
   const inst = instances.get(instId);
   if (inst.loader !== 'fabric') throw new Error('The FPS Boost needs Fabric. Switch this instance to Fabric first.');
   const result = { installed: [], updated: [], enabled: [], current: [], skipped: [] };
@@ -81,12 +81,14 @@ async function boost(instId, progress = () => {}) {
     progress(`Checking ${p.name}`, n++, PACK.length);
     const have = st.items.find((i) => i.slug === p.slug);
     if (st.clash && (p.slug === 'sodium' || p.slug === 'immediatelyfast')) { result.skipped.push({ name: p.name, why: `can't run next to ${st.clash}` }); continue; }
+    if (have.installed && !have.enabled && keepDisabled) { result.skipped.push({ name: p.name, why: 'switched off by you' }); continue; }
     let v;
     try { v = await latest(p.slug, inst); } catch (e) { result.skipped.push({ name: p.name, why: `couldn't reach Modrinth (${e.message})` }); continue; }
     if (!v) { result.skipped.push({ name: p.name, why: `no build for Minecraft ${inst.mcVersion} yet` }); continue; }
     const file = v.files.find((f) => f.primary) || v.files[0];
     if (have.installed && path.basename(have.file).replace(/\.disabled$/, '') === file.filename) {
-      if (!have.enabled) { fs.renameSync(path.join(dir, have.file), path.join(dir, file.filename)); result.enabled.push(p.name); }
+      if (!have.enabled && keepDisabled) result.skipped.push({ name: p.name, why: 'switched off by you' });
+      else if (!have.enabled) { fs.renameSync(path.join(dir, have.file), path.join(dir, file.filename)); result.enabled.push(p.name); }
       else result.current.push(p.name);
       continue;
     }
@@ -109,4 +111,30 @@ async function boost(instId, progress = () => {}) {
   return result;
 }
 
-module.exports = { PACK, status, tier, boost };
+/**
+ * Before each launch of a Fabric instance: makes sure the pack is there and current for its
+ * Minecraft version. Asks Modrinth at most every 6 hours while everything is installed (so a launch
+ * isn't slowed down by five web requests); right away if a pack mod is missing. Mods you switched
+ * off stay off. Never throws: the game still launches if Modrinth can't be reached.
+ */
+const RECHECK_MS = 6 * 60 * 60 * 1000;
+async function beforeLaunch(instId, log = () => {}, progress = () => {}) {
+  try {
+    const inst = instances.get(instId);
+    if (inst.loader !== 'fabric') return null;
+    const st = status(instId);
+    const missing = st.items.some((i) => !i.installed);
+    if (!missing && Date.now() - (inst.fpsPackCheckedAt || 0) < RECHECK_MS) return null;
+    const r = await boost(instId, progress, { keepDisabled: true });
+    try { instances.save({ ...instances.get(instId), fpsPackCheckedAt: Date.now() }); } catch {}
+    if (r.installed.length) log(`[Voidscar] FPS Pack: installed ${r.installed.join(', ')}`);
+    if (r.updated.length) log(`[Voidscar] FPS Pack: updated ${r.updated.join(', ')}`);
+    for (const k of r.skipped) log(`[Voidscar] FPS Pack: ${k.name} skipped (${k.why})`);
+    return r;
+  } catch (e) {
+    log(`[Voidscar] FPS Pack check failed: ${e.message}`);
+    return null;
+  }
+}
+
+module.exports = { PACK, status, tier, boost, beforeLaunch };

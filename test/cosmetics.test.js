@@ -232,35 +232,16 @@ const cosmetics = require('../src/main/cosmetics');
   // a wrong-sized upload straight to the service is refused
   assert.throws(() => worker.checkCapeImage({ png: png(60, 100).toString('base64'), frames: 1 }), /wrong size/);
 
-  // ---- changes made in the game's Voidscar menu
+  // ---- what you wear comes from the launcher only: an old in-game edit file is removed, never merged
   const editGame = fs.mkdtempSync(path.join(os.tmpdir(), 'game-'));
   fs.mkdirSync(path.join(editGame, 'config'));
   const editPath = path.join(editGame, 'config', 'voidscar-cosmetics-edit.json');
-  const before = cosmetics.get(acc.uuid).items;
-  assert.ok(before.cloak.custom, 'test account has a cloak picture');
-  assert.strictEqual(cosmetics.hasGameEdits(editGame), false);
-  assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null, 'nothing to apply');
-  fs.writeFileSync(editPath, JSON.stringify({ uuid: acc.uuid.replace(/-/g, ''), at: 1, items: {
-    horns: { on: true, color: '#5A3A28', tip: '#fff4ea', style: 'ram', glow: 30 }, aura: { on: false }, wings: { style: 'fallen' },
-    cloak: { on: true, style: 'scar', custom: { sha: 'f'.repeat(64) } }, hat: { on: true }, crown: { color: 'not a colour' },
-  } }));
-  assert.strictEqual(cosmetics.hasGameEdits(editGame), true);
-  const merged = cosmetics.applyGameEdits(editGame, acc);
-  assert.strictEqual(fs.existsSync(editPath), false, 'edit file is used up');
-  assert.deepStrictEqual(merged.horns, { on: true, color: '#5a3a28', style: 'ram', tip: '#fff4ea', glow: 30 });
-  assert.strictEqual(merged.aura.on, false);
-  assert.strictEqual(merged.wings.style, 'fallen');
-  assert.strictEqual(merged.cloak.style, 'scar');
-  assert.deepStrictEqual(merged.cloak.custom, before.cloak.custom, 'the game cannot change your cloak picture');
-  assert.strictEqual(merged.crown.color, '#c4b5fd', 'bad colours fall back to the default');
-  assert.strictEqual(merged.hat, undefined);
-  // someone else's edits (another account) are thrown away
-  fs.writeFileSync(editPath, JSON.stringify({ uuid: 'a'.repeat(32), items: { horns: { on: false } } }));
-  assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null);
+  const before = JSON.stringify(cosmetics.get(acc.uuid).items);
+  assert.strictEqual(cosmetics.dropOldGameEdits(editGame), false, 'nothing there');
+  fs.writeFileSync(editPath, JSON.stringify({ uuid: acc.uuid.replace(/-/g, ''), items: { horns: { on: true, color: '#5a3a28' } } }));
+  assert.strictEqual(cosmetics.dropOldGameEdits(editGame), true);
   assert.strictEqual(fs.existsSync(editPath), false);
-  // a broken file doesn't crash anything
-  fs.writeFileSync(editPath, '{oops');
-  assert.strictEqual(cosmetics.applyGameEdits(editGame, acc), null);
+  assert.strictEqual(JSON.stringify(cosmetics.get(acc.uuid).items), before, 'saved cosmetics untouched');
 
   // ---- banned by Voidscar staff: no live pass, and the game is told (with the reason and end time)
   {

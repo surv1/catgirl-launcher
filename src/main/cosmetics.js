@@ -236,26 +236,11 @@ async function retryIfNeeded(api, account) {
   try { await upload(api, account, cur.items); save(account.uuid, cur.items, true); } catch { /* next time */ }
 }
 
-// Changes made in game (Voidscar menu, Right Shift) land in <game>/config/voidscar-cosmetics-edit.json.
-// Merge them into what's saved for this account (keeping things the game can't change, like your
-// cloak picture) and remove the file. Returns the merged items, or null if there was nothing to apply.
-const EDITABLE = ['on', 'color', 'style', 'tip', 'trim', 'accent', 'lens', 'glow'];
-const editFile = (gameDir) => path.join(gameDir, 'config', 'voidscar-cosmetics-edit.json');
-function hasGameEdits(gameDir) { return fs.existsSync(editFile(gameDir)); }
-function applyGameEdits(gameDir, account) {
-  const f = editFile(gameDir);
-  let edit;
-  try { edit = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
-  try { fs.unlinkSync(f); } catch { /* already gone */ }
-  const uuid = String(account?.uuid || '').replace(/-/g, '').toLowerCase();
-  if (!uuid || String(edit?.uuid || '').replace(/-/g, '').toLowerCase() !== uuid || !edit.items || typeof edit.items !== 'object') return null;
-  const merged = JSON.parse(JSON.stringify(get(account.uuid).items));
-  for (const k of ITEMS) {
-    const e = edit.items[k];
-    if (!e || typeof e !== 'object') continue;
-    for (const field of EDITABLE) if (field in e) merged[k][field] = e[field];
-  }
-  return normalize(merged);
+// Older in-game menus saved their own cosmetic edits to <game>/config/voidscar-cosmetics-edit.json,
+// which the launcher merged in, sometimes over newer choices made here. What you wear is now decided
+// only in the launcher's Studio, so a leftover file is simply removed.
+function dropOldGameEdits(gameDir) {
+  try { fs.unlinkSync(path.join(gameDir, 'config', 'voidscar-cosmetics-edit.json')); return true; } catch { return false; }
 }
 
 // What the in-game mod reads: <game>/config/voidscar-cosmetics.json. The mod watches this file,
@@ -279,4 +264,4 @@ function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSou
   }, null, 2));
 }
 
-module.exports = { SCHEMA, liveToken, banFor, STYLES, hasGameEdits, applyGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };
+module.exports = { SCHEMA, liveToken, banFor, STYLES, dropOldGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };

@@ -138,7 +138,7 @@ function performanceHtml() {
       </div>`)
     + group('While you play', toggle('performance', 'ecoMode', 'Eco Mode in-game', 'The 3D stage always stops while Minecraft runs. This also stops the glow and animations, so the launcher uses next to no CPU or GPU.')
       + seg('performance', 'afterLaunch', [['minimize', 'Minimise'], ['keep', 'Keep open'], ['close', 'Close']], 'When the game starts', 'Closing the launcher never closes Minecraft.'))
-    + group('Mods', toggle('performance', 'autoFpsPack', 'Auto-install FPS Pack', 'New Fabric instances get Sodium, Lithium, FerriteCore, ImmediatelyFast and Entity Culling for their Minecraft version.'));
+    + group('Mods', toggle('performance', 'autoFpsPack', 'FPS Pack on every launch', 'Fabric instances get Sodium, Lithium, FerriteCore, ImmediatelyFast and Entity Culling, the builds for their Minecraft version, kept up to date before each launch. Mods from it that you switch off stay off.'));
 }
 
 function javaHtml() {
@@ -192,7 +192,7 @@ function gameHtml() {
     + group('In game (Fabric)', toggle('game', 'cosmeticsMod', 'Voidscar Cosmetics', `Your cosmetics, walk style and emotes in Minecraft, and every other Voidscar player's. Hold ${'B'} for your emote wheel. Nothing else in the game changes.`)
       + toggle('game', 'showCapePictures', 'Show other players\' cloak pictures', 'Off shows their cloaks in plain colours.')
       + toggle('game', 'emoteSounds', 'Emote sounds', 'Each emote has its own sound, heard from where the player is (Minecraft\'s Players volume). Off mutes them.')
-      + toggle('game', 'voidscarMenu', 'Voidscar Client (Right Shift)', 'A fast menu with twelve essentials: FPS, Ping, CPS, Keystrokes, Coordinates, Armor HUD, Potion Effects, Toggle Sprint, Smooth Zoom, Freelook, Fullbright and Hit Color, plus a snap-to-grid HUD editor. Costs nothing while closed.'));
+      + toggle('game', 'voidscarMenu', 'Voidscar Client (Right Shift)', 'FPS, CPS and Ping on your HUD, switched and placed from a small Right Shift menu. No other changes to the game, so it costs next to nothing per frame.'));
 }
 
 function networkHtml() {

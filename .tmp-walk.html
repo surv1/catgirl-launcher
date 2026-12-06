@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#111">
+<canvas id="c" width="300" height="360" style="width:300px;height:360px"></canvas>
+<script type="module">
+import { Studio } from './src/renderer/studio/studio.js';
+const c = document.getElementById('c');
+const s = new Studio(c, { still: true });
+s.renderer.setPixelRatio(1); s.resize();
+const img = new Image(); img.src = 'docs/img/skin.png'; await img.decode(); s.setSkin(img, 'classic');
+window.shot = (items, focus, anim) => s.snapshot(items, focus, 40, anim);
+window.ready = true;
+</script></body></html>
