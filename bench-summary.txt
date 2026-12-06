@@ -1,0 +1,2 @@
+off: fps median 30  min 23  alloc 13.5 MB/s  worst frame 77 ms  (112 s)
+on: fps median 30  min 23  alloc 25.1 MB/s  worst frame 105 ms  (112 s)

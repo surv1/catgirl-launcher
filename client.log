@@ -1,0 +1,760 @@
+[00:46:47] [main/INFO]: Loading Minecraft 1.21.11 with Fabric Loader 0.20.1
+[00:46:47] [main/INFO]: Fabric is preparing JARs on first launch, this may take a few seconds...
+[00:46:48] [main/INFO]: Loading 49 mods:
+	- fabric-api 0.141.7+1.21.11
+	   |-- fabric-api-base 1.0.5+4ebb5c083e
+	   |-- fabric-api-lookup-api-v1 1.6.114+20dc27073e
+	   |-- fabric-biome-api-v1 17.1.1+4fc5413f3e
+	   |-- fabric-block-api-v1 1.1.10+4ebb5c083e
+	   |-- fabric-block-view-api-v2 1.0.39+4ebb5c083e
+	   |-- fabric-command-api-v2 2.4.7+6b42a6003e
+	   |-- fabric-content-registries-v0 10.2.15+4fc5413f3e
+	   |-- fabric-convention-tags-v1 2.1.55+7f945d5b3e
+	   |-- fabric-convention-tags-v2 2.17.3+8ef948ba3e
+	   |-- fabric-crash-report-info-v1 0.3.23+4ebb5c083e
+	   |-- fabric-data-attachment-api-v1 1.8.49+eed0806f3e
+	   |-- fabric-data-generation-api-v1 23.5.1+88d7da613e
+	   |-- fabric-dimensions-v1 4.0.28+4fc5413f3e
+	   |-- fabric-entity-events-v1 3.1.1+1d0ab4303e
+	   |-- fabric-events-interaction-v0 4.1.1+3b89ecf63e
+	   |-- fabric-game-rule-api-v1 2.0.3+4fc5413f3e
+	   |-- fabric-item-api-v1 11.6.1+67f17bb43e
+	   |-- fabric-item-group-api-v1 4.2.37+4fc5413f3e
+	   |-- fabric-key-binding-api-v1 1.1.7+4fc5413f3e
+	   |-- fabric-lifecycle-events-v1 2.6.15+4ebb5c083e
+	   |-- fabric-loot-api-v2 3.0.74+3f89f5a53e
+	   |-- fabric-loot-api-v3 2.0.21+78c8b4663e
+	   |-- fabric-message-api-v1 6.1.12+4ebb5c083e
+	   |-- fabric-model-loading-api-v1 6.0.15+4fc5413f3e
+	   |-- fabric-networking-api-v1 5.1.6+6b6d71a53e
+	   |-- fabric-object-builder-api-v1 21.1.41+4fc5413f3e
+	   |-- fabric-particles-v1 4.2.12+4fc5413f3e
+	   |-- fabric-recipe-api-v1 8.2.4+4ebb5c083e
+	   |-- fabric-registry-sync-v0 6.2.6+1718722b3e
+	   |-- fabric-renderer-api-v1 8.0.3+f4ffd2e53e
+	   |-- fabric-renderer-indigo 5.0.3+f4ffd2e53e
+	   |-- fabric-rendering-fluids-v1 3.1.43+4ebb5c083e
+	   |-- fabric-rendering-v1 16.2.10+0290ad933e
+	   |-- fabric-resource-conditions-api-v1 5.0.35+4fc5413f3e
+	   |-- fabric-resource-loader-v0 3.3.5+4fc5413f3e
+	   |-- fabric-resource-loader-v1 1.0.11+41ac47f03e
+	   |-- fabric-screen-api-v1 3.1.7+4ebb5c083e
+	   |-- fabric-screen-handler-api-v1 1.3.162+4fc5413f3e
+	   |-- fabric-serialization-api-v1 1.0.5+4ebb5c083e
+	   |-- fabric-sound-api-v1 1.0.51+4fc5413f3e
+	   |-- fabric-tag-api-v1 1.3.1+88d7da613e
+	   |-- fabric-transfer-api-v1 6.0.25+4fc5413f3e
+	   \-- fabric-transitive-access-wideners-v1 7.1.0+014c8cec3e
+	- fabricloader 0.20.1
+	   \-- mixinextras 0.5.5
+	- java 21
+	- minecraft 1.21.11
+	- voidscar-cosmetics 0.0.0-test+mc1.21.11
+[00:46:48] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[00:46:48] [main/INFO]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[00:46:49] [Datafixer Bootstrap/INFO]: 287 Datafixer optimizations took 560 milliseconds
+[00:46:54] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[00:46:54] [Render thread/INFO]: Setting user: VoidTester
+[00:46:54] [Render thread/INFO]: [Indigo] Registering Indigo renderer!
+[00:46:54] [Render thread/INFO]: [Voidscar] Voidscar Cosmetics ready: 5 walk styles, 16 emotes
+[00:46:54] [Download-2/ERROR]: Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
+	at knot//net.minecraft.class_310.method_55608(class_310.java:457)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
+	... 5 more
+[00:46:54] [Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot
+[00:46:59] [Render thread/INFO]: Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[00:46:59] [Render thread/WARN]: Removed resource pack fabric from options because it doesn't seem to exist anymore
+[00:46:59] [Render thread/ERROR]: Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:81)
+	at knot//com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18)
+	at knot//com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41)
+	at knot//net.minecraft.class_333.<init>(class_333.java:20)
+	at knot//net.minecraft.class_310.<init>(class_310.java:702)
+	at knot//net.minecraft.client.main.Main.main(Main.java:234)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+libflite.so: cannot open shared object file: No such file or directory
+libflite.so: cannot open shared object file: No such file or directory
+Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/ibm/icu/icu4j/77.1/icu4j-77.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/microsoft/azure/msal4j/1.23.1/msal4j-1.23.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/authlib/7.0.61/authlib-7.0.61.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/datafixerupper/9.0.19/datafixerupper-9.0.19.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/logging/1.6.11/logging-1.6.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/patchy/2.2.10/patchy-2.2.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/text2speech/1.18.11/text2speech-1.18.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-buffer/4.2.7.Final/netty-buffer-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-base/4.2.7.Final/netty-codec-base-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-compression/4.2.7.Final/netty-codec-compression-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-http/4.2.7.Final/netty-codec-http-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-common/4.2.7.Final/netty-common-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-handler/4.2.7.Final/netty-handler-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-resolver/4.2.7.Final/netty-resolver-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-classes-epoll/4.2.7.Final/netty-transport-classes-epoll-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-classes-kqueue/4.2.7.Final/netty-transport-classes-kqueue-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-unix-common/4.2.7.Final/netty-transport-native-unix-common-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport/4.2.7.Final/netty-transport-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/commons/commons-lang3/3.19.0/commons-lang3-3.19.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-api/2.25.2/log4j-api-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-core/2.25.2/log4j-core-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.25.2/log4j-slf4j2-impl-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/versions/fabric-1.21.11-0.20.1/fabric-1.21.11-0.20.1.jar)
+	at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:325)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423)
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:79)
+	... 8 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:213)
+		... 11 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:226)
+		... 11 more
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/at/yawk/lz4/lz4-java/1.8.1/lz4-java-1.8.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/azure/azure-json/1.4.0/azure-json-1.4.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/ibm/icu/icu4j/77.1/icu4j-77.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/microsoft/azure/msal4j/1.23.1/msal4j-1.23.1.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/authlib/7.0.61/authlib-7.0.61.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/blocklist/1.0.10/blocklist-1.0.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/datafixerupper/9.0.19/datafixerupper-9.0.19.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/jtracy/1.0.37/jtracy-1.0.37-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/logging/1.6.11/logging-1.6.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/patchy/2.2.10/patchy-2.2.10.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/com/mojang/text2speech/1.18.11/text2speech-1.18.11.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/commons-codec/commons-codec/1.19.0/commons-codec-1.19.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-buffer/4.2.7.Final/netty-buffer-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-base/4.2.7.Final/netty-codec-base-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-compression/4.2.7.Final/netty-codec-compression-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-codec-http/4.2.7.Final/netty-codec-http-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-common/4.2.7.Final/netty-common-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-handler/4.2.7.Final/netty-handler-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-resolver/4.2.7.Final/netty-resolver-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-classes-epoll/4.2.7.Final/netty-transport-classes-epoll-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-classes-kqueue/4.2.7.Final/netty-transport-classes-kqueue-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-epoll/4.2.7.Final/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport-native-unix-common/4.2.7.Final/netty-transport-native-unix-common-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/io/netty/netty-transport/4.2.7.Final/netty-transport-4.2.7.Final.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/commons/commons-lang3/3.19.0/commons-lang3-3.19.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-api/2.25.2/log4j-api-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-core/2.25.2/log4j-core-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/apache/logging/log4j/log4j-slf4j2-impl/2.25.2/log4j-slf4j2-impl-2.25.2.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/libraries/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/runner/work/catgirl-launcher/catgirl-launcher/game/versions/fabric-1.21.11-0.20.1/fabric-1.21.11-0.20.1.jar)
+		at knot//com.sun.jna.Native.extractFromResourcePath(Native.java:1141)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297)
+		... 11 more
+[00:46:59] [Download-2/INFO]: Could not authorize you against Realms server: javax.ws.rs.BadRequestException: Invalid session
+[00:46:59] [Download-2/ERROR]: Failed to fetch Realms feature flags
+net.minecraft.class_4355: Realms authentication error with message 'javax.ws.rs.BadRequestException: Invalid session'
+	at knot//net.minecraft.class_4341.method_20998(class_4341.java:526)
+	at knot//net.minecraft.class_4341.method_68466(class_4341.java:186)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+[00:46:59] [Render thread/INFO]: [Voidscar] widget "Loading Minecraft" 150 116 126 33
+[00:46:59] [Render thread/INFO]: Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, voidscar-cosmetics
+[00:47:00] [Worker-Main-2/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
+[00:47:00] [Worker-Main-3/INFO]: Found unifont_pua-17.0.01.hex, loading
+[00:47:00] [Worker-Main-2/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
+[00:47:00] [Render thread/INFO]: [Voidscar] bench fps=0 alloc=4.3 frame_max=0.0 players=0 looks=false
+[00:47:02] [Render thread/ERROR]: Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//net.minecraft.class_4225.method_38501(class_4225.java:292)
+	at knot//net.minecraft.class_4225.method_19661(class_4225.java:150)
+	at knot//net.minecraft.class_1140.method_4846(class_1140.java:119)
+	at knot//net.minecraft.class_1140.method_4837(class_1140.java:109)
+	at knot//net.minecraft.class_1144.method_18182(class_1144.java:122)
+	at knot//net.minecraft.class_1144.method_18788(class_1144.java:41)
+	at knot//net.minecraft.class_4080.method_18790(class_4080.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:718)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482)
+	at knot//net.minecraft.class_4014.method_67574(class_4014.java:59)
+	at knot//net.minecraft.class_1255.method_18859(class_1255.java:169)
+	at knot//net.minecraft.class_4093.method_18859(class_4093.java:23)
+	at knot//net.minecraft.class_1255.method_16075(class_1255.java:143)
+	at knot//net.minecraft.class_1255.method_5383(class_1255.java:124)
+	at knot//net.minecraft.class_310.method_1523(class_310.java:1339)
+	at knot//net.minecraft.class_310.method_1514(class_310.java:966)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+[00:47:02] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[00:47:02] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[00:47:02] [Render thread/INFO]: [Voidscar] widget "Cancel" 113 192 200 20
+[00:47:02] [Render thread/INFO]: Connecting to localhost, 25565
+[00:47:02] [Render thread/INFO]: [Voidscar] widget "Cancel" 113 192 200 20
+[00:47:02] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=49.3 frame_max=0.0 players=0 looks=false
+[00:47:03] [Download-2/ERROR]: Failed to retrieve profile key pair
+com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.post(MinecraftClient.java:64)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.getKeyPair(YggdrasilUserApiService.java:61)
+	at knot//net.minecraft.class_7434.method_43605(class_7434.java:128)
+	at knot//net.minecraft.class_7434.method_44291(class_7434.java:77)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+[00:47:03] [Render thread/INFO]: [Voidscar] bench fps=20 alloc=5.5 frame_max=0.0 players=0 looks=false
+[00:47:05] [Render thread/INFO]: Loaded 2 advancements
+[00:47:05] [Render thread/INFO]: [Voidscar] bench fps=6 alloc=43.1 frame_max=0.0 players=1 looks=false
+[00:47:05] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[00:47:05] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[00:47:06] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[00:47:06] [Render thread/INFO]: [Voidscar] bench fps=3 alloc=7.8 frame_max=0.0 players=1 looks=false
+[00:47:06] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[00:47:06] [Render thread/INFO]: [Voidscar] perf us_per_frame=811.1 build=0 draw=0 pose=0 fx=811 verts=0 players=0 fps=3
+[00:47:06] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[00:47:06] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[00:47:07] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[00:47:07] [Render thread/INFO]: [Voidscar] bench fps=17 alloc=9.2 frame_max=73.6 players=1 looks=false
+[00:47:07] [Render thread/INFO]: [Voidscar] perf us_per_frame=31.3 build=0 draw=0 pose=0 fx=31 verts=0 players=0 fps=17
+[00:47:08] [Render thread/INFO]: [Voidscar] bench fps=52 alloc=9.0 frame_max=28.4 players=1 looks=false
+[00:47:08] [Render thread/INFO]: [Voidscar] perf us_per_frame=9.8 build=0 draw=0 pose=0 fx=10 verts=0 players=0 fps=52
+[00:47:09] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.0 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=57
+[00:47:09] [Render thread/INFO]: [Voidscar] bench fps=57 alloc=9.1 frame_max=27.7 players=1 looks=false
+[00:47:10] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.4 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=56
+[00:47:10] [Render thread/INFO]: [Voidscar] bench fps=56 alloc=8.1 frame_max=38.6 players=1 looks=false
+[00:47:11] [Render thread/INFO]: [Voidscar] perf us_per_frame=9.7 build=0 draw=0 pose=0 fx=10 verts=0 players=0 fps=48
+[00:47:11] [Render thread/INFO]: [Voidscar] bench fps=48 alloc=9.0 frame_max=21.8 players=1 looks=false
+[00:47:12] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.8 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=56
+[00:47:12] [Render thread/INFO]: [Voidscar] bench fps=56 alloc=8.9 frame_max=26.8 players=1 looks=false
+[00:47:13] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.4 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=58
+[00:47:13] [Render thread/INFO]: [Voidscar] bench fps=58 alloc=9.0 frame_max=25.5 players=1 looks=false
+[00:47:14] [Render thread/INFO]: [Voidscar] perf us_per_frame=6.6 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=59
+[00:47:14] [Render thread/INFO]: [Voidscar] bench fps=59 alloc=9.2 frame_max=24.8 players=1 looks=false
+[00:47:15] [Render thread/INFO]: [Voidscar] perf us_per_frame=6.4 build=0 draw=0 pose=0 fx=6 verts=0 players=0 fps=62
+[00:47:15] [Render thread/INFO]: [Voidscar] bench fps=62 alloc=9.3 frame_max=22.8 players=1 looks=false
+[00:47:16] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.0 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=59
+[00:47:16] [Render thread/INFO]: [Voidscar] bench fps=59 alloc=9.0 frame_max=25.8 players=1 looks=false
+[00:47:17] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.1 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=62
+[00:47:17] [Render thread/INFO]: [Voidscar] bench fps=62 alloc=9.2 frame_max=85.0 players=1 looks=false
+[00:47:18] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.7 build=0 draw=0 pose=0 fx=9 verts=0 players=0 fps=49
+[00:47:18] [Render thread/INFO]: [Voidscar] bench fps=49 alloc=7.6 frame_max=44.6 players=1 looks=false
+[00:47:19] [Render thread/INFO]: [Voidscar] perf us_per_frame=10.6 build=0 draw=0 pose=0 fx=11 verts=0 players=0 fps=38
+[00:47:20] [Render thread/INFO]: [Voidscar] bench fps=38 alloc=7.7 frame_max=41.5 players=1 looks=false
+[00:47:20] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.6 build=0 draw=0 pose=0 fx=9 verts=0 players=0 fps=48
+[00:47:21] [Render thread/INFO]: [Voidscar] bench fps=48 alloc=7.9 frame_max=32.4 players=1 looks=false
+[00:47:21] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.5 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=47
+[00:47:22] [Render thread/INFO]: [Voidscar] bench fps=47 alloc=8.1 frame_max=29.3 players=1 looks=false
+[00:47:22] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.2 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=51
+[00:47:23] [Render thread/INFO]: [Voidscar] bench fps=51 alloc=8.2 frame_max=30.3 players=1 looks=false
+[00:47:23] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.3 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=50
+[00:47:24] [Render thread/INFO]: [Voidscar] bench fps=50 alloc=8.3 frame_max=25.9 players=1 looks=false
+[00:47:24] [Render thread/INFO]: [Voidscar] perf us_per_frame=15.7 build=0 draw=0 pose=0 fx=16 verts=0 players=0 fps=53
+[00:47:25] [Render thread/INFO]: [Voidscar] bench fps=53 alloc=8.5 frame_max=28.6 players=1 looks=false
+[00:47:25] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.5 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=55
+[00:47:26] [Render thread/INFO]: [Voidscar] bench fps=55 alloc=9.7 frame_max=23.8 players=1 looks=false
+[00:47:26] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.5 build=0 draw=0 pose=0 fx=9 verts=0 players=0 fps=59
+[00:47:27] [Render thread/INFO]: [Voidscar] bench fps=59 alloc=9.4 frame_max=31.3 players=1 looks=false
+[00:47:27] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.4 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=60
+[00:47:28] [Render thread/INFO]: [Voidscar] bench fps=60 alloc=8.3 frame_max=24.6 players=1 looks=false
+[00:47:28] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.6 build=0 draw=0 pose=0 fx=9 verts=0 players=0 fps=55
+[00:47:29] [Render thread/INFO]: [Voidscar] bench fps=55 alloc=8.8 frame_max=26.5 players=1 looks=false
+[00:47:29] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.3 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=60
+[00:47:30] [Render thread/INFO]: [Voidscar] bench fps=64 alloc=9.2 frame_max=29.5 players=1 looks=false
+[00:47:30] [Render thread/INFO]: [Voidscar] perf us_per_frame=7.4 build=0 draw=0 pose=0 fx=7 verts=0 players=0 fps=64
+[00:47:31] [Render thread/INFO]: [Voidscar] bench fps=47 alloc=7.4 frame_max=31.3 players=1 looks=false
+[00:47:31] [Render thread/INFO]: [Voidscar] perf us_per_frame=10.2 build=0 draw=0 pose=0 fx=10 verts=0 players=0 fps=47
+[00:47:32] [Render thread/INFO]: [Voidscar] bench fps=37 alloc=6.4 frame_max=38.1 players=1 looks=false
+[00:47:32] [Render thread/INFO]: [Voidscar] perf us_per_frame=14.3 build=0 draw=0 pose=0 fx=14 verts=0 players=0 fps=37
+[00:47:33] [Render thread/INFO]: [Voidscar] bench fps=26 alloc=6.5 frame_max=117.7 players=1 looks=false
+[00:47:34] [Render thread/INFO]: [Voidscar] perf us_per_frame=8.1 build=0 draw=0 pose=0 fx=8 verts=0 players=0 fps=26
+[00:47:34] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=6.1 frame_max=189.0 players=3 looks=false
+[00:47:35] [Render thread/INFO]: [Voidscar] perf us_per_frame=92.4 build=3 draw=0 pose=70 fx=19 verts=0 players=0 fps=30
+[00:47:35] [Render thread/INFO]: [Voidscar] bench fps=26 alloc=7.4 frame_max=81.7 players=5 looks=false
+[00:47:36] [Render thread/INFO]: [Voidscar] perf us_per_frame=56.1 build=5 draw=0 pose=30 fx=21 verts=0 players=0 fps=26
+[00:47:36] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=8.3 frame_max=66.5 players=7 looks=false
+[00:47:37] [Render thread/INFO]: [Voidscar] perf us_per_frame=51.3 build=3 draw=0 pose=21 fx=27 verts=0 players=0 fps=27
+[00:47:37] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=8.2 frame_max=53.1 players=10 looks=false
+[00:47:38] [Render thread/INFO]: [Voidscar] perf us_per_frame=153.9 build=111 draw=0 pose=14 fx=29 verts=0 players=0 fps=28
+[00:47:38] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=8.7 frame_max=55.5 players=12 looks=false
+[00:47:39] [Render thread/INFO]: [Voidscar] perf us_per_frame=46.8 build=3 draw=0 pose=15 fx=29 verts=0 players=0 fps=31
+[00:47:39] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=8.8 frame_max=44.3 players=15 looks=false
+[00:47:40] [Render thread/INFO]: [Voidscar] perf us_per_frame=26.3 build=3 draw=0 pose=14 fx=9 verts=0 players=0 fps=29
+[00:47:40] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=8.4 frame_max=46.2 players=17 looks=false
+[00:47:41] [Render thread/INFO]: [Voidscar] perf us_per_frame=27.6 build=4 draw=0 pose=14 fx=10 verts=0 players=0 fps=29
+[00:47:41] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=8.8 frame_max=46.6 players=19 looks=false
+[00:47:42] [Render thread/INFO]: [Voidscar] perf us_per_frame=25.4 build=2 draw=0 pose=13 fx=10 verts=0 players=0 fps=31
+[00:47:42] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=8.6 frame_max=59.6 players=22 looks=false
+[00:47:43] [Render thread/INFO]: [Voidscar] perf us_per_frame=38.3 build=1 draw=0 pose=13 fx=25 verts=0 players=0 fps=30
+[00:47:43] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=8.9 frame_max=51.4 players=24 looks=false
+[00:47:44] [Render thread/INFO]: [Voidscar] perf us_per_frame=30.7 build=1 draw=0 pose=15 fx=14 verts=0 players=0 fps=30
+[00:47:44] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=8.7 frame_max=41.7 players=26 looks=false
+[00:47:45] [Render thread/INFO]: [Voidscar] perf us_per_frame=26.8 build=1 draw=0 pose=14 fx=12 verts=0 players=0 fps=31
+[00:47:45] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=9.3 frame_max=49.9 players=28 looks=false
+[00:47:46] [Render thread/INFO]: [Voidscar] perf us_per_frame=140.9 build=103 draw=0 pose=26 fx=12 verts=0 players=0 fps=30
+[00:47:46] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.4 frame_max=46.6 players=31 looks=false
+[00:47:47] [Render thread/INFO]: [Voidscar] perf us_per_frame=36.7 build=3 draw=0 pose=23 fx=11 verts=0 players=0 fps=30
+[00:47:47] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.9 frame_max=38.8 players=31 looks=false
+[00:47:48] [Render thread/INFO]: [Voidscar] perf us_per_frame=25.0 build=1 draw=0 pose=16 fx=8 verts=0 players=0 fps=31
+[00:47:48] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=11.1 frame_max=41.8 players=31 looks=false
+[00:47:49] [Render thread/INFO]: [Voidscar] perf us_per_frame=23.4 build=1 draw=0 pose=15 fx=7 verts=0 players=0 fps=32
+[00:47:49] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=11.0 frame_max=41.7 players=31 looks=false
+[00:47:50] [Render thread/INFO]: [Voidscar] perf us_per_frame=21.7 build=1 draw=0 pose=14 fx=7 verts=0 players=0 fps=31
+[00:47:50] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=11.5 frame_max=38.3 players=31 looks=false
+[00:47:51] [Render thread/INFO]: [Voidscar] perf us_per_frame=18.8 build=1 draw=0 pose=11 fx=7 verts=0 players=0 fps=32
+[00:47:51] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=11.2 frame_max=37.8 players=31 looks=false
+[00:47:52] [Render thread/INFO]: [Voidscar] perf us_per_frame=17.3 build=1 draw=0 pose=9 fx=7 verts=0 players=0 fps=33
+[00:47:52] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=12.1 frame_max=46.9 players=31 looks=false
+[00:47:53] [Render thread/INFO]: [Voidscar] perf us_per_frame=331.5 build=79 draw=222 pose=24 fx=6 verts=1425 players=1 fps=31
+[00:47:53] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=14.5 frame_max=46.1 players=31 looks=false
+[00:47:54] [Render thread/INFO]: [Voidscar] perf us_per_frame=308.1 build=131 draw=155 pose=15 fx=7 verts=2600 players=1 fps=30
+[00:47:55] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.1 frame_max=37.9 players=31 looks=false
+[00:47:55] [Render thread/INFO]: [Voidscar] perf us_per_frame=177.6 build=29 draw=126 pose=16 fx=6 verts=2516 players=1 fps=31
+[00:47:56] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=13.4 frame_max=42.0 players=31 looks=false
+[00:47:56] [Render thread/INFO]: [Voidscar] perf us_per_frame=176.7 build=28 draw=125 pose=16 fx=8 verts=2600 players=1 fps=29
+[00:47:57] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=13.4 frame_max=48.2 players=31 looks=false
+[00:47:57] [Render thread/INFO]: [Voidscar] perf us_per_frame=170.4 build=23 draw=123 pose=17 fx=8 verts=2692 players=1 fps=28
+[00:47:58] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=13.7 frame_max=40.0 players=31 looks=false
+[00:47:58] [Render thread/INFO]: [Voidscar] perf us_per_frame=249.2 build=126 draw=101 pose=16 fx=7 verts=2600 players=1 fps=29
+[00:47:59] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=12.8 frame_max=56.8 players=31 looks=false
+[00:47:59] [Render thread/INFO]: [Voidscar] perf us_per_frame=152.4 build=22 draw=107 pose=16 fx=8 verts=2600 players=1 fps=27
+[00:48:00] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=13.7 frame_max=50.0 players=31 looks=false
+[00:48:00] [Render thread/INFO]: [Voidscar] perf us_per_frame=160.9 build=26 draw=113 pose=13 fx=8 verts=2696 players=1 fps=27
+[00:48:01] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=12.2 frame_max=76.8 players=31 looks=false
+[00:48:01] [Render thread/INFO]: [Voidscar] perf us_per_frame=306.7 build=22 draw=90 pose=184 fx=10 verts=2600 players=1 fps=23
+[00:48:02] [Render thread/INFO]: [Voidscar] bench fps=23 alloc=15.0 frame_max=49.1 players=31 looks=false
+[00:48:02] [Render thread/INFO]: [Voidscar] perf us_per_frame=201.2 build=63 draw=118 pose=13 fx=7 verts=2779 players=1 fps=29
+[00:48:03] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=13.8 frame_max=49.7 players=31 looks=false
+[00:48:03] [Render thread/INFO]: [Voidscar] perf us_per_frame=236.7 build=130 draw=83 pose=16 fx=8 verts=2503 players=1 fps=27
+[00:48:04] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=14.1 frame_max=46.3 players=31 looks=false
+[00:48:04] [Render thread/INFO]: [Voidscar] perf us_per_frame=117.7 build=11 draw=84 pose=16 fx=7 verts=2696 players=1 fps=27
+[00:48:05] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=14.2 frame_max=52.6 players=31 looks=false
+[00:48:05] [Render thread/INFO]: [Voidscar] perf us_per_frame=126.6 build=11 draw=92 pose=16 fx=7 verts=2868 players=1 fps=29
+[00:48:06] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=16.1 frame_max=37.9 players=31 looks=false
+[00:48:06] [Render thread/INFO]: [Voidscar] perf us_per_frame=112.9 build=10 draw=81 pose=16 fx=6 verts=2600 players=1 fps=34
+[00:48:07] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=16.1 frame_max=37.8 players=31 looks=false
+[00:48:07] [Render thread/INFO]: [Voidscar] perf us_per_frame=101.5 build=10 draw=77 pose=12 fx=3 verts=2370 players=1 fps=34
+[00:48:08] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.1 frame_max=54.9 players=30 looks=false
+[00:48:08] [Render thread/INFO]: [Voidscar] perf us_per_frame=127.6 build=12 draw=99 pose=13 fx=4 verts=2860 players=1 fps=30
+[00:48:09] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=15.0 frame_max=42.5 players=29 looks=false
+[00:48:09] [Render thread/INFO]: [Voidscar] perf us_per_frame=118.0 build=11 draw=93 pose=11 fx=3 verts=2757 players=1 fps=33
+[00:48:10] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=14.7 frame_max=37.6 players=29 looks=false
+[00:48:10] [Render thread/INFO]: [Voidscar] perf us_per_frame=126.7 build=12 draw=94 pose=13 fx=9 verts=2674 players=1 fps=35
+[00:48:11] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.1 frame_max=33.2 players=26 looks=false
+[00:48:11] [Render thread/INFO]: [Voidscar] perf us_per_frame=120.0 build=10 draw=88 pose=9 fx=13 verts=2672 players=1 fps=36
+[00:48:12] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=12.7 frame_max=40.3 players=25 looks=false
+[00:48:12] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.4 build=10 draw=83 pose=9 fx=4 verts=2523 players=1 fps=34
+[00:48:13] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.0 frame_max=54.2 players=24 looks=false
+[00:48:13] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.0 build=12 draw=94 pose=9 fx=4 verts=2773 players=1 fps=30
+[00:48:14] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=12.1 frame_max=37.3 players=24 looks=false
+[00:48:14] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.1 build=11 draw=85 pose=8 fx=3 verts=2672 players=1 fps=36
+[00:48:15] [Render thread/INFO]: [Voidscar] bench fps=37 alloc=12.8 frame_max=35.7 players=26 looks=false
+[00:48:15] [Render thread/INFO]: [Voidscar] perf us_per_frame=100.1 build=7 draw=81 pose=9 fx=3 verts=2600 players=1 fps=37
+[00:48:16] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.2 frame_max=38.0 players=26 looks=false
+[00:48:16] [Render thread/INFO]: [Voidscar] perf us_per_frame=102.0 build=7 draw=81 pose=11 fx=4 verts=2672 players=1 fps=36
+[00:48:17] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=13.4 frame_max=38.8 players=25 looks=false
+[00:48:17] [Render thread/INFO]: [Voidscar] perf us_per_frame=111.4 build=8 draw=88 pose=12 fx=4 verts=2674 players=1 fps=35
+[00:48:18] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=12.4 frame_max=39.8 players=25 looks=false
+[00:48:18] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.6 build=7 draw=81 pose=12 fx=4 verts=2383 players=1 fps=36
+[00:48:19] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=12.6 frame_max=48.3 players=26 looks=false
+[00:48:19] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.5 build=7 draw=81 pose=12 fx=5 verts=2678 players=1 fps=33
+[00:48:20] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=13.2 frame_max=43.5 players=26 looks=false
+[00:48:20] [Render thread/INFO]: [Voidscar] perf us_per_frame=113.2 build=8 draw=87 pose=14 fx=4 verts=2757 players=1 fps=33
+[00:48:21] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.0 frame_max=33.4 players=27 looks=false
+[00:48:21] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.8 build=7 draw=80 pose=14 fx=4 verts=2672 players=1 fps=36
+[00:48:22] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.3 frame_max=31.5 players=28 looks=false
+[00:48:22] [Render thread/INFO]: [Voidscar] perf us_per_frame=100.0 build=7 draw=77 pose=13 fx=4 verts=2527 players=1 fps=36
+[00:48:23] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=13.3 frame_max=41.3 players=28 looks=false
+[00:48:23] [Render thread/INFO]: [Voidscar] perf us_per_frame=109.4 build=8 draw=82 pose=15 fx=5 verts=2762 players=1 fps=32
+[00:48:24] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.9 frame_max=40.8 players=30 looks=false
+[00:48:24] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.2 build=7 draw=77 pose=15 fx=5 verts=2383 players=1 fps=36
+[00:48:25] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=15.2 frame_max=38.3 players=30 looks=false
+[00:48:25] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.7 build=8 draw=89 pose=18 fx=5 verts=2925 players=1 fps=32
+[00:48:26] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=15.2 frame_max=47.3 players=31 looks=false
+[00:48:26] [Render thread/INFO]: [Voidscar] perf us_per_frame=96.8 build=7 draw=73 pose=13 fx=3 verts=2451 players=1 fps=35
+[00:48:27] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=16.2 frame_max=42.9 players=31 looks=false
+[00:48:27] [Render thread/INFO]: [Voidscar] perf us_per_frame=133.2 build=9 draw=99 pose=21 fx=4 verts=2836 players=1 fps=33
+[00:48:28] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=15.5 frame_max=46.3 players=31 looks=false
+[00:48:28] [Render thread/INFO]: [Voidscar] perf us_per_frame=96.5 build=7 draw=73 pose=13 fx=4 verts=2383 players=1 fps=36
+[00:48:29] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=16.4 frame_max=37.2 players=31 looks=false
+[00:48:29] [Render thread/INFO]: [Voidscar] perf us_per_frame=111.6 build=9 draw=85 pose=14 fx=4 verts=2843 players=1 fps=32
+[00:48:30] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=15.3 frame_max=46.0 players=31 looks=false
+[00:48:30] [Render thread/INFO]: [Voidscar] perf us_per_frame=97.3 build=7 draw=72 pose=14 fx=4 verts=2294 players=1 fps=34
+[00:48:31] [Render thread/INFO]: [Voidscar] perf us_per_frame=123.9 build=10 draw=89 pose=21 fx=5 verts=2971 players=1 fps=28
+[00:48:32] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=16.4 frame_max=39.1 players=31 looks=false
+[00:48:32] [Render thread/INFO]: [Voidscar] perf us_per_frame=110.0 build=9 draw=79 pose=18 fx=4 verts=2600 players=1 fps=33
+[00:48:33] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=16.0 frame_max=35.9 players=31 looks=false
+[00:48:34] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.1 build=8 draw=79 pose=16 fx=5 verts=2437 players=1 fps=32
+[00:48:34] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=14.7 frame_max=48.6 players=31 looks=false
+[00:48:35] [Render thread/INFO]: [Voidscar] perf us_per_frame=227.1 build=110 draw=93 pose=20 fx=5 verts=3033 players=1 fps=30
+[00:48:35] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=15.6 frame_max=36.7 players=31 looks=false
+[00:48:36] [Render thread/INFO]: [Voidscar] perf us_per_frame=108.8 build=8 draw=80 pose=17 fx=5 verts=2600 players=1 fps=35
+[00:48:36] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=16.0 frame_max=34.8 players=31 looks=false
+[00:48:37] [Render thread/INFO]: [Voidscar] perf us_per_frame=192.5 build=96 draw=77 pose=15 fx=4 verts=2447 players=1 fps=34
+[00:48:37] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=15.2 frame_max=40.9 players=31 looks=false
+[00:48:38] [Render thread/INFO]: [Voidscar] perf us_per_frame=111.4 build=8 draw=85 pose=14 fx=4 verts=2762 players=1 fps=32
+[00:48:38] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=14.6 frame_max=41.2 players=29 looks=false
+[00:48:39] [Render thread/INFO]: [Voidscar] perf us_per_frame=116.9 build=9 draw=86 pose=17 fx=5 verts=2600 players=1 fps=32
+[00:48:39] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=14.2 frame_max=54.0 players=28 looks=false
+[00:48:40] [Render thread/INFO]: [Voidscar] perf us_per_frame=112.8 build=8 draw=86 pose=15 fx=4 verts=2829 players=1 fps=34
+[00:48:40] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.1 frame_max=32.4 players=26 looks=false
+[00:48:41] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.7 build=8 draw=80 pose=14 fx=4 verts=2600 players=1 fps=36
+[00:48:41] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.4 frame_max=34.9 players=25 looks=false
+[00:48:42] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.2 build=8 draw=81 pose=14 fx=4 verts=2600 players=1 fps=36
+[00:48:42] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=12.7 frame_max=38.1 players=24 looks=false
+[00:48:43] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.9 build=8 draw=84 pose=13 fx=4 verts=2672 players=1 fps=36
+[00:48:43] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=12.1 frame_max=36.3 players=24 looks=false
+[00:48:44] [Render thread/INFO]: [Voidscar] perf us_per_frame=106.7 build=8 draw=82 pose=13 fx=3 verts=2600 players=1 fps=36
+[00:48:44] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=12.5 frame_max=34.4 players=26 looks=false
+[00:48:45] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.9 build=8 draw=82 pose=14 fx=4 verts=2672 players=1 fps=36
+[00:48:45] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.0 frame_max=37.5 players=26 looks=false
+[00:48:46] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.0 build=8 draw=81 pose=15 fx=4 verts=2600 players=1 fps=36
+[00:48:46] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.4 frame_max=33.4 players=27 looks=false
+[00:48:47] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.1 build=7 draw=81 pose=13 fx=4 verts=2672 players=1 fps=36
+[00:48:47] [Render thread/INFO]: [Voidscar] bench fps=37 alloc=13.3 frame_max=33.7 players=25 looks=false
+[00:48:48] [Render thread/INFO]: [Voidscar] perf us_per_frame=108.6 build=10 draw=83 pose=12 fx=3 verts=2600 players=1 fps=37
+[00:48:48] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.1 frame_max=34.4 players=26 looks=false
+[00:48:49] [Render thread/INFO]: [Voidscar] perf us_per_frame=104.9 build=7 draw=79 pose=14 fx=4 verts=2672 players=1 fps=36
+[00:48:49] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.6 frame_max=35.5 players=26 looks=false
+[00:48:50] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.8 build=7 draw=79 pose=14 fx=4 verts=2672 players=1 fps=36
+[00:48:50] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.8 frame_max=34.6 players=27 looks=false
+[00:48:51] [Render thread/INFO]: [Voidscar] perf us_per_frame=108.3 build=7 draw=82 pose=16 fx=4 verts=2600 players=1 fps=36
+[00:48:51] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.2 frame_max=31.2 players=28 looks=false
+[00:48:52] [Render thread/INFO]: [Voidscar] perf us_per_frame=102.8 build=7 draw=78 pose=13 fx=4 verts=2600 players=1 fps=36
+[00:48:52] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=14.3 frame_max=36.9 players=28 looks=false
+[00:48:53] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.4 build=7 draw=81 pose=11 fx=3 verts=2672 players=1 fps=36
+[00:48:53] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=13.9 frame_max=35.6 players=29 looks=false
+[00:48:54] [Render thread/INFO]: [Voidscar] perf us_per_frame=89.2 build=7 draw=69 pose=10 fx=3 verts=2311 players=1 fps=36
+[00:48:54] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=13.0 frame_max=41.5 players=30 looks=false
+[00:48:55] [Render thread/INFO]: [Voidscar] perf us_per_frame=97.6 build=7 draw=74 pose=12 fx=5 verts=2516 players=1 fps=31
+[00:48:55] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.8 frame_max=38.6 players=31 looks=false
+[00:48:56] [Render thread/INFO]: [Voidscar] perf us_per_frame=103.7 build=7 draw=78 pose=13 fx=4 verts=2600 players=1 fps=30
+[00:48:56] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.3 frame_max=39.4 players=31 looks=false
+[00:48:57] [Render thread/INFO]: [Voidscar] perf us_per_frame=118.7 build=8 draw=85 pose=20 fx=5 verts=2692 players=1 fps=28
+[00:48:57] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=13.9 frame_max=48.1 players=31 looks=false
+[00:48:58] [Render thread/INFO]: [Voidscar] perf us_per_frame=113.3 build=8 draw=85 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:48:58] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.5 frame_max=40.5 players=31 looks=false
+[00:48:59] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.1 build=8 draw=92 pose=14 fx=4 verts=2689 players=1 fps=29
+[00:48:59] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=15.0 frame_max=43.1 players=31 looks=false
+[00:49:00] [Render thread/INFO]: [Voidscar] perf us_per_frame=126.5 build=8 draw=101 pose=13 fx=4 verts=2600 players=1 fps=29
+[00:49:00] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=15.3 frame_max=40.1 players=31 looks=false
+[00:49:01] [Render thread/INFO]: [Voidscar] perf us_per_frame=117.1 build=8 draw=90 pose=14 fx=5 verts=2600 players=1 fps=30
+[00:49:01] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=15.1 frame_max=37.6 players=31 looks=false
+[00:49:02] [Render thread/INFO]: [Voidscar] perf us_per_frame=131.5 build=8 draw=108 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:02] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.8 frame_max=37.0 players=31 looks=false
+[00:49:03] [Render thread/INFO]: [Voidscar] perf us_per_frame=137.7 build=8 draw=114 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:03] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.1 frame_max=37.4 players=31 looks=false
+[00:49:04] [Render thread/INFO]: [Voidscar] perf us_per_frame=140.1 build=8 draw=114 pose=13 fx=5 verts=2689 players=1 fps=29
+[00:49:04] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=14.2 frame_max=36.8 players=31 looks=false
+[00:49:05] [Render thread/INFO]: [Voidscar] perf us_per_frame=183.0 build=8 draw=158 pose=13 fx=5 verts=2600 players=1 fps=30
+[00:49:06] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.5 frame_max=52.0 players=31 looks=false
+[00:49:06] [Render thread/INFO]: [Voidscar] perf us_per_frame=124.2 build=8 draw=94 pose=17 fx=5 verts=2600 players=1 fps=30
+[00:49:07] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.6 frame_max=37.1 players=30 looks=false
+[00:49:07] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.9 build=8 draw=79 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:08] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.3 frame_max=37.5 players=29 looks=false
+[00:49:08] [Render thread/INFO]: [Voidscar] perf us_per_frame=111.6 build=8 draw=81 pose=17 fx=5 verts=2689 players=1 fps=29
+[00:49:09] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=12.8 frame_max=39.1 players=28 looks=false
+[00:49:09] [Render thread/INFO]: [Voidscar] perf us_per_frame=116.6 build=8 draw=88 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:10] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.9 frame_max=38.1 players=26 looks=false
+[00:49:10] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.2 build=7 draw=79 pose=15 fx=4 verts=2600 players=1 fps=30
+[00:49:11] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.5 frame_max=40.1 players=25 looks=false
+[00:49:11] [Render thread/INFO]: [Voidscar] perf us_per_frame=104.1 build=8 draw=79 pose=13 fx=4 verts=2600 players=1 fps=30
+[00:49:12] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.8 frame_max=42.1 players=24 looks=false
+[00:49:12] [Render thread/INFO]: [Voidscar] perf us_per_frame=102.4 build=7 draw=80 pose=10 fx=4 verts=2600 players=1 fps=30
+[00:49:13] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.6 frame_max=42.1 players=24 looks=false
+[00:49:13] [Render thread/INFO]: [Voidscar] perf us_per_frame=104.0 build=8 draw=83 pose=9 fx=4 verts=2689 players=1 fps=29
+[00:49:14] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=11.0 frame_max=38.0 players=26 looks=false
+[00:49:14] [Render thread/INFO]: [Voidscar] perf us_per_frame=112.1 build=7 draw=90 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:15] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.5 frame_max=36.0 players=26 looks=false
+[00:49:15] [Render thread/INFO]: [Voidscar] perf us_per_frame=104.5 build=7 draw=80 pose=13 fx=5 verts=2600 players=1 fps=30
+[00:49:16] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.7 frame_max=40.8 players=26 looks=false
+[00:49:16] [Render thread/INFO]: [Voidscar] perf us_per_frame=131.2 build=7 draw=106 pose=13 fx=5 verts=2689 players=1 fps=29
+[00:49:17] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=11.4 frame_max=40.0 players=25 looks=false
+[00:49:17] [Render thread/INFO]: [Voidscar] perf us_per_frame=128.8 build=7 draw=107 pose=10 fx=4 verts=2600 players=1 fps=30
+[00:49:18] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=11.2 frame_max=47.1 players=26 looks=false
+[00:49:18] [Render thread/INFO]: [Voidscar] perf us_per_frame=120.8 build=8 draw=93 pose=15 fx=5 verts=2600 players=1 fps=29
+[00:49:19] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=11.9 frame_max=41.2 players=26 looks=false
+[00:49:19] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.1 build=8 draw=90 pose=15 fx=5 verts=2689 players=1 fps=29
+[00:49:20] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.1 frame_max=39.9 players=28 looks=false
+[00:49:20] [Render thread/INFO]: [Voidscar] perf us_per_frame=109.8 build=7 draw=83 pose=14 fx=5 verts=2513 players=1 fps=30
+[00:49:21] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=12.1 frame_max=45.5 players=28 looks=false
+[00:49:21] [Render thread/INFO]: [Voidscar] perf us_per_frame=126.4 build=9 draw=94 pose=18 fx=6 verts=2785 players=1 fps=28
+[00:49:22] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.3 frame_max=35.8 players=28 looks=false
+[00:49:22] [Render thread/INFO]: [Voidscar] perf us_per_frame=106.7 build=8 draw=78 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:23] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.9 frame_max=37.6 players=30 looks=false
+[00:49:23] [Render thread/INFO]: [Voidscar] perf us_per_frame=106.2 build=8 draw=78 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:24] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=13.4 frame_max=43.1 players=30 looks=false
+[00:49:24] [Render thread/INFO]: [Voidscar] perf us_per_frame=127.9 build=8 draw=96 pose=19 fx=6 verts=2689 players=1 fps=29
+[00:49:25] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.1 frame_max=36.3 players=31 looks=false
+[00:49:25] [Render thread/INFO]: [Voidscar] perf us_per_frame=108.2 build=8 draw=80 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:26] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.2 frame_max=37.4 players=31 looks=false
+[00:49:26] [Render thread/INFO]: [Voidscar] perf us_per_frame=106.3 build=8 draw=76 pose=17 fx=5 verts=2600 players=1 fps=30
+[00:49:27] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.5 frame_max=39.0 players=31 looks=false
+[00:49:27] [Render thread/INFO]: [Voidscar] perf us_per_frame=135.0 build=9 draw=106 pose=15 fx=5 verts=2600 players=1 fps=30
+[00:49:28] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.7 frame_max=37.3 players=31 looks=false
+[00:49:28] [Render thread/INFO]: [Voidscar] perf us_per_frame=114.6 build=9 draw=80 pose=20 fx=6 verts=2600 players=1 fps=30
+[00:49:29] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=15.0 frame_max=41.4 players=31 looks=false
+[00:49:29] [Render thread/INFO]: [Voidscar] perf us_per_frame=117.1 build=10 draw=78 pose=23 fx=6 verts=2600 players=1 fps=29
+[00:49:30] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=15.5 frame_max=39.2 players=31 looks=false
+[00:49:30] [Render thread/INFO]: [Voidscar] perf us_per_frame=121.4 build=9 draw=83 pose=24 fx=5 verts=2689 players=1 fps=29
+[00:49:31] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.8 frame_max=41.8 players=31 looks=false
+[00:49:31] [Render thread/INFO]: [Voidscar] perf us_per_frame=117.9 build=8 draw=82 pose=22 fx=5 verts=2600 players=1 fps=30
+[00:49:32] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=14.6 frame_max=46.2 players=31 looks=false
+[00:49:32] [Render thread/INFO]: [Voidscar] perf us_per_frame=116.6 build=9 draw=79 pose=23 fx=6 verts=2689 players=1 fps=29
+[00:49:33] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.9 frame_max=39.9 players=31 looks=false
+[00:49:33] [Render thread/INFO]: [Voidscar] perf us_per_frame=117.2 build=8 draw=84 pose=20 fx=5 verts=2600 players=1 fps=30
+[00:49:34] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=14.4 frame_max=38.6 players=31 looks=false
+[00:49:34] [Render thread/INFO]: [Voidscar] perf us_per_frame=213.7 build=8 draw=183 pose=18 fx=5 verts=2689 players=1 fps=29
+[00:49:35] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=14.5 frame_max=39.9 players=31 looks=false
+[00:49:35] [Render thread/INFO]: [Voidscar] perf us_per_frame=106.6 build=7 draw=79 pose=16 fx=5 verts=2600 players=1 fps=30
+[00:49:36] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.3 frame_max=40.3 players=29 looks=false
+[00:49:36] [Render thread/INFO]: [Voidscar] perf us_per_frame=104.4 build=7 draw=80 pose=13 fx=4 verts=2600 players=1 fps=30
+[00:49:37] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.6 build=7 draw=96 pose=12 fx=4 verts=2600 players=1 fps=30
+[00:49:37] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.4 frame_max=38.0 players=29 looks=false
+[00:49:38] [Render thread/INFO]: [Voidscar] perf us_per_frame=100.5 build=8 draw=77 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:38] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.2 frame_max=38.2 players=27 looks=false
+[00:49:39] [Render thread/INFO]: [Voidscar] perf us_per_frame=123.8 build=7 draw=87 pose=12 fx=18 verts=2692 players=1 fps=28
+[00:49:39] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=11.6 frame_max=47.1 players=25 looks=false
+[00:49:40] [Render thread/INFO]: [Voidscar] perf us_per_frame=101.8 build=7 draw=81 pose=10 fx=4 verts=2600 players=1 fps=30
+[00:49:40] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.2 frame_max=38.6 players=24 looks=false
+[00:49:41] [Render thread/INFO]: [Voidscar] perf us_per_frame=107.3 build=7 draw=88 pose=8 fx=4 verts=2600 players=1 fps=30
+[00:49:41] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.7 frame_max=39.9 players=24 looks=false
+[00:49:42] [Render thread/INFO]: [Voidscar] perf us_per_frame=114.6 build=7 draw=92 pose=8 fx=8 verts=2600 players=1 fps=30
+[00:49:42] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=10.8 frame_max=36.5 players=25 looks=false
+[00:49:43] [Render thread/INFO]: [Voidscar] perf us_per_frame=116.1 build=7 draw=96 pose=9 fx=4 verts=2600 players=1 fps=30
+[00:49:43] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.1 frame_max=37.8 players=24 looks=false
+[00:49:44] [Render thread/INFO]: [Voidscar] perf us_per_frame=102.6 build=7 draw=80 pose=12 fx=4 verts=2600 players=1 fps=30
+[00:49:44] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.6 frame_max=37.4 players=27 looks=false
+[00:49:45] [Render thread/INFO]: [Voidscar] perf us_per_frame=105.6 build=7 draw=83 pose=11 fx=4 verts=2689 players=1 fps=29
+[00:49:45] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=11.6 frame_max=37.2 players=25 looks=false
+[00:49:46] [Render thread/INFO]: [Voidscar] perf us_per_frame=98.0 build=7 draw=76 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:46] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.4 frame_max=36.9 players=26 looks=false
+[00:49:47] [Render thread/INFO]: [Voidscar] perf us_per_frame=101.0 build=7 draw=77 pose=12 fx=5 verts=2600 players=1 fps=30
+[00:49:47] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.8 frame_max=42.2 players=26 looks=false
+[00:49:48] [Render thread/INFO]: [Voidscar] perf us_per_frame=100.9 build=7 draw=78 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:48] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=11.9 frame_max=36.8 players=27 looks=false
+[00:49:49] [Render thread/INFO]: [Voidscar] perf us_per_frame=119.2 build=7 draw=97 pose=11 fx=4 verts=2600 players=1 fps=30
+[00:49:49] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.4 frame_max=39.0 players=28 looks=false
+[00:49:50] [Render thread/INFO]: [Voidscar] perf us_per_frame=136.4 build=8 draw=117 pose=8 fx=4 verts=2600 players=1 fps=30
+[00:49:50] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=12.5 frame_max=41.8 players=28 looks=false
+[00:49:51] [Render thread/INFO]: [Voidscar] perf us_per_frame=131.3 build=8 draw=112 pose=8 fx=4 verts=2689 players=1 fps=29
+[00:49:51] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=12.3 frame_max=39.0 players=28 looks=false
+[00:49:52] [Render thread/INFO]: [Voidscar] perf us_per_frame=102.6 build=7 draw=79 pose=10 fx=6 verts=2600 players=1 fps=30
+[00:49:52] [Render thread/INFO]: [System] [CHAT] Saved screenshot as 2026-12-06_00.49.52.png
+[00:49:53] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=13.2 frame_max=66.7 players=30 looks=false
+[00:49:53] [Render thread/INFO]: [Voidscar] perf us_per_frame=116.9 build=10 draw=88 pose=15 fx=4 verts=2843 players=1 fps=32
+[00:49:54] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=15.6 frame_max=34.5 players=31 looks=false
+[00:49:54] [Render thread/INFO]: [Voidscar] perf us_per_frame=100.5 build=7 draw=75 pose=14 fx=4 verts=2525 players=1 fps=35
+[00:49:55] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=15.1 frame_max=36.5 players=31 looks=false
+[00:49:55] [Render thread/INFO]: [Voidscar] perf us_per_frame=691.5 build=36 draw=416 pose=49 fx=190 verts=8307 players=4 fps=32
+[00:49:56] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=22.7 frame_max=79.5 players=31 looks=true
+[00:49:56] [Render thread/INFO]: [Voidscar] perf us_per_frame=1262.1 build=39 draw=858 pose=207 fx=158 verts=21098 players=11 fps=28
+[00:49:57] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=29.8 frame_max=57.9 players=31 looks=true
+[00:49:57] [Render thread/INFO]: [Voidscar] perf us_per_frame=1165.8 build=39 draw=901 pose=103 fx=123 verts=24724 players=14 fps=28
+[00:49:58] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=32.5 frame_max=42.3 players=31 looks=true
+[00:49:58] [Render thread/INFO]: [Voidscar] perf us_per_frame=943.8 build=40 draw=751 pose=69 fx=84 verts=22619 players=12 fps=29
+[00:49:59] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.0 frame_max=44.5 players=31 looks=true
+[00:49:59] [Render thread/INFO]: [Voidscar] perf us_per_frame=1361.3 build=33 draw=1078 pose=156 fx=94 verts=23902 players=12 fps=25
+[00:50:00] [Render thread/INFO]: [Voidscar] bench fps=25 alloc=28.8 frame_max=60.2 players=31 looks=true
+[00:50:00] [Render thread/INFO]: [Voidscar] perf us_per_frame=780.4 build=24 draw=463 pose=98 fx=195 verts=14486 players=7 fps=27
+[00:50:01] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=26.9 frame_max=37.5 players=31 looks=true
+[00:50:01] [Render thread/INFO]: [Voidscar] perf us_per_frame=611.4 build=97 draw=403 pose=74 fx=38 verts=12931 players=6 fps=32
+[00:50:02] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=26.0 frame_max=39.2 players=31 looks=true
+[00:50:02] [Render thread/INFO]: [Voidscar] perf us_per_frame=555.7 build=18 draw=421 pose=74 fx=42 verts=13250 players=7 fps=33
+[00:50:03] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=27.2 frame_max=38.9 players=31 looks=true
+[00:50:03] [Render thread/INFO]: [Voidscar] perf us_per_frame=664.6 build=22 draw=530 pose=69 fx=43 verts=17788 players=9 fps=33
+[00:50:04] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=31.3 frame_max=43.4 players=31 looks=true
+[00:50:04] [Render thread/INFO]: [Voidscar] perf us_per_frame=679.4 build=23 draw=562 pose=56 fx=38 verts=18669 players=10 fps=31
+[00:50:05] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=30.3 frame_max=45.9 players=31 looks=true
+[00:50:06] [Render thread/INFO]: [Voidscar] perf us_per_frame=768.0 build=26 draw=617 pose=81 fx=45 verts=21039 players=11 fps=29
+[00:50:06] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.8 frame_max=43.4 players=31 looks=true
+[00:50:07] [Render thread/INFO]: [Voidscar] perf us_per_frame=865.8 build=31 draw=696 pose=98 fx=41 verts=24326 players=13 fps=29
+[00:50:07] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=33.1 frame_max=43.4 players=31 looks=true
+[00:50:08] [Render thread/INFO]: [Voidscar] perf us_per_frame=867.6 build=29 draw=691 pose=106 fx=42 verts=23512 players=13 fps=29
+[00:50:08] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=32.8 frame_max=41.6 players=31 looks=true
+[00:50:09] [Render thread/INFO]: [Voidscar] perf us_per_frame=878.0 build=22 draw=729 pose=87 fx=40 verts=25049 players=14 fps=28
+[00:50:09] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=32.1 frame_max=39.9 players=31 looks=true
+[00:50:10] [Render thread/INFO]: [Voidscar] perf us_per_frame=656.9 build=17 draw=522 pose=82 fx=36 verts=17921 players=10 fps=31
+[00:50:10] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=26.5 frame_max=47.7 players=31 looks=true
+[00:50:11] [Render thread/INFO]: [Voidscar] perf us_per_frame=498.4 build=13 draw=370 pose=60 fx=55 verts=12633 players=7 fps=31
+[00:50:11] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=23.8 frame_max=37.7 players=31 looks=true
+[00:50:12] [Render thread/INFO]: [Voidscar] perf us_per_frame=403.5 build=11 draw=291 pose=67 fx=34 verts=9931 players=5 fps=29
+[00:50:12] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=22.3 frame_max=37.2 players=31 looks=true
+[00:50:13] [Render thread/INFO]: [Voidscar] perf us_per_frame=507.0 build=9 draw=376 pose=95 fx=27 verts=7688 players=4 fps=33
+[00:50:13] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=22.8 frame_max=34.9 players=31 looks=true
+[00:50:14] [Render thread/INFO]: [Voidscar] perf us_per_frame=410.2 build=10 draw=264 pose=110 fx=26 verts=9193 players=5 fps=33
+[00:50:14] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=20.2 frame_max=43.9 players=31 looks=true
+[00:50:15] [Render thread/INFO]: [Voidscar] perf us_per_frame=324.2 build=9 draw=225 pose=65 fx=25 verts=7529 players=4 fps=34
+[00:50:15] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=20.4 frame_max=35.1 players=31 looks=true
+[00:50:16] [Render thread/INFO]: [Voidscar] perf us_per_frame=350.6 build=10 draw=244 pose=70 fx=26 verts=8023 players=4 fps=32
+[00:50:16] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=19.4 frame_max=35.3 players=31 looks=true
+[00:50:17] [Render thread/INFO]: [Voidscar] perf us_per_frame=278.7 build=8 draw=192 pose=58 fx=20 verts=6298 players=3 fps=34
+[00:50:17] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=18.9 frame_max=36.6 players=30 looks=true
+[00:50:18] [Render thread/INFO]: [Voidscar] perf us_per_frame=245.1 build=8 draw=183 pose=34 fx=20 verts=5863 players=3 fps=35
+[00:50:18] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=17.8 frame_max=38.9 players=30 looks=true
+[00:50:19] [Render thread/INFO]: [Voidscar] perf us_per_frame=299.1 build=8 draw=209 pose=57 fx=25 verts=6559 players=3 fps=35
+[00:50:19] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=19.4 frame_max=46.9 players=30 looks=true
+[00:50:20] [Render thread/INFO]: [Voidscar] perf us_per_frame=317.0 build=8 draw=218 pose=61 fx=29 verts=6984 players=3 fps=33
+[00:50:20] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=18.1 frame_max=37.8 players=30 looks=true
+[00:50:21] [Render thread/INFO]: [Voidscar] perf us_per_frame=243.5 build=7 draw=135 pose=72 fx=29 verts=4516 players=2 fps=33
+[00:50:21] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=18.6 frame_max=33.6 players=30 looks=true
+[00:50:22] [Render thread/INFO]: [Voidscar] perf us_per_frame=357.9 build=8 draw=263 pose=58 fx=29 verts=6187 players=3 fps=35
+[00:50:23] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=18.8 frame_max=60.6 players=30 looks=true
+[00:50:23] [Render thread/INFO]: [Voidscar] perf us_per_frame=394.2 build=8 draw=303 pose=57 fx=26 verts=7491 players=4 fps=34
+[00:50:24] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=25.0 frame_max=39.5 players=31 looks=true
+[00:50:24] [Render thread/INFO]: [Voidscar] perf us_per_frame=512.7 build=13 draw=394 pose=73 fx=33 verts=13402 players=8 fps=31
+[00:50:25] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=28.2 frame_max=51.3 players=31 looks=true
+[00:50:25] [Render thread/INFO]: [Voidscar] perf us_per_frame=882.3 build=17 draw=591 pose=238 fx=37 verts=19735 players=11 fps=29
+[00:50:26] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.7 frame_max=52.9 players=31 looks=true
+[00:50:26] [Render thread/INFO]: [Voidscar] perf us_per_frame=802.0 build=17 draw=649 pose=101 fx=35 verts=21783 players=12 fps=29
+[00:50:27] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=32.7 frame_max=38.1 players=31 looks=true
+[00:50:27] [Render thread/INFO]: [Voidscar] perf us_per_frame=772.3 build=18 draw=663 pose=72 fx=19 verts=22641 players=13 fps=30
+[00:50:28] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=31.2 frame_max=45.0 players=31 looks=true
+[00:50:28] [Render thread/INFO]: [Voidscar] perf us_per_frame=785.1 build=17 draw=683 pose=61 fx=23 verts=22919 players=12 fps=28
+[00:50:29] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=32.8 frame_max=38.6 players=31 looks=true
+[00:50:29] [Render thread/INFO]: [Voidscar] perf us_per_frame=736.1 build=17 draw=627 pose=74 fx=18 verts=21374 players=11 fps=29
+[00:50:30] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=27.8 frame_max=41.8 players=31 looks=true
+[00:50:30] [Render thread/INFO]: [Voidscar] perf us_per_frame=488.0 build=13 draw=391 pose=66 fx=18 verts=13588 players=7 fps=32
+[00:50:31] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=27.5 frame_max=34.8 players=31 looks=true
+[00:50:31] [Render thread/INFO]: [Voidscar] perf us_per_frame=483.7 build=21 draw=355 pose=89 fx=19 verts=12076 players=6 fps=34
+[00:50:32] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=27.1 frame_max=33.5 players=31 looks=true
+[00:50:32] [Render thread/INFO]: [Voidscar] perf us_per_frame=515.8 build=22 draw=396 pose=77 fx=20 verts=13666 players=7 fps=34
+[00:50:33] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=29.7 frame_max=61.8 players=31 looks=true
+[00:50:33] [Render thread/INFO]: [Voidscar] perf us_per_frame=618.7 build=17 draw=535 pose=48 fx=19 verts=18332 players=9 fps=32
+[00:50:34] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=31.3 frame_max=37.1 players=31 looks=true
+[00:50:34] [Render thread/INFO]: [Voidscar] perf us_per_frame=693.1 build=17 draw=597 pose=59 fx=19 verts=19970 players=10 fps=30
+[00:50:35] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=31.8 frame_max=41.4 players=31 looks=true
+[00:50:35] [Render thread/INFO]: [Voidscar] perf us_per_frame=688.2 build=21 draw=590 pose=62 fx=16 verts=20832 players=11 fps=31
+[00:50:36] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=33.6 frame_max=40.9 players=31 looks=true
+[00:50:36] [Render thread/INFO]: [Voidscar] perf us_per_frame=915.0 build=21 draw=814 pose=60 fx=19 verts=23689 players=13 fps=30
+[00:50:37] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=32.6 frame_max=44.9 players=31 looks=true
+[00:50:37] [Render thread/INFO]: [Voidscar] perf us_per_frame=903.9 build=24 draw=748 pose=114 fx=19 verts=26411 players=14 fps=27
+[00:50:38] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=34.0 frame_max=37.9 players=31 looks=true
+[00:50:38] [Render thread/INFO]: [Voidscar] perf us_per_frame=817.3 build=22 draw=675 pose=103 fx=18 verts=22737 players=12 fps=31
+[00:50:39] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=30.1 frame_max=36.9 players=31 looks=true
+[00:50:39] [Render thread/INFO]: [Voidscar] perf us_per_frame=536.8 build=16 draw=440 pose=66 fx=15 verts=15621 players=9 fps=32
+[00:50:40] [Render thread/INFO]: [Voidscar] bench fps=31 alloc=25.5 frame_max=43.5 players=31 looks=true
+[00:50:40] [Render thread/INFO]: [Voidscar] perf us_per_frame=445.3 build=14 draw=352 pose=61 fx=19 verts=12438 players=7 fps=31
+[00:50:41] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=23.5 frame_max=35.4 players=31 looks=true
+[00:50:41] [Render thread/INFO]: [Voidscar] perf us_per_frame=362.4 build=11 draw=272 pose=65 fx=15 verts=9008 players=5 fps=32
+[00:50:42] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=22.3 frame_max=38.4 players=31 looks=true
+[00:50:42] [Render thread/INFO]: [Voidscar] perf us_per_frame=309.9 build=10 draw=223 pose=63 fx=13 verts=7337 players=4 fps=34
+[00:50:43] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=21.4 frame_max=57.8 players=31 looks=true
+[00:50:43] [Render thread/INFO]: [Voidscar] perf us_per_frame=465.6 build=80 draw=259 pose=107 fx=19 verts=9267 players=5 fps=30
+[00:50:44] [Render thread/INFO]: [Voidscar] bench fps=35 alloc=21.3 frame_max=36.7 players=31 looks=true
+[00:50:44] [Render thread/INFO]: [Voidscar] perf us_per_frame=346.3 build=12 draw=245 pose=72 fx=17 verts=8288 players=4 fps=35
+[00:50:45] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=20.5 frame_max=39.8 players=31 looks=true
+[00:50:45] [Render thread/INFO]: [Voidscar] perf us_per_frame=306.7 build=11 draw=224 pose=59 fx=13 verts=7076 players=4 fps=34
+[00:50:46] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=18.3 frame_max=43.9 players=30 looks=true
+[00:50:46] [Render thread/INFO]: [Voidscar] perf us_per_frame=249.6 build=9 draw=190 pose=38 fx=13 verts=6037 players=3 fps=33
+[00:50:47] [Render thread/INFO]: [Voidscar] bench fps=33 alloc=18.3 frame_max=38.2 players=30 looks=true
+[00:50:47] [Render thread/INFO]: [Voidscar] perf us_per_frame=260.0 build=9 draw=194 pose=42 fx=16 verts=6401 players=3 fps=33
+[00:50:48] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=20.1 frame_max=34.8 players=30 looks=true
+[00:50:48] [Render thread/INFO]: [Voidscar] perf us_per_frame=302.5 build=10 draw=229 pose=49 fx=15 verts=7510 players=4 fps=36
+[00:50:49] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=19.7 frame_max=33.5 players=30 looks=true
+[00:50:49] [Render thread/INFO]: [Voidscar] perf us_per_frame=273.5 build=9 draw=181 pose=71 fx=12 verts=6320 players=3 fps=34
+[00:50:50] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=17.6 frame_max=34.0 players=31 looks=true
+[00:50:50] [Render thread/INFO]: [Voidscar] perf us_per_frame=200.2 build=7 draw=121 pose=59 fx=13 verts=4224 players=2 fps=36
+[00:50:51] [Render thread/INFO]: [Voidscar] bench fps=36 alloc=20.9 frame_max=31.6 players=30 looks=true
+[00:50:51] [Render thread/INFO]: [Voidscar] perf us_per_frame=263.2 build=9 draw=202 pose=41 fx=11 verts=7073 players=4 fps=36
+[00:50:52] [Render thread/INFO]: [Voidscar] bench fps=34 alloc=22.1 frame_max=37.1 players=31 looks=true
+[00:50:52] [Render thread/INFO]: [Voidscar] perf us_per_frame=305.2 build=10 draw=247 pose=36 fx=13 verts=8388 players=4 fps=34
+[00:50:53] [Render thread/INFO]: [Voidscar] bench fps=32 alloc=25.1 frame_max=37.5 players=31 looks=true
+[00:50:53] [Render thread/INFO]: [Voidscar] perf us_per_frame=472.2 build=14 draw=384 pose=58 fx=16 verts=12993 players=7 fps=32
+[00:50:54] [Render thread/INFO]: [Voidscar] perf us_per_frame=728.2 build=19 draw=605 pose=81 fx=23 verts=20775 players=11 fps=29
+[00:50:54] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=30.8 frame_max=44.4 players=31 looks=true
+[00:50:55] [Render thread/INFO]: [Voidscar] perf us_per_frame=718.7 build=19 draw=607 pose=73 fx=20 verts=20941 players=12 fps=30
+[00:50:55] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=31.0 frame_max=41.0 players=31 looks=true
+[00:50:56] [Render thread/INFO]: [Voidscar] perf us_per_frame=776.1 build=18 draw=638 pose=102 fx=18 verts=22330 players=12 fps=29
+[00:50:56] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.5 frame_max=39.7 players=31 looks=true
+[00:50:57] [Render thread/INFO]: [Voidscar] perf us_per_frame=730.8 build=16 draw=614 pose=82 fx=19 verts=21413 players=12 fps=29
+[00:50:57] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.7 frame_max=44.4 players=31 looks=true
+[00:50:58] [Render thread/INFO]: [Voidscar] perf us_per_frame=598.5 build=13 draw=517 pose=52 fx=16 verts=18364 players=9 fps=29
+[00:50:59] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=29.4 frame_max=38.6 players=31 looks=true
+[00:50:59] [Render thread/INFO]: [Voidscar] perf us_per_frame=597.9 build=10 draw=501 pose=68 fx=18 verts=12353 players=6 fps=30
+[00:51:00] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=24.6 frame_max=41.5 players=31 looks=true
+[00:51:00] [Render thread/INFO]: [Voidscar] perf us_per_frame=683.7 build=11 draw=593 pose=59 fx=21 verts=12409 players=6 fps=29
+[00:51:01] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=24.6 frame_max=37.1 players=31 looks=true
+[00:51:01] [Render thread/INFO]: [Voidscar] perf us_per_frame=737.8 build=12 draw=650 pose=58 fx=17 verts=14321 players=7 fps=30
+[00:51:02] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=26.0 frame_max=39.3 players=31 looks=true
+[00:51:02] [Render thread/INFO]: [Voidscar] perf us_per_frame=1037.5 build=115 draw=844 pose=60 fx=18 verts=19063 players=10 fps=30
+[00:51:03] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=30.4 frame_max=40.8 players=31 looks=true
+[00:51:03] [Render thread/INFO]: [Voidscar] perf us_per_frame=987.3 build=15 draw=896 pose=59 fx=17 verts=19714 players=10 fps=30
+[00:51:04] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=30.4 frame_max=40.1 players=31 looks=true
+[00:51:04] [Render thread/INFO]: [Voidscar] perf us_per_frame=1039.3 build=16 draw=958 pose=47 fx=17 verts=21184 players=12 fps=30
+[00:51:05] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=31.8 frame_max=39.1 players=31 looks=true
+[00:51:05] [Render thread/INFO]: [Voidscar] perf us_per_frame=1191.0 build=19 draw=1085 pose=71 fx=17 verts=23028 players=13 fps=30
+[00:51:06] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=32.2 frame_max=46.1 players=31 looks=true
+[00:51:06] [Render thread/INFO]: [Voidscar] perf us_per_frame=883.1 build=21 draw=736 pose=101 fx=25 verts=25051 players=14 fps=26
+[00:51:07] [Render thread/INFO]: [Voidscar] bench fps=26 alloc=31.7 frame_max=53.1 players=31 looks=true
+[00:51:07] [Render thread/INFO]: [Voidscar] perf us_per_frame=1205.5 build=18 draw=1047 pose=111 fx=30 verts=22674 players=12 fps=29
+[00:51:08] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=32.0 frame_max=39.0 players=31 looks=true
+[00:51:09] [Render thread/INFO]: [Voidscar] perf us_per_frame=539.1 build=14 draw=430 pose=78 fx=17 verts=14502 players=8 fps=29
+[00:51:09] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=25.3 frame_max=48.6 players=31 looks=true
+[00:51:10] [Render thread/INFO]: [Voidscar] perf us_per_frame=457.7 build=12 draw=360 pose=69 fx=17 verts=12442 players=7 fps=28
+[00:51:10] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=23.2 frame_max=45.8 players=31 looks=true
+[00:51:11] [Render thread/INFO]: [Voidscar] perf us_per_frame=317.8 build=9 draw=245 pose=52 fx=13 verts=8184 players=4 fps=29
+[00:51:11] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=20.3 frame_max=37.6 players=31 looks=true
+[00:51:12] [Render thread/INFO]: [Voidscar] perf us_per_frame=309.0 build=10 draw=227 pose=60 fx=12 verts=8028 players=4 fps=30
+[00:51:12] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=20.9 frame_max=41.7 players=31 looks=true
+[00:51:13] [Render thread/INFO]: [Voidscar] perf us_per_frame=337.8 build=9 draw=239 pose=73 fx=17 verts=8155 players=4 fps=29
+[00:51:13] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=19.2 frame_max=37.1 players=31 looks=true
+[00:51:14] [Render thread/INFO]: [Voidscar] perf us_per_frame=451.9 build=9 draw=250 pose=178 fx=15 verts=8735 players=5 fps=30
+[00:51:14] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=19.8 frame_max=36.5 players=31 looks=true
+[00:51:15] [Render thread/INFO]: [Voidscar] perf us_per_frame=298.0 build=8 draw=212 pose=61 fx=17 verts=7206 players=4 fps=30
+[00:51:15] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=18.1 frame_max=38.9 players=31 looks=true
+[00:51:16] [Render thread/INFO]: [Voidscar] perf us_per_frame=238.6 build=7 draw=170 pose=46 fx=15 verts=5858 players=3 fps=30
+[00:51:16] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=16.8 frame_max=36.5 players=30 looks=true
+[00:51:17] [Render thread/INFO]: [Voidscar] perf us_per_frame=244.0 build=7 draw=179 pose=47 fx=11 verts=5865 players=3 fps=30
+[00:51:17] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=16.7 frame_max=39.8 players=30 looks=true
+[00:51:18] [Render thread/INFO]: [Voidscar] perf us_per_frame=299.6 build=8 draw=242 pose=34 fx=15 verts=7785 players=4 fps=30
+[00:51:18] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=18.2 frame_max=40.5 players=30 looks=true
+[00:51:19] [Render thread/INFO]: [Voidscar] perf us_per_frame=268.7 build=7 draw=200 pose=48 fx=14 verts=5918 players=3 fps=30
+[00:51:19] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=16.8 frame_max=40.7 players=30 looks=true
+[00:51:20] [Render thread/INFO]: [Voidscar] perf us_per_frame=197.3 build=5 draw=126 pose=53 fx=12 verts=4236 players=2 fps=29
+[00:51:20] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=16.4 frame_max=44.6 players=30 looks=true
+[00:51:21] [Render thread/INFO]: [Voidscar] perf us_per_frame=397.6 build=9 draw=294 pose=82 fx=13 verts=7505 players=4 fps=29
+[00:51:21] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=19.3 frame_max=37.7 players=30 looks=true
+[00:51:22] [Render thread/INFO]: [Voidscar] perf us_per_frame=440.9 build=9 draw=368 pose=52 fx=12 verts=8347 players=4 fps=30
+[00:51:22] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=21.4 frame_max=39.9 players=31 looks=true
+[00:51:23] [Render thread/INFO]: [Voidscar] perf us_per_frame=790.4 build=14 draw=709 pose=53 fx=15 verts=13967 players=8 fps=30
+[00:51:23] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=26.3 frame_max=45.8 players=31 looks=true
+[00:51:24] [Render thread/INFO]: [Voidscar] perf us_per_frame=721.2 build=16 draw=610 pose=73 fx=23 verts=20064 players=11 fps=29
+[00:51:24] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=30.3 frame_max=41.6 players=31 looks=true
+[00:51:25] [Render thread/INFO]: [Voidscar] perf us_per_frame=690.9 build=18 draw=582 pose=73 fx=17 verts=19524 players=11 fps=30
+[00:51:25] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=30.7 frame_max=48.1 players=31 looks=true
+[00:51:26] [Render thread/INFO]: [Voidscar] perf us_per_frame=778.4 build=19 draw=667 pose=73 fx=19 verts=21558 players=12 fps=28
+[00:51:26] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=31.3 frame_max=38.8 players=31 looks=true
+[00:51:27] [Render thread/INFO]: [Voidscar] perf us_per_frame=697.6 build=17 draw=599 pose=64 fx=17 verts=20683 players=11 fps=29
+[00:51:27] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=29.7 frame_max=41.7 players=31 looks=true
+[00:51:28] [Render thread/INFO]: [Voidscar] perf us_per_frame=636.0 build=16 draw=544 pose=60 fx=16 verts=18831 players=10 fps=27
+[00:51:28] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=27.6 frame_max=37.6 players=31 looks=true
+[00:51:29] [Render thread/INFO]: [Voidscar] perf us_per_frame=431.4 build=11 draw=359 pose=45 fx=16 verts=12265 players=6 fps=30
+[00:51:29] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=24.0 frame_max=40.7 players=31 looks=true
+[00:51:30] [Render thread/INFO]: [Voidscar] perf us_per_frame=457.9 build=12 draw=368 pose=60 fx=19 verts=12620 players=6 fps=29
+[00:51:30] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=25.4 frame_max=38.0 players=31 looks=true
+[00:51:31] [Render thread/INFO]: [Voidscar] perf us_per_frame=527.7 build=13 draw=422 pose=74 fx=19 verts=13685 players=7 fps=30
+[00:51:31] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=25.3 frame_max=52.3 players=31 looks=true
+[00:51:32] [Render thread/INFO]: [Voidscar] perf us_per_frame=970.3 build=17 draw=626 pose=307 fx=21 verts=19263 players=10 fps=28
+[00:51:32] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=30.0 frame_max=44.6 players=31 looks=true
+[00:51:33] [Render thread/INFO]: [Voidscar] perf us_per_frame=665.5 build=17 draw=577 pose=56 fx=16 verts=20262 players=10 fps=29
+[00:51:33] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=30.5 frame_max=40.2 players=31 looks=true
+[00:51:34] [Render thread/INFO]: [Voidscar] perf us_per_frame=709.9 build=19 draw=611 pose=65 fx=15 verts=21683 players=12 fps=30
+[00:51:34] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=32.6 frame_max=41.5 players=31 looks=true
+[00:51:35] [Render thread/INFO]: [Voidscar] perf us_per_frame=828.4 build=21 draw=732 pose=62 fx=14 verts=25430 players=14 fps=29
+[00:51:35] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=32.4 frame_max=46.5 players=31 looks=true
+[00:51:36] [Render thread/INFO]: [Voidscar] perf us_per_frame=807.7 build=19 draw=712 pose=61 fx=15 verts=24288 players=13 fps=28
+[00:51:36] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=32.6 frame_max=41.8 players=31 looks=true
+[00:51:37] [Render thread/INFO]: [Voidscar] perf us_per_frame=955.6 build=18 draw=821 pose=100 fx=17 verts=21420 players=12 fps=30
+[00:51:37] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=30.9 frame_max=38.5 players=31 looks=true
+[00:51:38] [Render thread/INFO]: [Voidscar] perf us_per_frame=734.8 build=144 draw=473 pose=99 fx=18 verts=14587 players=8 fps=23
+[00:51:38] [Render thread/INFO]: [Voidscar] bench fps=23 alloc=20.9 frame_max=104.7 players=31 looks=true
+[00:51:39] [Render thread/INFO]: [Voidscar] perf us_per_frame=425.8 build=11 draw=342 pose=57 fx=16 verts=11825 players=6 fps=28
+[00:51:39] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=21.6 frame_max=41.3 players=31 looks=true
+[00:51:40] [Render thread/INFO]: [Voidscar] perf us_per_frame=296.3 build=7 draw=214 pose=63 fx=12 verts=7314 players=4 fps=30
+[00:51:40] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=20.2 frame_max=43.2 players=31 looks=true
+[00:51:41] [Render thread/INFO]: [Voidscar] perf us_per_frame=333.3 build=8 draw=246 pose=65 fx=14 verts=8194 players=4 fps=30
+[00:51:41] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=20.8 frame_max=36.6 players=31 looks=true
+[00:51:42] [Render thread/INFO]: [Voidscar] perf us_per_frame=290.2 build=8 draw=218 pose=50 fx=14 verts=7652 players=4 fps=30
+[00:51:42] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=19.0 frame_max=38.2 players=31 looks=true
+[00:51:43] [Render thread/INFO]: [Voidscar] perf us_per_frame=364.4 build=10 draw=253 pose=87 fx=14 verts=8725 players=5 fps=30
+[00:51:43] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=19.8 frame_max=44.8 players=31 looks=true
+[00:51:44] [Render thread/INFO]: [Voidscar] perf us_per_frame=326.1 build=9 draw=225 pose=77 fx=16 verts=7274 players=4 fps=29
+[00:51:44] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=18.0 frame_max=39.2 players=31 looks=true
+[00:51:45] [Render thread/INFO]: [Voidscar] perf us_per_frame=254.6 build=8 draw=177 pose=56 fx=14 verts=5862 players=3 fps=30
+[00:51:45] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=16.6 frame_max=39.3 players=30 looks=true
+[00:51:46] [Render thread/INFO]: [Voidscar] perf us_per_frame=255.6 build=8 draw=183 pose=52 fx=13 verts=5939 players=3 fps=30
+[00:51:46] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=17.1 frame_max=37.9 players=30 looks=true
+[00:51:47] [Render thread/INFO]: [Voidscar] perf us_per_frame=290.4 build=8 draw=225 pose=42 fx=15 verts=7713 players=4 fps=30
+[00:51:47] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=17.7 frame_max=38.6 players=30 looks=true
+[00:51:48] [Render thread/INFO]: [Voidscar] perf us_per_frame=261.7 build=7 draw=181 pose=54 fx=19 verts=5846 players=3 fps=29
+[00:51:48] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=16.2 frame_max=40.3 players=30 looks=true
+[00:51:49] [Render thread/INFO]: [Voidscar] perf us_per_frame=226.8 build=6 draw=132 pose=76 fx=13 verts=4574 players=2 fps=30
+[00:51:50] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=17.6 frame_max=46.0 players=30 looks=true
+[00:51:50] [Render thread/INFO]: [Voidscar] perf us_per_frame=306.4 build=8 draw=202 pose=82 fx=14 verts=7348 players=4 fps=29
+[00:51:51] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=20.1 frame_max=38.4 players=30 looks=true
+[00:51:51] [Render thread/INFO]: [Voidscar] perf us_per_frame=350.5 build=9 draw=269 pose=59 fx=13 verts=9166 players=5 fps=30
+[00:51:52] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=23.5 frame_max=36.7 players=31 looks=true
+[00:51:52] [Render thread/INFO]: [Voidscar] perf us_per_frame=463.8 build=12 draw=395 pose=42 fx=14 verts=13887 players=8 fps=30
+[00:51:53] [Render thread/INFO]: [Voidscar] bench fps=30 alloc=27.8 frame_max=45.7 players=31 looks=true
+[00:51:53] [Render thread/INFO]: [Voidscar] perf us_per_frame=704.1 build=15 draw=608 pose=62 fx=18 verts=19534 players=11 fps=28
+[00:51:54] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=28.5 frame_max=51.0 players=31 looks=true
+[00:51:54] [Render thread/INFO]: [System] [CHAT] Saved screenshot as 2026-12-06_00.51.54.png
+[00:51:54] [Render thread/INFO]: [Voidscar] perf us_per_frame=720.5 build=18 draw=604 pose=75 fx=23 verts=20629 players=12 fps=28
+[00:51:55] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=31.3 frame_max=69.6 players=31 looks=true
+[00:51:55] [Render thread/INFO]: [Voidscar] perf us_per_frame=760.9 build=18 draw=637 pose=89 fx=17 verts=22344 players=12 fps=29
+[00:51:56] [Render thread/INFO]: [Voidscar] bench fps=29 alloc=30.4 frame_max=49.1 players=31 looks=true
+[00:51:56] [Render thread/INFO]: [Voidscar] perf us_per_frame=703.0 build=16 draw=554 pose=101 fx=33 verts=18262 players=10 fps=27
+[00:51:57] [Render thread/INFO]: [Voidscar] bench fps=27 alloc=27.7 frame_max=66.7 players=31 looks=true
+[00:51:57] [Render thread/INFO]: [Voidscar] perf us_per_frame=645.9 build=16 draw=523 pose=92 fx=14 verts=17894 players=10 fps=28
+[00:51:58] [Render thread/INFO]: [Voidscar] bench fps=28 alloc=26.6 frame_max=38.3 players=31 looks=true
