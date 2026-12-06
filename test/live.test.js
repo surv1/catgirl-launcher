@@ -27,7 +27,7 @@ const assert = require('assert');
   await room.webSocketMessage(a, JSON.stringify({ t: 'emote', id: 'backflip' }));
   assert.strictEqual(b.got[0].t, 'emote'); assert.strictEqual(b.got[0].id, 'backflip'); assert.strictEqual(b.got[0].u, a.u);
   assert.strictEqual(a.got.length, 0, 'not echoed to the sender');
-  await room.webSocketMessage(a, JSON.stringify({ t: 'emote', id: 'dab' }));
+  await room.webSocketMessage(a, JSON.stringify({ t: 'emote', id: 'moonwalk' }));
   assert.strictEqual(b.got.length, 1, 'unknown emotes are dropped');
   ok('emotes reach everyone else in the room');
 

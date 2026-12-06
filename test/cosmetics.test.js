@@ -22,6 +22,8 @@ const cosmetics = require('../src/main/cosmetics');
     wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
     aura: { on: true, color: '#9333ea', style: 'sparks', accent: '#f43f5e', glow: 25 },
     visor: { on: false, color: '#0d0a16', style: 'rift', lens: '#c026d3', glow: 70 },
+    headwear: { on: false, color: '#2a2236', style: 'cat-ears', second: '#f9a8d4', glow: 70 },
+    back: { on: false, color: '#3b2f4f', style: 'backpack', second: '#a855f7', glow: 70 },
     walk: { style: 'default', color: '#9333ea', accent: '#c026d3', glow: 60 },
     emotes: { color: '#9333ea', accent: '#c026d3', glow: 75, wheel: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', 'breakdance', 'sit', 'facepalm'] },
   });
