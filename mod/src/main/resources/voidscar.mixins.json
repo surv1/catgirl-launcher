@@ -4,12 +4,9 @@
   "package": "net.voidscar.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "CameraMixin",
-    "EntityTurnMixin",
-    "GameRendererFovMixin",
-    "MouseScrollMixin"
+    "PongMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

@@ -1,7 +1,4 @@
 {
   "key.category.voidscar.main": "Voidscar Client",
-  "key.voidscar.menu": "Open Voidscar menu",
-  "key.voidscar.zoom": "Smooth Zoom (hold)",
-  "key.voidscar.freelook": "Freelook",
-  "key.voidscar.sprint": "Toggle Sprint"
+  "key.voidscar.menu": "Open Voidscar menu"
 }

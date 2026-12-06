@@ -41,7 +41,6 @@ cmd "item replace entity $P hotbar.0 with diamond_sword$G1"
 # third person: cosmetics with no armour
 key F1
 key F5
-xdotool keydown c   # hold zoom for the close-ups (tests the zoom too)
 cmd "tp $P 0.5 -60 0.5 180 0"
 shot back 3
 key F5
@@ -93,45 +92,26 @@ key F5
 shot front-chain-copper 3
 cmd "item replace entity $P weapon.mainhand with totem_of_undying"
 shot front-totem-both-hands 3
-xdotool keyup c
 
 # ---------------------------------------------------------------- Voidscar menu (Right Shift)
 key F5          # back to first person
 key F1          # show the HUD again
-cmd "item replace entity $P armor.head with diamond_helmet"
-cmd "item replace entity $P armor.chest with diamond_chestplate"
 cmd "item replace entity $P weapon.mainhand with diamond_sword"
-cmd "effect give $P minecraft:speed 600 1"
-cmd "effect give $P minecraft:strength 90 0"
 shot hud-default 1.5
 key Shift_R
-shot menu-opening 0.06
-shot menu-modules 1
-for m in coords sprint fullbright hitcolor; do btn "mod:$m"; done
-btn "mod:freelook"
+shot menu-opening 0.05
+shot menu-opening-b 0.05
+shot menu 1
+btn "chip:fps:label"
+btn "chip:cps:right"
+btn "row:ping"
 hover 5 5
-shot menu-modules-on 0.8
-btn "gear:hitcolor"
-shot menu-settings-hitcolor 1
-btn "back"; sleep 0.5
-btn "gear:keystrokes"
-shot menu-settings-keystrokes 1
-btn "back"; sleep 0.5
-btn "tab:HUD Editor"
-shot menu-hud 1
-btn "tab:Cosmetics"
-shot menu-cosmetics 1.5
-btn "tab:Emotes"
-shot menu-emotes 1
-btn "tab:Themes"
-shot menu-themes 1
-btn "theme:crimson"
-shot menu-themes-crimson 1
-btn "theme:abyssal"
-shot menu-themes-abyssal 0.6
-btn "theme:amethyst"
-btn "tab:HUD Editor"
-btn "hud:open"
+shot menu-changed 0.8
+btn "row:ping"
+btn "chip:fps:label"
+btn "chip:cps:right"
+hover 5 5
+btn "menu:edit"
 shot hud-editor 1.5
 # drag FPS across the screen (it should land on the grid, dots showing while it moves)
 p=$(at "hud:fps" 50) && { read -r fx fy <<< "$p"
@@ -140,28 +120,23 @@ p=$(at "hud:fps" 50) && { read -r fx fy <<< "$p"
   shot hud-editor-dragging 0.1
   xdotool mouseup 1; sleep 0.4; }
 shot hud-editor-dragged 0.6
-p=$(at "hud:keystrokes" 50) && { read -r kx ky <<< "$p"; hover $kx $ky; xdotool click 4; sleep 0.15; xdotool click 4; sleep 0.15; xdotool click 4; }
+p=$(at "hud:ping" 50) && { read -r kx ky <<< "$p"; hover $kx $ky; xdotool click 4; sleep 0.15; xdotool click 4; sleep 0.15; key plus; }
 shot hud-editor-bigger 0.8
 key Escape      # back to the menu
 shot menu-back-from-editor 0.8
 key Shift_R     # and close it
-shot menu-closing 0.08
+shot menu-closing 0.06
 sleep 1
 xdotool keydown w; xdotool click --repeat 8 --delay 70 1; xdotool click --repeat 3 --delay 70 3
 shot hud-in-game 0.1
 xdotool keyup w
-xdotool keydown c; sleep 0.25
-shot zoom-easing 0.01
-sleep 0.8
-shot zoom 0.2
-xdotool click 4; sleep 0.1; xdotool click 4; sleep 0.6
-shot zoom-scrolled 0.2
-xdotool keyup c; sleep 1
-shot after-zoom 0.5
-xdotool keydown alt; sleep 0.3
-xdotool mousemove_relative --sync -- 300 0; sleep 0.5
-shot freelook 0.3
-xdotool keyup alt; sleep 0.8
-shot after-freelook 0.4
+sleep 3
+shot hud-ping 0.2
+key Shift_R
+btn "menu:reset"
+shot menu-reset 0.6
+key Shift_R
+sleep 1
+grep -a '\[Voidscar\] hudbench' "$G/logs/latest.log" | tail -4 > "$OUT/hudbench.txt"
 cp "$G/config/voidscar-client-menu.json" "$OUT/voidscar-client-menu.json" 2>/dev/null
 cp "$G/options.txt" "$OUT/options-after.txt" 2>/dev/null
