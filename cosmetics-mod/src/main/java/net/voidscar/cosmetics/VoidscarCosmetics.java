@@ -2,6 +2,7 @@ package net.voidscar.cosmetics;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
@@ -69,7 +70,11 @@ public final class VoidscarCosmetics implements ClientModInitializer {
                 }
             }
         });
+        // banned from Voidscar? asked as soon as the game has started
+        ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Moderation.check(true));
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
+            // banned from Voidscar? asked again whenever the title screen opens (the answer locks the game)
+            if (screen instanceof TitleScreen) Moderation.check(false);
             try { addButtons(mc, screen, width, height); } catch (RuntimeException e) { warnOnce("menu buttons", e); }
             if (TESTING) for (AbstractWidget w : Screens.getButtons(screen))
                 LOG.info("[Voidscar] widget \"{}\" {} {} {} {}", w.getMessage().getString(), w.getX(), w.getY(), w.getWidth(), w.getHeight());

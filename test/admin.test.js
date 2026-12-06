@@ -114,11 +114,19 @@ module.exports = async function run() {
   assert.strictEqual(r.data.bans[0].reason, 'Offensive cape');
   assert.ok(r.data.bans[0].until > Date.now());
   assert.strictEqual((await call('POST', '/api/admin/ban', { token, body: { uuid: 'not-a-uuid' } })).status, 400);
+  // the public ban status the launcher and the game ask for
+  r = await call('GET', `/api/ban-status?uuid=${uuid}`);
+  assert.strictEqual(r.data.banned, true);
+  assert.strictEqual(r.data.reason, 'Offensive cape');
+  assert.ok(r.data.expiresAt > Date.now() + 23 * 3600_000);
+  assert.strictEqual((await call('GET', '/api/ban-status?uuid=nope')).status, 400);
+  assert.deepStrictEqual((await call('GET', `/api/ban-status?uuid=${'b'.repeat(32)}`)).data, { banned: false, reason: '', expiresAt: null });
 
   // unban
   r = await call('POST', '/api/admin/unban', { token, body: { uuid } });
   assert.ok(r.data.wasBanned);
   assert.ok(!(await admin.banCheck(env, uuid)).banned);
+  assert.strictEqual((await call('GET', `/api/ban-status?uuid=${uuid}`)).data.banned, false);
   assert.ok((await call('GET', `/v1/cosmetics?uuids=${uuid}`)).data[uuid], 'shown again');
 
   // kick (a live room is told), reset with a lock

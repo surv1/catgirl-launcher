@@ -877,3 +877,11 @@ body.perf .icard, body.perf .ibox, body.perf .item-card { background-color: rgba
 .admin-overlay.hidden { display: none; }
 .admin-overlay #adminRoot { max-width: 1280px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
 @keyframes adminIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Banned from Voidscar (shown when a launch is refused) */
+.ban-box h3 { color: #fb7185; }
+.ban-box .ban-who { margin: -6px 0 16px; color: var(--muted); }
+.ban-box .ban-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ban-box .ban-row span { color: var(--muted); }
+.ban-box .ban-row b { font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ban-box .ban-note { margin: 14px 0 6px; color: var(--muted); font-size: 13px; }

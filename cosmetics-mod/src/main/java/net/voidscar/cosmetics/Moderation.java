@@ -16,8 +16,13 @@ import java.nio.file.Files;
  *
  *  - Kick: you're disconnected from the server you're on (singleplayer: the game closes), and a
  *    Voidscar screen says why.
- *  - Ban: the same, plus the ban is kept in config/voidscar-ban.json until it ends, and the mod makes
- *    no connection to Voidscar services meanwhile (the service refuses them anyway).
+ *  - Ban: you're taken out of any server or world and the game locks to VoidscarBannedScreen (the
+ *    reason, a countdown, and Quit Game) until the ban ends. Nothing gets past it: the screen can't
+ *    be closed, any other screen that opens is replaced by it within a tick, and joining a server or
+ *    opening a world is refused (ConnectScreenMixin, WorldOpenFlowsMixin). The ban is kept in
+ *    config/voidscar-ban.json so it holds offline too, and checked with the service
+ *    (GET /api/ban-status) at startup, on the title screen, before every join or world, and every few
+ *    minutes; a ban that's lifted or ends lets you straight back in.
  *
  * Messages arrive on the live connection's own thread; everything that touches the game runs on the
  * game thread.
@@ -33,6 +38,74 @@ final class Moderation {
     private static volatile Notice pending = null;   // a screen to show once the disconnect is done
     private static long pendingSince = 0;
     private static volatile long lastNotice = 0;      // the message and the close code both arrive: act once
+    private static final String DEFAULT_API = "https://api.catgirlclient.lol";
+    private static final java.net.http.HttpClient HTTP = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(6)).build();
+    private static final java.util.concurrent.atomic.AtomicBoolean CHECKING = new java.util.concurrent.atomic.AtomicBoolean();
+    private static volatile long lastCheck = 0;
+    private static volatile long liveBanAt = 0; // a ban just came over the live link: an answer cached before it can't undo it
+
+    static String reason() { return banReason; }
+    /** When the ban ends (ms), 0 if it's permanent, -1 if not banned. */
+    static long until() { return bannedUntil; }
+
+    /**
+     * Asks the service whether you're banned (background thread; at most every 5 seconds unless
+     * forced). Banned: locks the game. Not banned: forgets any saved ban and lets you back in. No
+     * answer (offline): keeps whatever was known.
+     */
+    static void check(boolean force) {
+        long now = System.currentTimeMillis();
+        if (!force && now - lastCheck < 5000) return;
+        if (!CHECKING.compareAndSet(false, true)) return;
+        lastCheck = now;
+        java.util.UUID me;
+        try { me = Minecraft.getInstance().getUser().getProfileId(); } catch (Exception e) { me = Cosmetics.mine(); }
+        if (me == null) { CHECKING.set(false); return; }
+        String api = Cosmetics.api() == null || Cosmetics.api().isEmpty() ? DEFAULT_API : Cosmetics.api();
+        java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(api + "/api/ban-status?uuid=" + me.toString().replace("-", "")))
+            .timeout(java.time.Duration.ofSeconds(8)).header("User-Agent", "VoidscarCosmetics").GET().build();
+        HTTP.sendAsync(req, java.net.http.HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+            try {
+                if (err != null || res.statusCode() != 200) return;
+                JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+                if (o.has("banned") && o.get("banned").getAsBoolean()) {
+                    String why = o.has("reason") && !o.get("reason").getAsString().isBlank() ? o.get("reason").getAsString() : "No reason given";
+                    long until = o.has("expiresAt") && !o.get("expiresAt").isJsonNull() ? o.get("expiresAt").getAsLong() : 0;
+                    banReason = why;
+                    bannedUntil = Math.max(0, until);
+                    save(why, Math.max(0, until));
+                    Minecraft.getInstance().execute(Moderation::lock);
+                } else if (bannedUntil >= 0 && System.currentTimeMillis() - liveBanAt > 60_000) {
+                    bannedUntil = -1; banReason = "";
+                    if (file != null) file.delete();
+                    VoidscarCosmetics.LOG.info("[Voidscar] Your Voidscar ban has been lifted");
+                }
+            } catch (Exception ignored) {
+                // a bad answer: keep what we knew
+            } finally {
+                CHECKING.set(false);
+            }
+        });
+    }
+
+    /** Before joining a server or opening a world: true = refuse it (you're banned). Asks the service again too. */
+    static boolean refusePlay() {
+        check(true);
+        if (!banned()) return false;
+        Minecraft.getInstance().execute(Moderation::lock);
+        return true;
+    }
+
+    /** Game thread: out of any world or server, and onto the locked screen. */
+    static void lock() {
+        if (!banned()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            VoidscarCosmetics.LOG.info("[Voidscar] Banned from Voidscar: leaving the world");
+            mc.disconnectFromWorld(Component.literal("Banned from Voidscar: " + banReason));
+        }
+        if (!(mc.screen instanceof VoidscarBannedScreen)) mc.setScreen(new VoidscarBannedScreen());
+    }
 
     static void init() {
         file = FabricLoader.getInstance().getConfigDir().resolve("voidscar-ban.json").toFile();
@@ -52,7 +125,7 @@ final class Moderation {
      * pass, so any ban has ended). Neither (offline, say) leaves a saved ban as it is.
      */
     static void fromLauncher(String reason, long until, boolean isBanned, boolean freshPass) {
-        if (isBanned) { banReason = reason; bannedUntil = Math.max(0, until); Io.run(() -> save(reason, Math.max(0, until))); }
+        if (isBanned) { banReason = reason; bannedUntil = Math.max(0, until); Io.run(() -> save(reason, Math.max(0, until))); Minecraft.getInstance().execute(Moderation::lock); }
         else if (freshPass && bannedUntil >= 0) { bannedUntil = -1; banReason = ""; if (file != null) Io.run(() -> file.delete()); }
     }
 
@@ -67,7 +140,13 @@ final class Moderation {
             bannedUntil = Math.max(0, until);
             Io.run(() -> save(why, Math.max(0, until)));
         }
-        Notice n = new Notice(ban, why, Math.max(0, until));
+        if (ban) {
+            liveBanAt = now;
+            Minecraft.getInstance().execute(Moderation::lock);
+            check(true); // the exact end time (the close code alone doesn't carry it)
+            return;
+        }
+        Notice n = new Notice(false, why, 0);
         Minecraft.getInstance().execute(() -> act(n));
     }
 
@@ -92,6 +171,10 @@ final class Moderation {
     /** Every client tick: once the disconnect has happened, show our screen. */
     static void tick(Minecraft mc) {
         if (VoidscarCosmetics.TESTING) testTrigger();
+        // banned: whatever happened (a screen opened, a world loaded), back to the locked screen
+        if (banned() && (mc.level != null || !(mc.screen instanceof VoidscarBannedScreen)) && mc.getOverlay() == null) lock();
+        // and ask again every few minutes, so a ban made while the live link was down still lands
+        if (System.currentTimeMillis() - lastCheck > (banned() ? 60_000 : 300_000)) check(false);
         Notice n = pending;
         if (n == null) return;
         boolean gone = mc.level == null && (mc.screen == null || mc.screen instanceof DisconnectedScreen);
