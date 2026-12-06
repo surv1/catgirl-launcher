@@ -72,6 +72,7 @@ realmsNotifications:false
 EOF
 [ -f "$HERE/$SCENARIO.options" ] && cat "$HERE/$SCENARIO.options" >> options.txt
 { [ "$SCENARIO" = crowd ] || [ "$SCENARIO" = emotes ]; } && CLIENT_PROPS="-Dvoidscar.bench=true -Dvoidscar.perf=true"
+[ "$SCENARIO" = fur ] && CLIENT_PROPS="-Dvoidscar.debugTail=true"
 [ -f "$HERE/$SCENARIO.pre.sh" ] && source "$HERE/$SCENARIO.pre.sh"   # anything a test needs in the game folder first
 export LIBGL_ALWAYS_SOFTWARE=1
 Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
