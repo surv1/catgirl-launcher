@@ -45,7 +45,8 @@ async def room(ws):
         while True:
             await asyncio.sleep(3)
             n += 1
-            await ws.send(json.dumps({"t": "emote", "u": ALEX, "n": "Alex", "id": "wave" if n % 2 else "backflip", "at": int(time.time() * 1000)}))
+            # no name for Alex here: the game has to find him by name over HTTP first
+            await ws.send(json.dumps({"t": "emote", "u": ALEX, "id": "wave" if n % 2 else "backflip", "at": int(time.time() * 1000)}))
             await ws.send(json.dumps({"t": "emote", "u": STEVE, "n": "Steve", "id": "crimson-salute" if n % 2 else "wave", "at": int(time.time() * 1000)}))
             log('LIVE sent emotes', n)
     task = asyncio.create_task(talk())
