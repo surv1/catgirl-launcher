@@ -1,0 +1,2 @@
+[01:07:15] [Render thread/INFO]: [Voidscar] Banned from Voidscar: leaving the world
+[01:07:15] [Render thread/INFO]: [Voidscar] widget "Quit Game" 245 231 150 20
