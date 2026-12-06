@@ -64,7 +64,17 @@ export interface Clip {
 
 export interface Colors { primary: Hex; accent: Hex; bloom: number /* 0..100 */ }
 
-export interface Style { id: string; name: string; about: string; colors?: Partial<{ color: Hex; second: Hex }> }
+export interface Style { id: string; name: string; about: string; colors?: Partial<{ color: Hex; second: Hex }>; mesh?: Mesh }
+
+/** A voxel accessory (shared/accessories/*.json): cubes in model pixels on the item's bone, y down. */
+export interface Mesh {
+  cubes: readonly {
+    from: readonly [number, number, number]; to: readonly [number, number, number];
+    color: 'primary' | 'second' | Hex; shade?: number; glow?: boolean;
+    rotate?: { axis: 'x' | 'y' | 'z'; angle: number; origin: readonly [number, number, number] };
+  }[];
+  sway?: { axis: 'x' | 'y' | 'z'; degrees: number; speed: number; origin: readonly [number, number, number] };
+}
 
 export interface Item {
   id: string;
@@ -191,6 +201,17 @@ export const SCHEMA = /* @data-start */ {
       ],
       presets: { color: ['#0d0a16', '#1a1524', '#2e2442', '#f8fafc', '#7f1d1d', '#4c1d95'], second: ['#c026d3', '#a855f7', '#f43f5e', '#22d3ee', '#34d399', '#fbbf24'] },
     },
+    // Voxel accessories: their styles are the files in shared/accessories (filled in by tools/build-schema.js)
+    {
+      id: 'headwear', label: 'Headwear', tab: 'head', bone: 'head', color: '#2a2236', second: ['second', 'Detail', '#f9a8d4'],
+      styles: [],
+      presets: { color: ['#2a2236', '#1f1a2b', '#f8fafc', '#ea7a2c', '#9333ea', '#0f172a'], second: ['#f9a8d4', '#c026d3', '#22d3ee', '#facc15', '#f43f5e', '#f8fafc'] },
+    },
+    {
+      id: 'back', label: 'Back', tab: 'wings', bone: 'body', color: '#3b2f4f', second: ['second', 'Detail', '#a855f7'],
+      styles: [],
+      presets: { color: ['#3b2f4f', '#ea7a2c', '#1f1a2b', '#f8fafc', '#14532d', '#7c2d12'], second: ['#a855f7', '#fdf4e7', '#22d3ee', '#facc15', '#f43f5e', '#34d399'] },
+    },
   ],
 
   walks: [
@@ -274,140 +295,9 @@ export const SCHEMA = /* @data-start */ {
     },
   ],
 
-  emotes: [
-    {
-      id: 'void-rift-summon', name: 'Void Rift Summon', about: 'Raise both hands and tear open a rift at your feet', icon: '◈',
-      defaults: { primary: '#9333ea', accent: '#c026d3', bloom: 90 }, blend: 0.25, cancelOnMove: true, sound: { volume: 1, repeat: false },
-      clip: {
-        length: 3.2, loop: false, pivot: 24, look: 0.2,
-        tracks: {
-          root: [[0, 0], [0.2, -6], [0.45, -8, 0, 0, 0, -1], [0.6, 6, 0, 0, 0, 1], [0.85, 4, 0, 0, 0, 0.5], [1, 0]],
-          head: [[0, 0], [0.2, -22], [0.45, -28], [0.6, 18], [0.85, 12], [1, 0]],
-          rightArm: [[0, 0, 0, 3], [0.2, -150, 0, -22], [0.45, -170, 0, -12], [0.6, -40, 0, 36], [0.85, -30, 0, 40], [1, 0, 0, 3]],
-          leftArm: [[0, 0, 0, -3], [0.2, -150, 0, 22], [0.45, -170, 0, 12], [0.6, -40, 0, -36], [0.85, -30, 0, -40], [1, 0, 0, -3]],
-        },
-        fx: [
-          { at: 0.25, kind: 'rise', color: 'accent', count: 18, height: 30, spread: 4 },
-          { at: 0.58, kind: 'ring', color: 'primary', count: 36, height: 0, spread: 18 },
-          { at: 0.6, kind: 'burst', color: 'accent', count: 24, height: 2, spread: 10 },
-          { at: 0.72, kind: 'ring', color: 'accent', count: 28, height: 1, spread: 24 },
-        ],
-      },
-    },
-    {
-      id: 'shadow-meditation', name: 'Shadow Meditation', about: 'Float cross-legged while shadow motes rise', icon: '☾',
-      defaults: { primary: '#2e2442', accent: '#a855f7', bloom: 65 }, blend: 0.6, cancelOnMove: true, sound: { volume: 0.55, repeat: true },
-      clip: {
-        length: 4, loop: true, pivot: 24, look: 0.15,
-        tracks: {
-          root: [[0, 0, 0, 0, 0, 7], [0.5, 0, 0, 0, 0, 5.5], [1, 0, 0, 0, 0, 7]],
-          body: [[0, 4], [0.5, 2], [1, 4]],
-          head: [[0, 14], [0.5, 10], [1, 14]],
-          rightArm: [[0, -42, 0, 18], [0.5, -46, 0, 16], [1, -42, 0, 18]],
-          leftArm: [[0, -42, 0, -18], [0.5, -46, 0, -16], [1, -42, 0, -18]],
-          rightLeg: [[0, -88, 28, 0], [1, -88, 28, 0]],
-          leftLeg: [[0, -88, -28, 0], [1, -88, -28, 0]],
-        },
-        fx: [
-          { at: 0.1, kind: 'rise', color: 'accent', count: 6, height: 2, spread: 10 },
-          { at: 0.6, kind: 'rise', color: 'primary', count: 6, height: 2, spread: 10 },
-        ],
-      },
-    },
-    {
-      id: 'crimson-salute', name: 'Crimson Salute', about: 'A sharp salute that throws crimson sparks', icon: '✦',
-      defaults: { primary: '#f43f5e', accent: '#fb7185', bloom: 75 }, blend: 0.2, cancelOnMove: false, sound: { volume: 0.9, repeat: false },
-      clip: {
-        length: 1.8, loop: false, pivot: 24, look: 0.4,
-        tracks: {
-          root: [[0, 0], [0.15, -2], [0.8, -2], [1, 0]],
-          head: [[0, 0], [0.15, -6], [0.8, -6], [1, 0]],
-          rightArm: [[0, 0, 0, 3], [0.18, -128, -22, -38], [0.3, -132, -22, -40], [0.78, -132, -22, -40], [1, 0, 0, 3]],
-          leftArm: [[0, 0, 0, -3], [0.18, 4, 0, -2], [0.8, 4, 0, -2], [1, 0, 0, -3]],
-        },
-        fx: [{ at: 0.2, kind: 'burst', color: 'primary', count: 16, height: 27, spread: 4 }],
-      },
-    },
-    {
-      id: 'backflip', name: 'Backflip', about: 'Crouch, launch, tuck and land', icon: '↺',
-      defaults: { primary: '#c026d3', accent: '#9333ea', bloom: 50 }, blend: 0.12, cancelOnMove: false, sound: { volume: 0.85, repeat: false },
-      clip: {
-        length: 1.15, loop: false, pivot: 12, look: 0,
-        tracks: {
-          root: [[0, 0], [0.14, 6, 0, 0, 0, 2], [0.26, -25, 0, 0, 0, -5], [0.5, -180, 0, 0, 0, -12], [0.74, -315, 0, 0, 0, -6], [0.88, -360, 0, 0, 0, 1.5], [1, -360]],
-          head: [[0, 0], [0.14, 12], [0.26, -15], [0.5, 25], [0.74, 10], [0.88, 8], [1, 0]],
-          rightArm: [[0, 0, 0, 3], [0.14, 40, 0, 6], [0.26, -170, 0, -12], [0.5, -50, 0, 20], [0.74, -40, 0, 20], [0.88, -20, 0, 30], [1, 0, 0, 3]],
-          leftArm: [[0, 0, 0, -3], [0.14, 40, 0, -6], [0.26, -170, 0, 12], [0.5, -50, 0, -20], [0.74, -40, 0, -20], [0.88, -20, 0, -30], [1, 0, 0, -3]],
-          rightLeg: [[0, 0], [0.14, -20], [0.26, 8], [0.5, -95], [0.74, -40], [0.88, -18], [1, 0]],
-          leftLeg: [[0, 0], [0.14, -20], [0.26, 8], [0.5, -95], [0.74, -40], [0.88, -18], [1, 0]],
-        },
-        fx: [
-          { at: 0.25, kind: 'smoke', color: 'dark', count: 8, height: 0, spread: 6 },
-          { at: 0.88, kind: 'ring', color: 'primary', count: 16, height: 0, spread: 10 },
-        ],
-      },
-    },
-    {
-      id: 'wave', name: 'Wave', about: 'A friendly wave', icon: '✋',
-      defaults: { primary: '#a855f7', accent: '#c084fc', bloom: 30 }, blend: 0.2, cancelOnMove: false, sound: { volume: 0.7, repeat: false },
-      clip: {
-        length: 2.2, loop: false, pivot: 24, look: 0.8,
-        tracks: {
-          body: [[0, 0], [0.15, 0, -4], [0.85, 0, -4], [1, 0]],
-          head: [[0, 0], [0.15, 0, 0, -6], [0.85, 0, 0, -6], [1, 0]],
-          rightArm: [[0, 0, 0, 3], [0.15, -160, 0, -14], [0.27, -160, 0, -36], [0.39, -160, 0, -10], [0.51, -160, 0, -36], [0.63, -160, 0, -10], [0.75, -160, 0, -34], [0.86, -160, 0, -14], [1, 0, 0, 3]],
-        },
-        fx: [],
-      },
-    },
-    {
-      id: 'breakdance', name: 'Breakdance', about: 'Drop low and spin, arms out, legs kicking', icon: '✺',
-      defaults: { primary: '#c026d3', accent: '#22d3ee', bloom: 55 }, blend: 0.25, cancelOnMove: true, sound: { volume: 0.75, repeat: true },
-      clip: {
-        length: 2.4, loop: true, pivot: 24, look: 0, ease: 'linear',
-        tracks: {
-          root: [[0, 0, 0, 0, 0, 4], [0.25, 0, 180, 0, 0, 5], [0.5, 0, 360, 0, 0, 4], [0.75, 0, 540, 0, 0, 5], [1, 0, 720, 0, 0, 4]],
-          body: [[0, 10, 0, 6], [0.25, 14, 0, -6], [0.5, 10, 0, 6], [0.75, 14, 0, -6], [1, 10, 0, 6]],
-          head: [[0, -6], [0.5, -2], [1, -6]],
-          rightArm: [[0, -10, 0, 95], [0.25, -40, 0, 80], [0.5, -10, 0, 95], [0.75, -40, 0, 80], [1, -10, 0, 95]],
-          leftArm: [[0, -40, 0, -80], [0.25, -10, 0, -95], [0.5, -40, 0, -80], [0.75, -10, 0, -95], [1, -40, 0, -80]],
-          rightLeg: [[0, -70, 0, 10], [0.25, 30, 0, 4], [0.5, -70, 0, 10], [0.75, 30, 0, 4], [1, -70, 0, 10]],
-          leftLeg: [[0, 30, 0, -4], [0.25, -70, 0, -10], [0.5, 30, 0, -4], [0.75, -70, 0, -10], [1, 30, 0, -4]],
-        },
-        fx: [{ at: 0.05, kind: 'ring', color: 'accent', count: 14, height: 0, spread: 9 }, { at: 0.55, kind: 'ring', color: 'primary', count: 14, height: 0, spread: 9 }],
-      },
-    },
-    {
-      id: 'sit', name: 'Sit', about: 'Sit down and lean back on your hands', icon: '◒',
-      defaults: { primary: '#a855f7', accent: '#c084fc', bloom: 20 }, blend: 0.45, cancelOnMove: true, sound: { volume: 0.6, repeat: false },
-      clip: {
-        length: 4, loop: true, pivot: 24, look: 0.9,
-        tracks: {
-          root: [[0, 0, 0, 0, 0, 10], [0.5, 0, 0, 0, 0, 10.2], [1, 0, 0, 0, 0, 10]],
-          body: [[0, -6], [0.5, -7], [1, -6]],
-          rightArm: [[0, 28, 0, 12], [0.5, 30, 0, 12], [1, 28, 0, 12]],
-          leftArm: [[0, 28, 0, -12], [0.5, 30, 0, -12], [1, 28, 0, -12]],
-          rightLeg: [[0, -88, 8], [1, -88, 8]],
-          leftLeg: [[0, -88, -8], [1, -88, -8]],
-        },
-        fx: [],
-      },
-    },
-    {
-      id: 'facepalm', name: 'Facepalm', about: 'Hand to face, head shaking slowly', icon: '☹',
-      defaults: { primary: '#9333ea', accent: '#c026d3', bloom: 10 }, blend: 0.18, cancelOnMove: false, sound: { volume: 0.8, repeat: false },
-      clip: {
-        length: 2, loop: false, pivot: 24, look: 0.3,
-        tracks: {
-          root: [[0, 0], [0.2, 3], [0.82, 3], [1, 0]],
-          head: [[0, 0], [0.2, 22], [0.4, 22, -8], [0.55, 22, 8], [0.7, 22, -6], [0.82, 22], [1, 0]],
-          rightArm: [[0, 0, 0, 3], [0.2, -118, 0, -38], [0.82, -118, 0, -38], [1, 0, 0, 3]],
-          leftArm: [[0, 0, 0, -3], [0.2, 6, 0, -6], [0.82, 6, 0, -6], [1, 0, 0, -3]],
-        },
-        fx: [],
-      },
-    },
-  ],
+  // Emotes are files: shared/emotes/<id>.animation.json (Bedrock / Blockbench layout, plus a
+  // "voidscar" block). tools/build-schema.js reads them all into this list; see tools/emote-files.js.
+  emotes: [],
 
   wheel: { slots: 8, defaults: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', 'breakdance', 'sit', 'facepalm'], key: 'B' },
   live: { path: '/v1/live', heartbeatSeconds: 25, maxEmotesPerMinute: 20 },

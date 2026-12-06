@@ -59,7 +59,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         // one submit for everything on the head, one for everything on the body, one for the aura:
         // each is a pooled Job (no lambda, no new object per frame)
-        if ((crown.on() || horns.on() || visor.on()) && model.head.visible) {
+        if ((crown.on() || horns.on() || visor.on() || look.headwear().on()) && model.head.visible) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
             model.head.translateAndRotate(poses);
@@ -68,7 +68,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             out.submitCustomGeometry(poses, TYPE, hj);
             poses.popPose();
         }
-        boolean body = model.body.visible && (cloak.on() || scarf.on() || wings.on());
+        boolean body = model.body.visible && (cloak.on() || scarf.on() || wings.on() || look.back().on());
         if (body) {
             poses.pushPose();
             model.root().translateAndRotate(poses);
@@ -159,6 +159,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                         if (crown.style() == 1) halo(g, c, t + (seed % 60));
                         else crown(g, c, glowc(SCAR, crown.glow()), t + (seed % 60));
                     }
+                    Cosmetics.Part hw = l.headwear();
+                    if (hw.on() && hw.style() < Accessories.HEADWEAR.length)
+                        accessory(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), Accessories.HEADWEAR[hw.style()], hw, t + (seed % 70));
                 }
                 case BODY -> {
                     Cosmetics.Part cloak = l.cloak(), scarf = l.scarf(), wings = l.wings();
@@ -168,6 +171,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                         scarf.style(), scarf.color(), scarf.second(), scarf.glow(), t + (seed % 50), walk, sway);
                     if (wings.on()) wings(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay),
                         wings.color(), wings.glow(), wings.style() == 1, t + (seed % 90));
+                    Cosmetics.Part bk = l.back();
+                    if (bk.on() && bk.style() < Accessories.BACK.length)
+                        accessory(Mesh.get(0, pose, vc, light, overlay), Mesh.get(1, pose, vc, FULL_BRIGHT, overlay), Accessories.BACK[bk.style()], bk, t + (seed % 70));
                 }
                 case AURA -> {
                     Cosmetics.Part aura = l.aura();
@@ -468,6 +474,34 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         return out;
     }
 
+    // ---- Voxel accessories (shared/accessories/*.json): the studio's accessory() draws the same cubes
+    private static void rot(Mesh m, int axis, float rad) {
+        m.p.rotate(axis == 0 ? Q.rotationX(rad) : axis == 1 ? Q.rotationY(rad) : Q.rotationZ(rad));
+    }
+
+    private static void accessory(Mesh m, Mesh glow, Accessories.Mesh mesh, Cosmetics.Part p, float t) {
+        if (mesh.swayAxis() >= 0 && mesh.swayRad() != 0) {
+            float a = mesh.swayRad() * (float) Math.sin(t * mesh.swaySpeed());
+            m.p.translate(mesh.sx(), mesh.sy(), mesh.sz());
+            rot(m, mesh.swayAxis(), a);
+            m.p.translate(-mesh.sx(), -mesh.sy(), -mesh.sz());
+        }
+        m.save(2);
+        for (Accessories.Cube c : mesh.cubes()) {
+            int col = c.colorKind() == 0 ? p.color() : c.colorKind() == 1 ? p.second() : c.rgb();
+            if (c.shade() != 1F) col = shade(col, c.shade());
+            Mesh into = m;
+            if (c.glow()) { col = glowc(col, p.glow()); glow.from(m, 2); into = glow; }
+            if (c.rotAxis() >= 0) {
+                into.p.translate(c.ox(), c.oy(), c.oz());
+                rot(into, c.rotAxis(), c.rotRad());
+                into.p.translate(-c.ox(), -c.oy(), -c.oz());
+            }
+            into.box(col, c.x0(), c.y0(), c.z0(), c.x1(), c.y1(), c.z1());
+            m.load(2);
+        }
+    }
+
     private static void wings(Mesh m, Mesh glow, int color, float g, boolean fallen, float t) {
         int vein = glowc(SCAR, g);
         float flap = fallen ? (float) Math.sin(t * 0.09F) * 0.12F : (float) Math.sin(t * 0.12F) * 0.15F;
@@ -618,7 +652,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         private static final float[][] C = new float[8][3];
         private static final float[][] SLAB_F = new float[16][3], SLAB_K = new float[16][3];
         private static float[] set(float[] v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; return v; }
-        private final PoseStack.Pose[] slots = new PoseStack.Pose[2];
+        private final PoseStack.Pose[] slots = new PoseStack.Pose[3];
 
         /** Remembers the current pose in slot k (0 or 1). */
         void save(int k) {

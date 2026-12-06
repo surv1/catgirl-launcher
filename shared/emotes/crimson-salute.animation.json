@@ -1,0 +1,74 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.crimson-salute": {
+      "loop": false,
+      "animation_length": 1.8,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.27": [-2, 0, 0],
+            "1.44": [-2, 0, 0],
+            "1.8": [0, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.27": [-6, 0, 0],
+            "1.44": [-6, 0, 0],
+            "1.8": [0, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.324": [-128, -22, -38],
+            "0.54": [-132, -22, -40],
+            "1.404": [-132, -22, -40],
+            "1.8": [0, 0, 3]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [0, 0, -3],
+            "0.324": [4, 0, -2],
+            "1.44": [4, 0, -2],
+            "1.8": [0, 0, -3]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "crimson-salute",
+    "name": "Crimson Salute",
+    "about": "A sharp salute that throws crimson sparks",
+    "icon": "✦",
+    "defaults": {
+      "primary": "#f43f5e",
+      "accent": "#fb7185",
+      "bloom": 75
+    },
+    "blend": 0.2,
+    "cancelOnMove": false,
+    "sound": {
+      "volume": 0.9,
+      "repeat": false
+    },
+    "order": 3,
+    "pivot": 24,
+    "look": 0.4,
+    "fx": [
+      {
+        "at": 0.2,
+        "kind": "burst",
+        "color": "primary",
+        "count": 16,
+        "height": 27,
+        "spread": 4
+      }
+    ]
+  }
+}

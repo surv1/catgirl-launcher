@@ -70,5 +70,77 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "emote.applause": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/applause",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.shrug": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/shrug",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.courtly-bow": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/courtly-bow",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.victory-cheer": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/victory-cheer",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.dab": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/dab",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.point": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/point",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.ponder": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/ponder",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "emote.jumping-jacks": {
+    "subtitle": "subtitles.voidscar.emote",
+    "sounds": [
+      {
+        "name": "voidscar:emote/jumping-jacks",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

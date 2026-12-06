@@ -106,6 +106,7 @@ final class Draw {
         private final boolean bold, menuFont;
         private String text = null;
         private Component comp = null;
+        private net.minecraft.util.FormattedCharSequence seq = null; // what drawString wants, made once per text
         private int width = 0;
         Label(boolean bold, boolean menuFont) { this.bold = bold; this.menuFont = menuFont; }
         Label(String s, boolean bold) { this(bold, true); set(s); }
@@ -121,12 +122,13 @@ final class Draw {
             if (comp != null) return;
             String s = text == null ? "" : text;
             comp = menuFont ? outfit(s, bold) : (bold ? Component.literal(s).withStyle(st -> st.withBold(true)) : Component.literal(s));
+            seq = comp.getVisualOrderText();
             width = font().width(comp);
         }
         String text() { return text; }
         Component comp() { build(); return comp; }
         int width() { build(); return width; }
-        void draw(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), comp, x, y, color, false); }
-        void drawShadow(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), comp, x, y, color, true); }
+        void draw(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), seq, x, y, color, false); }
+        void drawShadow(GuiGraphics g, int x, int y, int color) { build(); g.drawString(font(), seq, x, y, color, true); }
     }
 }

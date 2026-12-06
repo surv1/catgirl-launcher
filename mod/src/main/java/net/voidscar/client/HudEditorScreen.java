@@ -71,8 +71,9 @@ final class HudEditorScreen extends Screen {
                 // its name, where it is and how big, in a small glass tag beside it
                 int pct = Math.round(m.scale * 100);
                 if (x != lastRx || y != lastRy || pct != lastRs) { lastRx = x; lastRy = y; lastRs = pct; READOUT.set("x " + x + "   y " + y + "   " + pct + "%"); }
-                int tw = m.name.width() + READOUT.width() + 22, ty = y > 22 ? y - 20 : y + h + 6;
-                int tx = Math.max(2, Math.min(width - tw - 2, x - 2));
+                // beside it (right, or left if there's no room), so it never covers another piece
+                int tw = m.name.width() + READOUT.width() + 22, ty = Math.max(2, Math.min(height - 17, y + (h - 15) / 2));
+                int tx = x + w + 8 + tw <= width ? x + w + 8 : Math.max(2, x - tw - 8);
                 Draw.round(g, tx, ty, tw, 15, 5, Draw.fade(Draw.GLASS, k));
                 m.name.draw(g, tx + 7, ty + 4, Draw.fade(Draw.TEXT, k));
                 READOUT.draw(g, tx + 15 + m.name.width(), ty + 4, Draw.fade(Draw.SUB, k));

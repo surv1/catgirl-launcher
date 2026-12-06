@@ -92,6 +92,11 @@ export function clean(input) {
   if (w && typeof w === 'object') out.walk = { style: WALK_IDS.includes(w.style) ? w.style : 'default', color: color(w.color, '#9333ea'), accent: color(w.accent, '#c026d3'), glow: glowOf(w.glow, 60) };
   const e = input.emotes;
   if (e && typeof e === 'object') out.emotes = { color: color(e.color, '#9333ea'), accent: color(e.accent, '#c026d3'), glow: glowOf(e.glow, 75) };
+  // a skin just put on in the launcher, until every game catches up: only Mojang's own skin links
+  const sk = input.skin;
+  if (sk && typeof sk === 'object' && /^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]{16,128}$/.test(sk.url || '')) {
+    out.skin = { url: sk.url.replace(/^http:/, 'https:'), slim: !!sk.slim };
+  }
   return out;
 }
 function glowOf(v, d) {

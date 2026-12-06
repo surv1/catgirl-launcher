@@ -16,7 +16,7 @@ import org.lwjgl.glfw.GLFW;
  * (a slight overshoot as it lands) and an exponential fade, both on System.nanoTime().
  */
 final class MenuScreen extends Screen {
-    static final int W = 420, H = 280, HEAD = 44, ROW = 60, ROW_GAP = 4, FOOT = 46, SIDE = 10;
+    static final int W = 420, H = 280, HEAD = 44, ROW = 56, ROW_GAP = 3, FOOT = 46, SIDE = 10;
 
     private final Spring scale = new Spring(0.94F, 260F, 0.72F);
     private final Smooth alpha = new Smooth(0);
@@ -48,7 +48,7 @@ final class MenuScreen extends Screen {
     private float fit() { return Math.min(1F, Math.min((width - 12F) / W, (height - 12F) / H)); }
     private float lx(double mx, float s) { return (float) ((mx - width / 2.0) / s + W / 2.0); }
     private float ly(double my, float s) { return (float) ((my - height / 2.0) / s + H / 2.0); }
-    private static int rowY(int i) { return HEAD + 8 + i * (ROW + ROW_GAP); }
+    private static int rowY(int i) { return HEAD + 6 + i * (ROW + ROW_GAP); }
     private static int[] rowBox(int i) { return new int[] {SIDE, rowY(i), W - SIDE * 2, ROW}; }
     private static int[] switchBox(int i) { int[] r = rowBox(i); return new int[] {r[0] + r[2] - 14 - 22, r[1] + (ROW - 12) / 2, 22, 12}; }
     private static int[] closeBox() { return new int[] {W - 36, 11, 22, 22}; }
@@ -59,7 +59,7 @@ final class MenuScreen extends Screen {
         int x = SIDE + 52;
         Module m = Settings.ALL[row];
         for (int j = 0; j < opt; j++) x += m.options[j].label.width() + 16 + 4;
-        return new int[] {x, rowY(row) + 37, m.options[opt].label.width() + 16, 14};
+        return new int[] {x, rowY(row) + 35, m.options[opt].label.width() + 16, 14};
     }
     private static boolean in(float x, float y, int[] b) { return x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]; }
 
@@ -155,13 +155,13 @@ final class MenuScreen extends Screen {
         if (hv > 0.01F) Draw.round(g, r[0], r[1], r[2], r[3], 6, Draw.fade(Draw.alpha(0xFFFFFF, Math.round(0x0C * hv)), k));
 
         // icon tile: amethyst when on
-        int tx = r[0] + 10, ty = r[1] + 14;
+        int tx = r[0] + 10, ty = r[1] + 13;
         Draw.round(g, tx, ty, 30, 30, 6, Draw.fade(Draw.mix(0x14FFFFFF, Draw.alpha(Draw.ACCENT, 0x40), on), k));
         Icons.draw(g, m.icon, tx + 7, ty + 7, 16, Draw.fade(Draw.mix(Draw.SUB, 0xFFDDD6FE, on), k));
 
         // name, what it is, its options
-        m.name.draw(g, r[0] + 52, r[1] + 11, Draw.fade(Draw.TEXT, k));
-        m.sub.draw(g, r[0] + 52, r[1] + 23, Draw.fade(Draw.SUB, k));
+        m.name.draw(g, r[0] + 52, r[1] + 9, Draw.fade(Draw.TEXT, k));
+        m.sub.draw(g, r[0] + 52, r[1] + 21, Draw.fade(Draw.SUB, k));
         for (int j = 0; j < m.options.length; j++) chip(g, m.options[j], chipBox(i, j), chipHover[i][j], x, y, k * (0.45F + 0.55F * on));
 
         // live value, then the switch
@@ -184,7 +184,7 @@ final class MenuScreen extends Screen {
         float h = hover.value(), on = o.anim.value();
         Draw.round(g, b[0], b[1], b[2], b[3], 6, Draw.fade(Draw.mix(Draw.alpha(0xFFFFFF, 0x0C + Math.round(0x0C * h)), Draw.alpha(Draw.ACCENT, 0x38 + Math.round(0x18 * h)), on), k));
         Draw.ring(g, b[0], b[1], b[2], b[3], 6, Draw.fade(Draw.mix(0x1FFFFFFF, Draw.alpha(Draw.ACCENT, 0xA0), on), k));
-        o.label.draw(g, b[0] + 8, b[1] + 3, Draw.fade(Draw.mix(Draw.SUB, Draw.TEXT, Math.max(on, h * 0.6F)), k));
+        o.label.draw(g, b[0] + 8, b[1] + 2, Draw.fade(Draw.mix(Draw.SUB, Draw.TEXT, Math.max(on, h * 0.6F)), k));
     }
 
     private static void button(GuiGraphics g, int[] b, int icon, Draw.Label label, boolean primary, Smooth hover, float x, float y, float k) {

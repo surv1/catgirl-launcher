@@ -245,7 +245,7 @@ function dropOldGameEdits(gameDir) {
 
 // What the in-game mod reads: <game>/config/voidscar-cosmetics.json. The mod watches this file,
 // so changes show up while you're playing.
-function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSounds = true } = {}) {
+function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSounds = true, skin = null } = {}) {
   const f = path.join(gameDir, 'config', 'voidscar-cosmetics.json');
   try { fs.unlinkSync(path.join(gameDir, 'config', 'catgirl-cosmetics.json')); } catch { /* not there */ }
   fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -258,6 +258,8 @@ function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSou
   const live = uuid && !ban ? livePasses.get(uuid) : null;
   fs.writeFileSync(f, JSON.stringify({
     api: api || '', uuid, showCapePictures: showCapePictures !== false, emoteSounds: emoteSounds !== false, items,
+    // a skin you just put on in the launcher: shown on you now, and shared with Voidscar players nearby
+    skin: skin && uuid ? { file: skin.file, slim: !!skin.slim, url: skin.url || '', at: skin.at } : null,
     live: live ? { url: live.url, token: live.token, expires: live.expires } : null,
     ban: ban ? { reason: ban.reason, until: ban.until } : null,
     wheelKey: SCHEMA.wheel.key,

@@ -1,0 +1,101 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.shadow-meditation": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "2.0": [0, 0, 0],
+            "4.0": [0, 0, 0]
+          },
+          "position": {
+            "0.0": [0, 7, 0],
+            "2.0": [0, 5.5, 0],
+            "4.0": [0, 7, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [4, 0, 0],
+            "2.0": [2, 0, 0],
+            "4.0": [4, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [14, 0, 0],
+            "2.0": [10, 0, 0],
+            "4.0": [14, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [-42, 0, 18],
+            "2.0": [-46, 0, 16],
+            "4.0": [-42, 0, 18]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [-42, 0, -18],
+            "2.0": [-46, 0, -16],
+            "4.0": [-42, 0, -18]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.0": [-88, 28, 0],
+            "4.0": [-88, 28, 0]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.0": [-88, -28, 0],
+            "4.0": [-88, -28, 0]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "shadow-meditation",
+    "name": "Shadow Meditation",
+    "about": "Float cross-legged while shadow motes rise",
+    "icon": "☾",
+    "defaults": {
+      "primary": "#2e2442",
+      "accent": "#a855f7",
+      "bloom": 65
+    },
+    "blend": 0.6,
+    "cancelOnMove": true,
+    "sound": {
+      "volume": 0.55,
+      "repeat": true
+    },
+    "order": 2,
+    "pivot": 24,
+    "look": 0.15,
+    "fx": [
+      {
+        "at": 0.1,
+        "kind": "rise",
+        "color": "accent",
+        "count": 6,
+        "height": 2,
+        "spread": 10
+      },
+      {
+        "at": 0.6,
+        "kind": "rise",
+        "color": "primary",
+        "count": 6,
+        "height": 2,
+        "spread": 10
+      }
+    ]
+  }
+}

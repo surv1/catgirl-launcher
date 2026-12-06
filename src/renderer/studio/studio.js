@@ -37,6 +37,7 @@ class Pose {
    same way. */
 export const WALKS = Object.fromEntries(SCHEMA.walks.map((w) => [w.id, w]));
 export const EMOTES = Object.fromEntries(SCHEMA.emotes.map((e) => [e.id, e]));
+const SCHEMA_ITEMS = Object.fromEntries(SCHEMA.items.map((it) => [it.id, it]));
 const D2R = Math.PI / 180;
 const smooth = (u) => u * u * (3 - 2 * u);
 const val = (k, j) => k[j] || 0;
@@ -217,6 +218,29 @@ function ring(V, color, r, n, w, glow) {
     V.p = saved;
   }
 }
+
+// Voxel accessories (shared/accessories/*.json): cubes on the bone, each primary, second or a fixed
+// colour, some glowing, some turned; the game draws the same list (CosmeticsLayer.accessory).
+const ROT = { x: rx, y: ry, z: rz };
+function accessory(V, it, mesh, t) {
+  if (!mesh) return;
+  const g = it.glow / 100, base = V.p.copy();
+  if (mesh.sway?.degrees) {
+    const o = mesh.sway.origin, a = (mesh.sway.degrees * Math.PI / 180) * Math.sin(t * mesh.sway.speed);
+    V.p.translate(o[0], o[1], o[2]).rotate(ROT[mesh.sway.axis](a)).translate(-o[0], -o[1], -o[2]);
+  }
+  const swayed = V.p.copy();
+  for (const c of mesh.cubes) {
+    let col = c.color === 'primary' ? hex(it.color) : c.color === 'second' ? hex(it.second) : hex(c.color);
+    if (c.shade !== undefined) col = shade(col, c.shade);
+    if (c.glow) col = glowc(col, g);
+    V.p = swayed.copy();
+    if (c.rotate) { const o = c.rotate.origin; V.p.translate(o[0], o[1], o[2]).rotate(ROT[c.rotate.axis](c.rotate.angle * Math.PI / 180)).translate(-o[0], -o[1], -o[2]); }
+    V.box(col, c.from[0], c.from[1], c.from[2], c.to[0], c.to[1], c.to[2], !!c.glow);
+  }
+  V.p = base;
+}
+const meshOf = (id, style) => SCHEMA_ITEMS[id]?.styles.find((s) => s.id === style)?.mesh;
 
 function horns(V, it, t) {
   const ram = it.style === 'ram', n = ram ? 9 : 7, g = it.glow / 100;
@@ -985,6 +1009,8 @@ export class Studio {
     if (it.visor?.on) visor(V.head, it.visor, t);
     if (it.horns?.on) horns(V.head, it.horns, t);
     if (it.crown?.on) crown(V.head, it.crown, t);
+    if (it.headwear?.on) accessory(V.head, it.headwear, meshOf('headwear', it.headwear.style), t);
+    if (it.back?.on) accessory(V.body, it.back, meshOf('back', it.back.style), t);
     if (it.cloak?.on) cloak(V.body, it.cloak, t, w, !!(it.cloak.custom && this.cape));
     if (it.scarf?.on) scarf(V.body, it.scarf, t, w);
     if (it.wings?.on) wings(V.body, it.wings, t, w);
@@ -1093,4 +1119,6 @@ export const THUMB_FOCUS = {
   cloak: { target: 1.05, dist: 4.9, yaw: Math.PI - 0.35 },
   wings: { target: 1.25, dist: 5.4, yaw: Math.PI - 0.3 },
   aura: { target: 0.95, dist: 5.6, yaw: 0.4 },
+  headwear: { target: 1.95, dist: 2.7, yaw: 0.55 },
+  back: { target: 1.2, dist: 4.2, yaw: Math.PI - 0.7 },
 };

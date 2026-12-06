@@ -40,9 +40,10 @@ public final class Cosmetics {
      * Everything a player wears, plus how they walk (walk: on = not Minecraft's own walk; style is the
      * walk's index in the schema; color/second are the trail colours) and their emote colours.
      */
-    public record Look(Part horns, Part cloak, CapePicture capePicture, Part scarf, Part crown, Part wings, Part aura, Part visor, Part walk, Part emotes) {
-        boolean any() { return horns.on || cloak.on || scarf.on || crown.on || wings.on || aura.on || visor.on || walk.on; }
-        Look withoutPicture() { return new Look(horns, cloak, null, scarf, crown, wings, aura, visor, walk, emotes); }
+    public record Look(Part horns, Part cloak, CapePicture capePicture, Part scarf, Part crown, Part wings, Part aura, Part visor, Part walk, Part emotes,
+                       Part headwear, Part back) {
+        boolean any() { return horns.on || cloak.on || scarf.on || crown.on || wings.on || aura.on || visor.on || walk.on || headwear.on || back.on; }
+        Look withoutPicture() { return new Look(horns, cloak, null, scarf, crown, wings, aura, visor, walk, emotes, headwear, back); }
     }
 
     static final String[] HORN_STYLES = {"swept", "ram"};
@@ -140,11 +141,14 @@ public final class Cosmetics {
     /** Someone on the live connection changed what they wear: show it now. */
     static void fromLive(UUID id, JsonElement items) {
         if (id == null || id.equals(mine)) return;
+        JsonObject sk = items != null && items.isJsonObject() ? obj(items.getAsJsonObject(), "skin") : null;
+        if (sk != null) Skins.other(id, str(sk, "url"), sk.has("slim") && sk.get("slim").isJsonPrimitive() && sk.get("slim").getAsBoolean());
+        else if (items != null && items.isJsonObject() && items.getAsJsonObject().size() == 0) Skins.clear(id); // cleared by a moderator
         Look l = parseLook(items);
         Cached old = CACHE.get(id);
         // the live message has no cape picture; keep the one we know about
         if (l != null && old != null && old.look != null && l.cloak().on() && l.capePicture() == null && old.look.capePicture() != null)
-            l = new Look(l.horns(), l.cloak(), old.look.capePicture(), l.scarf(), l.crown(), l.wings(), l.aura(), l.visor(), l.walk(), l.emotes());
+            l = new Look(l.horns(), l.cloak(), old.look.capePicture(), l.scarf(), l.crown(), l.wings(), l.aura(), l.visor(), l.walk(), l.emotes(), l.headwear(), l.back());
         long now = System.currentTimeMillis();
         CACHE.put(id, new Cached(l != null && l.any() ? l : null, now, now + REFRESH_MS));
     }
@@ -165,7 +169,14 @@ public final class Cosmetics {
             emoteSounds = !o.has("emoteSounds") || !o.get("emoteSounds").isJsonPrimitive() || o.get("emoteSounds").getAsBoolean();
             JsonObject items = obj(o, "items");
             myItems = items;
-            if (items != null) { JsonObject m = new JsonObject(); m.addProperty("t", "look"); m.add("look", items); lookMessage = m.toString(); }
+            // a skin you just put on in the launcher: on you now, and its Mojang link goes out with your look
+            JsonObject skin = obj(o, "skin");
+            Skins.mine(mine, skin == null ? "" : str(skin, "file"), skin != null && skin.has("slim") && skin.get("slim").getAsBoolean());
+            if (items != null) {
+                JsonObject look = items.deepCopy();
+                if (skin != null && !str(skin, "url").isEmpty()) { JsonObject sk = new JsonObject(); sk.addProperty("url", str(skin, "url")); sk.addProperty("slim", skin.has("slim") && skin.get("slim").getAsBoolean()); look.add("skin", sk); }
+                JsonObject m = new JsonObject(); m.addProperty("t", "look"); m.add("look", look); lookMessage = m.toString();
+            }
             else lookMessage = null;
             Look l = parseLook(items);
             myLook = l; // kept even with nothing worn: your emote colours live here too
@@ -237,7 +248,8 @@ public final class Cosmetics {
         return new Look(part(obj(o, "horns"), HORN_STYLES, 0x1A1524, "tip", 0xC026D3), part(cloak, CLOAK_STYLES, 0x12101A, "trim", 0x9333EA), picture(cloak),
             part(obj(o, "scarf"), SCARF_STYLES, 0x171226, "trim", 0xA855F7), part(obj(o, "crown"), CROWN_STYLES, 0xC4B5FD, "", 0xC4B5FD),
             part(obj(o, "wings"), WING_STYLES, 0x2E2442, "", 0x2E2442), part(obj(o, "aura"), AURA_STYLES, 0x9333EA, "accent", 0xF43F5E),
-            part(obj(o, "visor"), VISOR_STYLES, 0x0D0A16, "lens", 0xC026D3), walk, emotes);
+            part(obj(o, "visor"), VISOR_STYLES, 0x0D0A16, "lens", 0xC026D3), walk, emotes,
+            part(obj(o, "headwear"), Accessories.HEADWEAR_STYLES, 0x2A2236, "second", 0xF9A8D4), part(obj(o, "back"), Accessories.BACK_STYLES, 0x3B2F4F, "second", 0xA855F7));
     }
 
     private static Part walkPart(JsonObject w) {

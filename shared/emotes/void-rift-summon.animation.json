@@ -1,0 +1,113 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.void-rift-summon": {
+      "loop": false,
+      "animation_length": 3.2,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.64": [-6, 0, 0],
+            "1.44": [-8, 0, 0],
+            "1.92": [6, 0, 0],
+            "2.72": [4, 0, 0],
+            "3.2": [0, 0, 0]
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.64": [0, 0, 0],
+            "1.44": [0, -1, 0],
+            "1.92": [0, 1, 0],
+            "2.72": [0, 0.5, 0],
+            "3.2": [0, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.64": [-22, 0, 0],
+            "1.44": [-28, 0, 0],
+            "1.92": [18, 0, 0],
+            "2.72": [12, 0, 0],
+            "3.2": [0, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.64": [-150, 0, -22],
+            "1.44": [-170, 0, -12],
+            "1.92": [-40, 0, 36],
+            "2.72": [-30, 0, 40],
+            "3.2": [0, 0, 3]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [0, 0, -3],
+            "0.64": [-150, 0, 22],
+            "1.44": [-170, 0, 12],
+            "1.92": [-40, 0, -36],
+            "2.72": [-30, 0, -40],
+            "3.2": [0, 0, -3]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "void-rift-summon",
+    "name": "Void Rift Summon",
+    "about": "Raise both hands and tear open a rift at your feet",
+    "icon": "◈",
+    "defaults": {
+      "primary": "#9333ea",
+      "accent": "#c026d3",
+      "bloom": 90
+    },
+    "blend": 0.25,
+    "cancelOnMove": true,
+    "sound": {
+      "volume": 1,
+      "repeat": false
+    },
+    "order": 1,
+    "pivot": 24,
+    "look": 0.2,
+    "fx": [
+      {
+        "at": 0.25,
+        "kind": "rise",
+        "color": "accent",
+        "count": 18,
+        "height": 30,
+        "spread": 4
+      },
+      {
+        "at": 0.58,
+        "kind": "ring",
+        "color": "primary",
+        "count": 36,
+        "height": 0,
+        "spread": 18
+      },
+      {
+        "at": 0.6,
+        "kind": "burst",
+        "color": "accent",
+        "count": 24,
+        "height": 2,
+        "spread": 10
+      },
+      {
+        "at": 0.72,
+        "kind": "ring",
+        "color": "accent",
+        "count": 28,
+        "height": 1,
+        "spread": 24
+      }
+    ]
+  }
+}

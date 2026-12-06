@@ -51,6 +51,10 @@ const cosmetics = require('../src/main/cosmetics');
   assert.deepStrictEqual(oldSave.cloak.custom, { sha: 'a'.repeat(64), frames: 2, delay: 50 });
   assert.deepStrictEqual(worker.clean({ aura: { on: true, style: 'runes', accent: '#FFFFFF', glow: '40' } }), { aura: { on: true, color: '#9333ea', style: 'runes', accent: '#ffffff', glow: 40 } });
   assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'skull', trim: '#FFD34D' } }), { cloak: { on: true, color: '#12101a', style: 'rift', trim: '#ffd34d', glow: 70 } });
+  // a skin link passes only if it's Mojang's own skin server
+  assert.deepStrictEqual(worker.clean({ skin: { url: 'http://textures.minecraft.net/texture/3b60a1f6d562f52aaebbf1434f1de147933a3affe0e764fa49ea057536623cd3', slim: 1 } }).skin, { url: 'https://textures.minecraft.net/texture/3b60a1f6d562f52aaebbf1434f1de147933a3affe0e764fa49ea057536623cd3', slim: true });
+  assert.strictEqual(worker.clean({ skin: { url: 'https://evil.example/texture/abcdef0123456789' } }).skin, undefined);
+  assert.strictEqual(worker.clean({ skin: { url: 'https://textures.minecraft.net/texture/../x' } }).skin, undefined);
   assert.deepStrictEqual(worker.clean({ scarf: { on: true, style: 'tattered' } }), { scarf: { on: true, color: '#171226', style: 'tattered', trim: '#a855f7', glow: 70 } });
   assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'scarf' } }).scarf.on, true, 'old launchers\' scarf');
   assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, ears: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3', glow: 70 } });
