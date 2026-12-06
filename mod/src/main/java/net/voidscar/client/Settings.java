@@ -14,63 +14,37 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The twelve modules and what you set in the menu, kept in config/voidscar-client-menu.json.
- * Saved only when something changed, and only when you close the menu or the game.
+ * The three modules (FPS, CPS, Ping) and where they sit, kept in config/voidscar-client-menu.json.
+ * Saved only when something changed, and only when you close the menu or the game. Settings for
+ * modules from older versions are ignored and dropped on the next save.
  */
 final class Settings {
     private Settings() {}
 
     static final Map<String, Module> BY_ID = new LinkedHashMap<>();
     static Module[] ALL;
-    static Module FPS, PING, CPS, KEYS, COORDS, ARMOR, POTIONS, SPRINT, ZOOM, FREELOOK, FULLBRIGHT, HITCOLOR;
+    static Module FPS, CPS, PING;
 
-    static String theme = "amethyst";
     static int grid = 8;             // HUD editor grid (0 = off)
-    private static boolean themeChosen = false;
     private static boolean dirty = false;
     private static File file;
 
-    static final String[] HIT_NAMES = {"Amethyst", "Crimson", "Cyan", "Gold", "White"};
-    static final int[] HIT_COLORS = {0xFF8B5CF6, 0xFFE11D48, 0xFF22D3EE, 0xFFFACC15, 0xFFF8FAFC};
-
     static void init() {
-        FPS = add(new Module("fps", "FPS", "Frames per second", Icons.FPS, true, 0.004F, 0.01F,
-            Module.Option.bool("bg", "Background", true), Module.Option.bool("label", "Show \"fps\"", true)));
-        PING = add(new Module("ping", "Ping", "Delay to the server", Icons.PING, true, 0.004F, 0.075F,
-            Module.Option.bool("bg", "Background", true), Module.Option.bool("label", "Show \"ms\"", true)));
-        CPS = add(new Module("cps", "CPS", "Clicks per second", Icons.CPS, true, 0.004F, 0.14F,
-            Module.Option.bool("bg", "Background", true), Module.Option.bool("right", "Right clicks too", true)));
-        KEYS = add(new Module("keystrokes", "Keystrokes", "WASD, mouse and jump", Icons.KEYS, true, 0.004F, 0.985F,
-            Module.Option.bool("mouse", "Mouse buttons", true), Module.Option.bool("space", "Space bar", true), Module.Option.bool("cps", "CPS on mouse keys", true)));
-        COORDS = add(new Module("coords", "Coordinates", "Where you are", Icons.COORDS, true, 0.004F, 0.205F,
-            Module.Option.bool("bg", "Background", true), Module.Option.bool("facing", "Facing direction", true)));
-        ARMOR = add(new Module("armor", "Armor HUD", "Durability at a glance", Icons.ARMOR, true, 0.996F, 0.62F,
-            Module.Option.bool("held", "Held item", true), Module.Option.choice("dura", "Durability", 0, "Number", "Percent", "Hidden")));
-        POTIONS = add(new Module("potions", "Potion Effects", "Effects and time left", Icons.POTION, true, 0.996F, 0.3F,
-            Module.Option.bool("bg", "Background", true), Module.Option.bool("names", "Effect names", true)));
-        SPRINT = add(new Module("sprint", "Toggle Sprint", "Tap to keep sprinting", Icons.SPRINT, true, 0.004F, 0.3F,
-            Module.Option.bool("hud", "Show on HUD", true)));
-        ZOOM = add(new Module("zoom", "Smooth Zoom", "Hold C to zoom in", Icons.ZOOM, false, 0, 0,
-            Module.Option.slider("amount", "Zoom", 2, 10, 0.5F, 4, "x"), Module.Option.bool("scroll", "Scroll to adjust", true), Module.Option.bool("smooth", "Smooth camera", false)));
-        FREELOOK = add(new Module("freelook", "Freelook", "Look around, keep walking", Icons.EYE, false, 0, 0,
-            Module.Option.choice("mode", "Key", 0, "Hold", "Toggle"), Module.Option.bool("invert", "Invert up and down", false)));
-        FULLBRIGHT = add(new Module("fullbright", "Fullbright", "See in the dark", Icons.SUN, false, 0, 0));
-        HITCOLOR = add(new Module("hitcolor", "Hit Color", "Your own hurt tint", Icons.SWORDS, false, 0, 0,
-            Module.Option.colors("color", "Colour", 0, HIT_NAMES, HIT_COLORS), Module.Option.slider("strength", "Strength", 20, 90, 5, 55, "%")));
+        FPS = add(new Module("fps", "FPS", "Frames per second", Icons.FPS, 0.004F, 0.01F,
+            Module.Option.bool("label", "Label", true), Module.Option.bool("bg", "Background", true)));
+        CPS = add(new Module("cps", "CPS", "Clicks per second", Icons.CPS, 0.004F, 0.075F,
+            Module.Option.bool("right", "Right click", true), Module.Option.bool("bg", "Background", true)));
+        PING = add(new Module("ping", "Ping", "Round trip to the server", Icons.PING, 0.004F, 0.14F,
+            Module.Option.bool("label", "Label", true), Module.Option.bool("bg", "Background", true)));
         ALL = BY_ID.values().toArray(new Module[0]);
-        // on for a fresh install
-        for (Module m : new Module[] {FPS, PING, CPS, KEYS, ARMOR, POTIONS, ZOOM}) m.on = true;
+        for (Module m : ALL) m.on = true; // all three on for a fresh install
 
         file = FabricLoader.getInstance().getConfigDir().resolve("voidscar-client-menu.json").toFile();
         load();
         for (Module m : ALL) m.toggle.snap(m.on ? 1 : 0);
-        Draw.accent = Draw.THEMES[Draw.themeIndex(theme)].accent();
     }
 
     private static Module add(Module m) { BY_ID.put(m.id, m); return m; }
-
-    static boolean themeChosen() { return themeChosen; }
-    static void setTheme(String id) { theme = Draw.THEMES[Draw.themeIndex(id)].id(); themeChosen = true; Draw.accent = Draw.THEMES[Draw.themeIndex(theme)].accent(); changed(); }
 
     static void changed() { dirty = true; }
 
@@ -78,7 +52,6 @@ final class Settings {
         if (file == null || !file.isFile()) return;
         try {
             JsonObject o = JsonParser.parseString(Files.readString(file.toPath(), StandardCharsets.UTF_8)).getAsJsonObject();
-            if (o.has("theme")) { theme = o.get("theme").getAsString(); themeChosen = true; }
             if (o.has("grid")) grid = o.get("grid").getAsInt();
             JsonObject mods = o.has("modules") ? o.getAsJsonObject("modules") : new JsonObject();
             for (Map.Entry<String, JsonElement> e : mods.entrySet()) {
@@ -103,13 +76,12 @@ final class Settings {
         dirty = false;
         try {
             JsonObject o = new JsonObject();
-            if (themeChosen) o.addProperty("theme", theme);
             o.addProperty("grid", grid);
             JsonObject mods = new JsonObject();
             for (Module m : ALL) {
                 JsonObject j = new JsonObject();
                 j.addProperty("on", m.on);
-                if (m.hud) { j.addProperty("x", m.fx); j.addProperty("y", m.fy); j.addProperty("scale", m.scale); }
+                j.addProperty("x", m.fx); j.addProperty("y", m.fy); j.addProperty("scale", m.scale);
                 JsonObject opts = new JsonObject();
                 for (Module.Option op : m.options) opts.addProperty(op.key, op.value);
                 j.add("opts", opts);

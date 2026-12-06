@@ -153,12 +153,21 @@ function styleInfo(slot, style) { return STYLES[slot].find((s) => s[0] === style
 function matchesStyleDefaults(slot, it) {
   return STYLES[slot].some(([, , , d]) => d && Object.entries(d).every(([k, v]) => it[k] === v));
 }
-/** The item as it would be with this style: style colours too, unless you've picked your own. */
+/** Colours you picked yourself: anything that isn't the item's default or one of its styles' own colours. */
+function ownColours(slot, it) {
+  const keys = ['color', ...(SLOTS[slot].second ? [SLOTS[slot].second[0]] : [])];
+  const isDefault = keys.every((k) => it[k] === DEFAULTS[slot][k]);
+  return !isDefault && !matchesStyleDefaults(slot, it);
+}
+/**
+ * The item as it would be with this style: it brings the style's own colours, unless you've picked
+ * your own (then they stay, whether the item was on or off, so taking it off and on never loses them).
+ */
 function withStyle(slot, style) {
   const it = { ...st.items[slot] };
   if (style === null) { it.on = false; return it; }
   const d = styleInfo(slot, style)?.[3];
-  if (d && (!it.on || matchesStyleDefaults(slot, it) || JSON.stringify(it) === JSON.stringify({ ...DEFAULTS[slot], custom: it.custom }))) Object.assign(it, d);
+  if (d && !ownColours(slot, it)) Object.assign(it, d);
   return { ...it, on: true, style };
 }
 function equip(slot, style) {
@@ -572,18 +581,23 @@ async function load() {
 /* app.js calls this when the Cosmetics page opens */
 window.renderCosmetics = async () => {
   ensureStudio();
-  if (!document.body.classList.contains('eco') && !document.body.classList.contains('playing')) studio.start();
+  stageRun();
   if (!st.loaded || !dirty()) await load();
   else { renderGrid(); renderCustomise(); }
 };
-// stop drawing while the page is hidden
-new MutationObserver(() => { if (!q('#page-cosmetics').classList.contains('active')) studio?.stop(); })
-  .observe(q('#page-cosmetics'), { attributes: true, attributeFilter: ['class'] });
-// While Minecraft runs the stage stops drawing (always); it picks up again when the game closes
-window.addEventListener('voidscar:eco', (e) => {
-  if (e.detail) studio?.stop();
-  else if (studio && q('#page-cosmetics').classList.contains('active')) studio.start();
-});
+// The stage draws only while this page is open. While Minecraft runs it stops, so the game has the
+// GPU to itself, except while you're actually looking at the launcher (its window focused): then you
+// can see what you're picking, and Save shows it in game straight away.
+function stageRun() {
+  if (!studio) return;
+  const page = q('#page-cosmetics').classList.contains('active');
+  const gameOn = document.body.classList.contains('eco') || document.body.classList.contains('playing');
+  if (page && (!gameOn || document.hasFocus())) studio.start(); else studio.stop();
+}
+new MutationObserver(stageRun).observe(q('#page-cosmetics'), { attributes: true, attributeFilter: ['class'] });
+window.addEventListener('voidscar:eco', stageRun);
+window.addEventListener('focus', stageRun);
+window.addEventListener('blur', stageRun);
 window.addEventListener('voidscar:quality', (e) => studio?.setQuality(e.detail));
 // changed in the game's Voidscar menu: show it here too, unless you're in the middle of something
 api()?.cosmetics?.onChanged?.(() => { if (q('#page-cosmetics').classList.contains('active') && !dirty()) load(); });

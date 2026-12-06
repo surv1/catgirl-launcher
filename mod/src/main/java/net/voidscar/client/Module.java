@@ -2,14 +2,13 @@ package net.voidscar.client;
 
 
 /**
- * One of the twelve modules. Everything the menu needs to draw it (labels, animation, options) is
+ * One of the three modules. Everything the menu needs to draw it (labels, animation, options) is
  * made when the game starts, so the menu and HUD never create objects while drawing.
  */
 final class Module {
     final String id;
     final Draw.Label name, sub;
     final int icon;            // Icons.*
-    final boolean hud;
     final Option[] options;
     boolean on;
 
@@ -20,14 +19,15 @@ final class Module {
     int w = 40, h = 14;
 
     // menu motion
-    final Smooth hover = new Smooth(0), toggle = new Smooth(0), gear = new Smooth(0);
+    final Smooth hover = new Smooth(0), toggle = new Smooth(0);
+    // the live value shown in the menu row (e.g. "335 fps")
+    final Draw.Label live = new Draw.Label(false, true);
 
-    Module(String id, String name, String sub, int icon, boolean hud, float fx, float fy, Option... options) {
+    Module(String id, String name, String sub, int icon, float fx, float fy, Option... options) {
         this.id = id;
         this.name = new Draw.Label(name, true);
         this.sub = new Draw.Label(sub, false);
         this.icon = icon;
-        this.hud = hud;
         this.fx = this.defFx = fx;
         this.fy = this.defFy = fy;
         this.options = options;

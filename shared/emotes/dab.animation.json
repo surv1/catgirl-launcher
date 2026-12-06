@@ -1,0 +1,75 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.dab": {
+      "loop": false,
+      "animation_length": 1.5,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.15": [-95, 0, 8],
+            "0.3": [-122, -14, 6],
+            "1.125": [-122, -14, 6],
+            "1.29": [-95, 0, 8],
+            "1.5": [0, 0, 3]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [0, 0, -3],
+            "0.3": [-135, 0, 58],
+            "1.125": [-135, 0, 58],
+            "1.5": [0, 0, -3]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.3": [34, -30, 12],
+            "1.125": [34, -30, 12],
+            "1.5": [0, 0, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.3": [6, -10, 4],
+            "1.125": [6, -10, 4],
+            "1.5": [0, 0, 0]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "dab",
+    "name": "Dab",
+    "about": "Face in the elbow, arm to the sky",
+    "icon": "⟋",
+    "order": 13,
+    "defaults": {
+      "primary": "#f43f5e",
+      "accent": "#fb7185",
+      "bloom": 40
+    },
+    "blend": 0.12,
+    "cancelOnMove": false,
+    "sound": {
+      "volume": 0.8,
+      "repeat": false
+    },
+    "pivot": 24,
+    "look": 0,
+    "fx": [
+      {
+        "at": 0.22,
+        "kind": "burst",
+        "color": "accent",
+        "count": 12,
+        "height": 26,
+        "spread": 6
+      }
+    ]
+  }
+}

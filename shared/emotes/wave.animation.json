@@ -1,0 +1,61 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.wave": {
+      "loop": false,
+      "animation_length": 2.2,
+      "bones": {
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.33": [0, -4, 0],
+            "1.87": [0, -4, 0],
+            "2.2": [0, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.33": [0, 0, -6],
+            "1.87": [0, 0, -6],
+            "2.2": [0, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.33": [-160, 0, -14],
+            "0.594": [-160, 0, -36],
+            "0.858": [-160, 0, -10],
+            "1.122": [-160, 0, -36],
+            "1.386": [-160, 0, -10],
+            "1.65": [-160, 0, -34],
+            "1.892": [-160, 0, -14],
+            "2.2": [0, 0, 3]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "wave",
+    "name": "Wave",
+    "about": "A friendly wave",
+    "icon": "✋",
+    "defaults": {
+      "primary": "#a855f7",
+      "accent": "#c084fc",
+      "bloom": 30
+    },
+    "blend": 0.2,
+    "cancelOnMove": false,
+    "sound": {
+      "volume": 0.7,
+      "repeat": false
+    },
+    "order": 5,
+    "pivot": 24,
+    "look": 0.8,
+    "fx": []
+  }
+}

@@ -34,10 +34,10 @@ final class Bench {
         if (!ON) return;
         file = FabricLoader.getInstance().getConfigDir().resolve("voidscar-bench.json").toFile();
         String[] json = {
-            "{\"scarf\":{\"on\":true,\"style\":\"tattered\",\"glow\":85},\"wings\":{\"on\":true,\"style\":\"fallen\",\"glow\":80},\"aura\":{\"on\":true,\"style\":\"runes\",\"glow\":80},\"visor\":{\"on\":true,\"style\":\"rift\",\"glow\":90},\"walk\":{\"style\":\"void-stride\"}}",
-            "{\"horns\":{\"on\":true,\"style\":\"ram\"},\"cloak\":{\"on\":true,\"style\":\"sigil\"},\"aura\":{\"on\":true,\"style\":\"embers\"},\"walk\":{\"style\":\"shadow-sprint\"}}",
-            "{\"crown\":{\"on\":true,\"style\":\"halo\"},\"wings\":{\"on\":true,\"style\":\"seraph\"},\"scarf\":{\"on\":true,\"style\":\"crimson\"},\"aura\":{\"on\":true,\"style\":\"sparks\"},\"walk\":{\"style\":\"phantom-glide\"}}",
-            "{\"horns\":{\"on\":true,\"style\":\"swept\"},\"cloak\":{\"on\":true,\"style\":\"rift\"},\"crown\":{\"on\":true,\"style\":\"crown\"},\"aura\":{\"on\":true,\"style\":\"rift\"},\"walk\":{\"style\":\"void-stride\"}}",
+            "{\"scarf\":{\"on\":true,\"style\":\"tattered\",\"glow\":85},\"wings\":{\"on\":true,\"style\":\"fallen\",\"glow\":80},\"aura\":{\"on\":true,\"style\":\"runes\",\"glow\":80},\"visor\":{\"on\":true,\"style\":\"rift\",\"glow\":90},\"back\":{\"on\":true,\"style\":\"backpack\"},\"walk\":{\"style\":\"void-stride\"}}",
+            "{\"horns\":{\"on\":true,\"style\":\"ram\"},\"cloak\":{\"on\":true,\"style\":\"sigil\"},\"aura\":{\"on\":true,\"style\":\"embers\"},\"back\":{\"on\":true,\"style\":\"fox-tail\"},\"walk\":{\"style\":\"shadow-sprint\"}}",
+            "{\"crown\":{\"on\":true,\"style\":\"halo\"},\"wings\":{\"on\":true,\"style\":\"seraph\"},\"scarf\":{\"on\":true,\"style\":\"crimson\"},\"aura\":{\"on\":true,\"style\":\"sparks\"},\"headwear\":{\"on\":true,\"style\":\"headphones\"},\"walk\":{\"style\":\"phantom-glide\"}}",
+            "{\"headwear\":{\"on\":true,\"style\":\"cat-ears\"},\"cloak\":{\"on\":true,\"style\":\"rift\"},\"crown\":{\"on\":true,\"style\":\"crown\"},\"aura\":{\"on\":true,\"style\":\"rift\"},\"walk\":{\"style\":\"void-stride\"}}",
         };
         for (int i = 0; i < 4; i++) LOOKS[i] = Cosmetics.parseLook(JsonParser.parseString(json[i]));
         if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean t) threads = t;

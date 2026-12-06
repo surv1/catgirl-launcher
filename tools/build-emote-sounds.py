@@ -11,7 +11,7 @@ Writes, for each emote in the schema:
 and cosmetics-mod/src/main/resources/assets/voidscar/sounds.json.
 
 Every sound is timed to its emote's keyframes (the moment a hand lands, a rift opens, feet touch down),
-so the times below are fractions of the clip's length, read from shared/cosmetics-schema.ts via the
+so the times below are fractions of the clip's length, read from shared/emotes/*.animation.json via the
 built schema. To use other recordings (Mixkit, freesound CC0…), drop a mono .ogg over the generated
 one with the same name; nothing else needs to change.
 Needs numpy, scipy and ffmpeg (libvorbis, libmp3lame).
@@ -209,9 +209,83 @@ def facepalm():
         place(x, low(n, 1400) * 0.22, hit + 0.28 + i * 0.36)
     return finish(reverb(x, 0.8, 0.2))
 
+def applause():
+    L = at('applause', 1); x = silence(L)
+    t0, t1, beats = 0.12, 0.86, 8
+    for i in range(beats):
+        u = t0 + (t1 - t0) * (i + 0.5) / beats
+        clap = band(noise(0.09), 900, 6000) * env(0.09, 0.0008, 0.025, 6)
+        body = band(noise(0.09), 400, 1200) * env(0.09, 0.001, 0.04, 5) * 0.5
+        place(x, (clap + body) * RNG.uniform(0.8, 1.0), at('applause', u) - 0.01)
+    return finish(reverb(x, 0.9, 0.3))
+
+def shrug():
+    L = at('shrug', 1); x = silence(L)
+    place(x, band(noise(0.3), 800, 3500) * env(0.3, 0.06, 0.2) * 0.25, at('shrug', 0.05))  # cloth
+    # a small "hm?" that goes up, then down
+    hm = tone(0.55, 196, 'tri', f_end=233, vib=0.01) * env(0.55, 0.05, 0.45, 2)
+    hm2 = tone(0.45, 233, 'tri', f_end=185) * env(0.45, 0.03, 0.4, 2.5)
+    place(x, low(hm, 1600) * 0.45, at('shrug', 0.2)); place(x, low(hm2, 1600) * 0.35, at('shrug', 0.2) + 0.42)
+    return finish(reverb(x, 0.7, 0.2))
+
+def courtly_bow():
+    L = at('courtly-bow', 1); x = silence(L)
+    s = sweep_noise(0.6, 300, 1800, q=1.4) * np.sin(np.linspace(0, np.pi, int(SR * 0.6))) ** 2
+    place(x, s * 0.35, at('courtly-bow', 0.16))
+    for i, f in enumerate((392.0, 493.9, 587.3, 784.0)):  # a little harp run up to the bow
+        place(x, bell(1.8, f, 1.3, ((1, 1), (2.0, 0.35), (3.0, 0.12))) * 0.3, at('courtly-bow', 0.22) + i * 0.09)
+    return finish(reverb(x, 1.2, 0.3))
+
+def victory_cheer():
+    L = at('victory-cheer', 1); x = silence(L)
+    # a short fanfare: C, E, G, then the high C held
+    for i, (f, d) in enumerate(((261.6, 0.14), (329.6, 0.14), (392.0, 0.14), (523.3, 0.7))):
+        n = sum(tone(d, f * m, 'saw') * a for m, a in ((1, 1), (2, 0.3))) * env(d, 0.01, d * 0.85, 1.4)
+        place(x, low(n, 2400) * 0.28, at('victory-cheer', 0.18) + i * 0.13)
+    for u in (0.32, 0.62):
+        for j in range(7):
+            f = RNG.uniform(2200, 5200)
+            place(x, bell(0.4, f, 0.25, ((1, 1), (2.3, 0.3))) * RNG.uniform(0.06, 0.12), at('victory-cheer', u) + j * 0.03)
+    return finish(reverb(x, 1.0, 0.25))
+
+def dab():
+    L = at('dab', 1); x = silence(L)
+    w = sweep_noise(0.26, 500, 3400, q=1.5) * np.linspace(0.2, 1, int(SR * 0.26))
+    place(x, w * 0.5, at('dab', 0.2) - 0.26)
+    place(x, band(noise(0.1), 1500, 7000) * env(0.1, 0.0006, 0.025, 6) * 0.9, at('dab', 0.2))
+    place(x, thud(0.3, 130, 70, 0.05) * 0.5, at('dab', 0.2))
+    return finish(reverb(x, 0.6, 0.2))
+
+def point():
+    L = at('point', 1); x = silence(L)
+    w = sweep_noise(0.2, 600, 2800, q=1.5) * np.linspace(0.3, 1, int(SR * 0.2))
+    place(x, w * 0.4, at('point', 0.18) - 0.2)
+    place(x, bell(1.2, 1046.5, 0.9, ((1, 1), (2.0, 0.25), (3.0, 0.1))) * 0.4, at('point', 0.18))
+    return finish(reverb(x, 0.8, 0.22))
+
+def ponder():
+    L = 2.2; x = silence(L)
+    hm = tone(1.4, 146.8, 'tri', vib=0.008, vib_rate=4.5) * env(1.4, 0.2, 1.2, 1.8)
+    place(x, low(hm, 900) * 0.5, 0.15)
+    place(x, bell(1.6, 659.3, 1.3, ((1, 1), (2.0, 0.3))) * 0.18, 0.9)
+    return finish(reverb(x, 1.0, 0.3))
+
+def jumping_jacks():
+    # one second, looping: a landing at the start and halfway, arms swishing in between
+    L = at('jumping-jacks', 1); x = silence(L)
+    for u in (0.0, 0.5):
+        place(x, thud(0.22, 110, 60, 0.04) * 0.6, u + 0.005)
+        place(x, band(noise(0.08), 500, 2500) * env(0.08, 0.001, 0.03) * 0.25, u + 0.005)
+    for u in (0.22, 0.72):
+        sw = sweep_noise(0.18, 700, 2200, q=1.4) * np.sin(np.linspace(0, np.pi, int(SR * 0.18))) ** 2
+        place(x, sw * 0.2, u - 0.09)
+    return finish(x, peak=0.8, loop=True)
+
 MAKERS = {
     'void-rift-summon': void_rift_summon, 'shadow-meditation': shadow_meditation, 'crimson-salute': crimson_salute,
     'backflip': backflip, 'wave': wave, 'breakdance': breakdance, 'sit': sit, 'facepalm': facepalm,
+    'applause': applause, 'shrug': shrug, 'courtly-bow': courtly_bow, 'victory-cheer': victory_cheer,
+    'dab': dab, 'point': point, 'ponder': ponder, 'jumping-jacks': jumping_jacks,
 }
 
 

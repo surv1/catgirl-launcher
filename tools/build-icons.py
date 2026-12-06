@@ -22,17 +22,11 @@ JAVA = os.path.join(ROOT, 'mod/src/main/java/net/voidscar/client/Icons.java')
 
 # name in Java -> Lucide icon (or a custom SVG below)
 ICONS = [
-    # modules
-    ('FPS', 'gauge'), ('PING', 'wifi'), ('CPS', 'mouse-pointer-click'), ('KEYS', 'keyboard'),
-    ('COORDS', 'map-pin'), ('ARMOR', 'shield'), ('POTION', 'flask-conical'), ('SPRINT', 'footprints'),
-    ('ZOOM', 'zoom-in'), ('EYE', 'eye'), ('SUN', 'sun'), ('SWORDS', 'swords'),
-    # tabs
-    ('TAB_MODULES', 'layout-grid'), ('TAB_HUD', 'monitor'), ('TAB_COSMETICS', 'shirt'),
-    ('TAB_EMOTES', 'hand'), ('TAB_THEMES', 'palette'),
+    # the three modules
+    ('FPS', 'gauge'), ('PING', 'wifi'), ('CPS', 'mouse-pointer-click'),
     # controls
-    ('GEAR', 'settings'), ('BACK', 'chevron-left'), ('LEFT', 'chevron-left'), ('RIGHT', 'chevron-right'),
-    ('CHECK', 'check'), ('CLOSE', 'x'), ('PLAY', 'play'), ('STOP', 'square'), ('RESET', 'rotate-ccw'),
-    ('GRID', 'grid-3x3'), ('SPARKLES', 'sparkles'), ('MOVE', 'move'),
+    ('CLOSE', 'x'), ('MOVE', 'move'), ('RESET', 'rotate-ccw'), ('CHECK', 'check'), ('GRID', 'grid-3x3'),
+    ('MINUS', 'minus'), ('PLUS', 'plus'),
     # the Voidscar mark (custom)
     ('MARK', ':mark'),
 ]

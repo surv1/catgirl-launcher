@@ -1,0 +1,77 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.sit": {
+      "loop": true,
+      "animation_length": 4,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "2.0": [0, 0, 0],
+            "4.0": [0, 0, 0]
+          },
+          "position": {
+            "0.0": [0, 10, 0],
+            "2.0": [0, 10.2, 0],
+            "4.0": [0, 10, 0]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [-6, 0, 0],
+            "2.0": [-7, 0, 0],
+            "4.0": [-6, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [28, 0, 12],
+            "2.0": [30, 0, 12],
+            "4.0": [28, 0, 12]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [28, 0, -12],
+            "2.0": [30, 0, -12],
+            "4.0": [28, 0, -12]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.0": [-88, 8, 0],
+            "4.0": [-88, 8, 0]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.0": [-88, -8, 0],
+            "4.0": [-88, -8, 0]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "sit",
+    "name": "Sit",
+    "about": "Sit down and lean back on your hands",
+    "icon": "◒",
+    "defaults": {
+      "primary": "#a855f7",
+      "accent": "#c084fc",
+      "bloom": 20
+    },
+    "blend": 0.45,
+    "cancelOnMove": true,
+    "sound": {
+      "volume": 0.6,
+      "repeat": false
+    },
+    "order": 7,
+    "pivot": 24,
+    "look": 0.9,
+    "fx": []
+  }
+}

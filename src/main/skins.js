@@ -143,7 +143,24 @@ async function wear(account, buf, { variant = 'classic', name = '', source = '' 
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(explain(res.status, body));
+  // A game that's already running only picks up a new skin when you rejoin; until then the Voidscar
+  // mods show this one (yours straight away, and to other Voidscar players through the live link).
+  try {
+    const url = (body?.skins || []).find((x) => x.state === 'ACTIVE')?.url || '';
+    const file = path.join(dir(), `worn-${String(account.uuid).replace(/-/g, '')}.png`);
+    fs.mkdirSync(dir(), { recursive: true });
+    fs.writeFileSync(file, buf);
+    worn.set(String(account.uuid).replace(/-/g, '').toLowerCase(), { file, slim: variant === 'slim', url: /^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]+$/.test(url) ? url.replace(/^http:/, 'https:') : '', at: Date.now() });
+  } catch { /* the game will show it after you rejoin */ }
   return addToHistory(buf, { variant, name, source, account: account.uuid });
+}
+
+// The skin you put on from this launcher in the last few hours (after that, every game and server
+// has caught up with Mojang anyway): { file, slim, url, at } or null.
+const worn = new Map();
+function recentlyWorn(uuid) {
+  const w = worn.get(String(uuid || '').replace(/-/g, '').toLowerCase());
+  return w && Date.now() - w.at < 6 * 60 * 60 * 1000 && fs.existsSync(w.file) ? w : null;
 }
 
 // ---------- getting skins from elsewhere ----------
@@ -177,4 +194,4 @@ async function fromPlayer(username) {
   return { dataUrl: toDataUrl(buf), name: `${realName}'s skin`, source: 'player', variant: tex.metadata?.model === 'slim' ? 'slim' : 'classic' };
 }
 
-module.exports = { pngSize, checkSkin, addToHistory, history, removeFromHistory, historyBuffer, currentSkin, rememberCurrent, wear, fromUrl, fromFile, fromPlayer, toDataUrl, fromDataUrl };
+module.exports = { recentlyWorn, pngSize, checkSkin, addToHistory, history, removeFromHistory, historyBuffer, currentSkin, rememberCurrent, wear, fromUrl, fromFile, fromPlayer, toDataUrl, fromDataUrl };

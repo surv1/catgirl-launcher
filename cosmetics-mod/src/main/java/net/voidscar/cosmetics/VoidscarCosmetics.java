@@ -38,6 +38,7 @@ public final class VoidscarCosmetics implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Anim.load();
+        Accessories.load();
         Theme.init();
         Moderation.init();
         Bench.init();

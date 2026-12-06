@@ -37,9 +37,40 @@ function validate(S) {
   return S;
 }
 
-const HEAD = '// Generated from shared/cosmetics-schema.ts by tools/build-schema.js. Don\'t edit by hand.\n';
+// shared/accessories/*.json become the styles of the "headwear" and "back" items.
+function addAccessories(S) {
+  const dir = path.join(root, 'shared/accessories');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
+  const all = files.map((f) => ({ f, a: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }))
+    .sort((x, y) => (x.a.order ?? 99) - (y.a.order ?? 99) || x.a.name.localeCompare(y.a.name));
+  const num3 = (v, where) => { if (!Array.isArray(v) || v.length !== 3 || !v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 32)) throw new Error(`${where}: needs [x, y, z] (pixels, within 32)`); return v; };
+  for (const { f, a } of all) {
+    const item = S.items.find((it) => it.id === a.slot);
+    if (!item) throw new Error(`shared/accessories/${f}: slot must be headwear or back`);
+    if (!/^[a-z0-9-]+$/.test(a.id || '') || !a.name || !a.about) throw new Error(`shared/accessories/${f}: needs id (a-z, 0-9, -), name and about`);
+    if (!Array.isArray(a.cubes) || !a.cubes.length || a.cubes.length > 64) throw new Error(`shared/accessories/${f}: needs 1 to 64 cubes`);
+    const cubes = a.cubes.map((c, i) => {
+      const w = `shared/accessories/${f} cube ${i + 1}`;
+      if (!['primary', 'second'].includes(c.color) && !/^#[0-9a-f]{6}$/.test(c.color || '')) throw new Error(`${w}: color is primary, second or #rrggbb`);
+      const out = { from: num3(c.from, w), to: num3(c.to, w), color: c.color };
+      if (c.shade !== undefined) { if (!(c.shade >= 0 && c.shade <= 2)) throw new Error(`${w}: shade 0..2`); out.shade = c.shade; }
+      if (c.glow) out.glow = true;
+      if (c.rotate) { if (!['x', 'y', 'z'].includes(c.rotate.axis)) throw new Error(`${w}: rotate.axis x, y or z`); out.rotate = { axis: c.rotate.axis, angle: Number(c.rotate.angle) || 0, origin: num3(c.rotate.origin, w) }; }
+      return out;
+    });
+    const mesh = { cubes };
+    if (a.sway) mesh.sway = { axis: a.sway.axis, degrees: Number(a.sway.degrees) || 0, speed: Number(a.sway.speed) || 0, origin: num3(a.sway.origin, `shared/accessories/${f} sway`) };
+    item.styles.push({ id: a.id, name: a.name, about: a.about, ...(a.colors ? { colors: a.colors } : {}), mesh });
+  }
+  for (const id of ['headwear', 'back']) { const it = S.items.find((x) => x.id === id); if (it && !it.styles.length) throw new Error(`no accessories for ${id} in shared/accessories`); }
+}
+
+const HEAD = '// Generated from shared/cosmetics-schema.ts and shared/emotes/*.animation.json by tools/build-schema.js. Don\'t edit by hand.\n';
 function outputs() {
-  const S = validate(readSchema());
+  const S = readSchema();
+  S.emotes = require('./emote-files.js').readAll();
+  addAccessories(S);
+  validate(S);
   const js = `${HEAD}export const SCHEMA = ${JSON.stringify(S, null, 1)};\nexport default SCHEMA;\n`;
   return {
     'src/renderer/studio/schema.js': js,

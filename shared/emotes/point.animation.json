@@ -1,0 +1,77 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.point": {
+      "loop": false,
+      "animation_length": 1.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.324": [-92, -6, 4],
+            "0.576": [-88, -6, 4],
+            "0.828": [-92, -6, 4],
+            "1.44": [-92, -6, 4],
+            "1.8": [0, 0, 3]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [0, 0, -3],
+            "0.324": [18, -12, -34],
+            "1.44": [18, -12, -34],
+            "1.8": [0, 0, -3]
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.324": [0, -10, 0],
+            "1.44": [0, -10, 0],
+            "1.8": [0, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.324": [-4, -8, 0],
+            "0.576": [6, -8, 0],
+            "0.828": [-4, -8, 0],
+            "1.44": [-4, -8, 0],
+            "1.8": [0, 0, 0]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "point",
+    "name": "Point",
+    "about": "Hey, you!",
+    "icon": "➚",
+    "order": 14,
+    "defaults": {
+      "primary": "#fb923c",
+      "accent": "#fdba74",
+      "bloom": 30
+    },
+    "blend": 0.15,
+    "cancelOnMove": false,
+    "sound": {
+      "volume": 0.75,
+      "repeat": false
+    },
+    "pivot": 24,
+    "look": 0.2,
+    "fx": [
+      {
+        "at": 0.2,
+        "kind": "burst",
+        "color": "accent",
+        "count": 8,
+        "height": 22,
+        "spread": 2
+      }
+    ]
+  }
+}

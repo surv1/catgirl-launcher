@@ -3,7 +3,7 @@
   "id": "voidscar",
   "version": "${version}",
   "name": "Voidscar Client",
-  "description": "Voidscar Client: a fast Right Shift menu with twelve essential modules (FPS, Ping, CPS, Keystrokes, Coordinates, Armor HUD, Potion Effects, Toggle Sprint, Smooth Zoom, Freelook, Fullbright, Hit Color) and a snap-to-grid HUD editor.",
+  "description": "Voidscar Client: FPS, CPS and Ping on your HUD, a compact Right Shift menu to switch them, and a drag-and-scale HUD editor. Nothing else, so it costs next to nothing per frame.",
   "authors": [
     "Jerrix"
   ],

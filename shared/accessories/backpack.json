@@ -1,0 +1,14 @@
+{
+  "id": "backpack", "name": "Backpack", "about": "Room for everything, straps and all", "slot": "back", "order": 1,
+  "colors": { "color": "#3b2f4f", "second": "#a855f7" },
+  "cubes": [
+    { "from": [-3.5, 1.4, 2.3], "to": [3.5, 10.2, 5.4], "color": "primary" },
+    { "from": [-3.7, 1.2, 2.25], "to": [3.7, 4.6, 5.6], "color": "primary", "shade": 0.82 },
+    { "from": [-0.7, 3.8, 5.6], "to": [0.7, 4.8, 5.8], "color": "second", "glow": true },
+    { "from": [-2.6, 6.4, 5.4], "to": [2.6, 9.6, 6.5], "color": "primary", "shade": 1.12 },
+    { "from": [-3.2, -0.35, -2.45], "to": [-2.0, 0.05, 2.45], "color": "primary", "shade": 0.7 },
+    { "from": [2.0, -0.35, -2.45], "to": [3.2, 0.05, 2.45], "color": "primary", "shade": 0.7 },
+    { "from": [-3.2, 0.05, -2.5], "to": [-2.0, 8.0, -2.3], "color": "primary", "shade": 0.7 },
+    { "from": [2.0, 0.05, -2.5], "to": [3.2, 8.0, -2.3], "color": "primary", "shade": 0.7 }
+  ]
+}

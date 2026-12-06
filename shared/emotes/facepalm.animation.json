@@ -1,0 +1,67 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.voidscar.facepalm": {
+      "loop": false,
+      "animation_length": 2,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.4": [3, 0, 0],
+            "1.64": [3, 0, 0],
+            "2.0": [0, 0, 0]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.4": [22, 0, 0],
+            "0.8": [22, -8, 0],
+            "1.1": [22, 8, 0],
+            "1.4": [22, -6, 0],
+            "1.64": [22, 0, 0],
+            "2.0": [0, 0, 0]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [0, 0, 3],
+            "0.4": [-118, 0, -38],
+            "1.64": [-118, 0, -38],
+            "2.0": [0, 0, 3]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [0, 0, -3],
+            "0.4": [6, 0, -6],
+            "1.64": [6, 0, -6],
+            "2.0": [0, 0, -3]
+          }
+        }
+      }
+    }
+  },
+  "voidscar": {
+    "id": "facepalm",
+    "name": "Facepalm",
+    "about": "Hand to face, head shaking slowly",
+    "icon": "☹",
+    "defaults": {
+      "primary": "#9333ea",
+      "accent": "#c026d3",
+      "bloom": 10
+    },
+    "blend": 0.18,
+    "cancelOnMove": false,
+    "sound": {
+      "volume": 0.8,
+      "repeat": false
+    },
+    "order": 8,
+    "pivot": 24,
+    "look": 0.3,
+    "fx": []
+  }
+}
