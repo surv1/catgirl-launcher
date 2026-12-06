@@ -187,6 +187,26 @@ async function liveToken(api, account) {
   return pass;
 }
 
+/**
+ * Is this account banned from Voidscar right now? Asks the service's /api/ban-status (5 second
+ * limit). Returns { banned, reason, expiresAt } (expiresAt in ms, null = permanent), or null when the
+ * service can't be reached, so an outage never blocks anyone. The answer also updates what the game
+ * is told in its cosmetics file.
+ */
+async function banStatus(api, account) {
+  if (!api || !account?.uuid) return null;
+  const uuid = String(account.uuid).replace(/-/g, '').toLowerCase();
+  try {
+    const res = await fetch(`${api.replace(/\/+$/, '')}/api/ban-status?uuid=${uuid}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const r = await res.json();
+    const out = { banned: !!r.banned, reason: String(r.reason || ''), expiresAt: Number(r.expiresAt) > 0 ? Number(r.expiresAt) : null };
+    if (out.banned) bans.set(uuid, { reason: out.reason, until: out.expiresAt || 0 });
+    else bans.delete(uuid);
+    return out;
+  } catch { return null; }
+}
+
 async function upload(api, account, items) {
   if (!api) throw new Error('No cosmetics service is set up yet.');
   const base = api.replace(/\/+$/, '');
@@ -266,4 +286,4 @@ function writeForGame(gameDir, api, account, { showCapePictures = true, emoteSou
   }, null, 2));
 }
 
-module.exports = { SCHEMA, liveToken, banFor, STYLES, dropOldGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };
+module.exports = { SCHEMA, liveToken, banFor, banStatus, STYLES, dropOldGameEdits, isoToMillis, ITEMS, DEFAULTS, normalize, get, save, upload, saveAndSync, retryIfNeeded, writeForGame, serverIdFor, saveCapePicture, capePictureDataUrl, CAPE_W, CAPE_H, MAX_FRAMES };

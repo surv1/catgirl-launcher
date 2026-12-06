@@ -9,7 +9,9 @@
     "PanoramaRendererMixin",
     "LoadingOverlayMixin",
     "ScreenMixin",
-    "AbstractClientPlayerMixin"
+    "AbstractClientPlayerMixin",
+    "ConnectScreenMixin",
+    "WorldOpenFlowsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

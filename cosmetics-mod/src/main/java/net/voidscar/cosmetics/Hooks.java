@@ -49,4 +49,7 @@ public final class Hooks {
         try { Atmosphere.progressBar(g, x0, y0, x1, y1, progress, alpha); return true; }
         catch (Throwable t) { VoidscarCosmetics.warnOnce("loading bar", t); return false; }
     }
+
+    /** ConnectScreen / WorldOpenFlows: banned from Voidscar? Then don't join or open anything. */
+    public static boolean refusePlay() { return Moderation.refusePlay(); }
 }

@@ -138,6 +138,36 @@ async function playOrStop(id) {
   updatePlayUI(id);
 }
 
+// Banned by Voidscar staff: the launch is refused; say why and for how long (counting down)
+let banTimer = null;
+window.voidscar.launch.onBanned(({ name, reason, expiresAt }) => {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  openModal(`<div class="ban-box">
+    <h3>Banned from Voidscar</h3>
+    <p class="ban-who">${name ? `${esc(name)} can't play through Voidscar right now.` : "This account can't play through Voidscar right now."}</p>
+    <div class="ban-row"><span>Reason</span><b>${esc(reason || 'No reason given')}</b></div>
+    <div class="ban-row"><span>${expiresAt ? 'Ends' : 'Length'}</span><b>${expiresAt ? esc(new Date(expiresAt).toLocaleString()) : 'Permanent'}</b></div>
+    ${expiresAt ? '<div class="ban-row"><span>Time left</span><b id="banLeft"></b></div>' : ''}
+    <p class="ban-note">If you think this is a mistake, contact Voidscar staff.</p>
+    <div class="actions"><button class="primary" id="banOk">OK</button></div>
+  </div>`);
+  $('#banOk').addEventListener('click', closeModal);
+  clearInterval(banTimer);
+  if (expiresAt) {
+    const tick = () => {
+      const el = $('#banLeft');
+      if (!el) { clearInterval(banTimer); return; }
+      let s = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
+      if (!s) { el.textContent = 'Ended. You can play again.'; clearInterval(banTimer); return; }
+      const d = Math.floor(s / 86400); s %= 86400;
+      const h = Math.floor(s / 3600); s %= 3600;
+      const m = Math.floor(s / 60); s %= 60;
+      el.textContent = `${d ? `${d}d ` : ''}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    };
+    tick(); banTimer = setInterval(tick, 1000);
+  }
+});
+
 // (also covers a restart started from inside the game, which the launcher runs by itself)
 window.voidscar.launch.onProgress((p) => { if (!state.running.has(p.instId)) state.launching.add(p.instId); state.progress[p.instId] = p; updatePlayUI(p.instId); });
 window.voidscar.launch.onStarted(({ instId }) => {

@@ -322,6 +322,24 @@ export default {
     try {
       if (url.pathname.startsWith('/api/admin/')) return await adminRoute(request, env);
 
+      // Is this player banned from Voidscar right now? Asked by the launcher before every launch and by
+      // the game at startup, on the title screen and before joining a server or opening a world.
+      // { banned, reason, expiresAt } (expiresAt: ms since 1970, or null for a permanent ban). Kept at
+      // the edge for 10 seconds per player; a new ban reaches a running game at once over the live link.
+      if (request.method === 'GET' && url.pathname === '/api/ban-status') {
+        const uuid = normUuid(url.searchParams.get('uuid') || '');
+        if (!/^[0-9a-f]{32}$/.test(uuid)) return json({ error: 'uuid must be a Minecraft UUID' }, 400);
+        const cache = caches.default;
+        const key = new Request(`${url.origin}/api/ban-status?uuid=${uuid}`);
+        const hit = await cache.match(key);
+        if (hit) return hit;
+        const ban = await banCheck(env, uuid);
+        const res = json({ banned: !!ban.banned, reason: ban.banned ? ban.reason || '' : '', expiresAt: ban.banned && ban.until ? ban.until : null });
+        res.headers.set('cache-control', 'public, max-age=10');
+        ctx.waitUntil(cache.put(key, res.clone()));
+        return res;
+      }
+
       if (request.method === 'GET' && url.pathname === '/v1/cosmetics') {
         const uuids = [...new Set((url.searchParams.get('uuids') || '').split(',').map(normUuid).filter((u) => /^[0-9a-f]{32}$/.test(u)))].slice(0, MAX_UUIDS);
         if (!uuids.length) return json({});

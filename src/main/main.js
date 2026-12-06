@@ -170,6 +170,15 @@ async function startGame(id) {
   const s = settings();
   const log = (line) => send('launch:log', { instId: id, line });
   const stage = (st) => send('launch:progress', { instId: id, stage: st, done: 0, total: 0 });
+  // Banned by Voidscar staff: no launching at all until the ban ends (if the service can't be
+  // reached, the game still enforces a ban it already knows about).
+  stage('Checking your account');
+  const ban = await cosmetics.banStatus(config.cosmeticsApi, account);
+  if (ban?.banned) {
+    send('launch:banned', { instId: id, name: account.name || '', reason: ban.reason, expiresAt: ban.expiresAt });
+    const until = ban.expiresAt ? ` until ${new Date(ban.expiresAt).toLocaleString()}` : ' permanently';
+    throw new Error(`Banned from Voidscar${until}. Reason: ${ban.reason || 'not given'}`);
+  }
   await installStarterMods(inst);
   if (s.java.autoFixMods && inst.loader === 'fabric') {
     stage('Checking your mods');

@@ -154,6 +154,7 @@ contextBridge.exposeInMainWorld('voidscar', {
     kill: (id) => call('launch:kill', id),
     onProgress: on('launch:progress'),
     onLog: on('launch:log'),
+    onBanned: on('launch:banned'),
     onStarted: on('launch:started'),
     onExit: on('launch:exit'),
     onServer: on('launch:server'),
