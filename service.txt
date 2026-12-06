@@ -1,0 +1,29 @@
+23:34:00 service up
+23:34:23 GET /api/ban-status?uuid=11111111222243338444555555555555
+23:34:27 GET /api/ban-status?uuid=11111111222243338444555555555555
+23:34:30 LIVE connect /v1/live?room=edcb8818e250d667&token=test-pass
+23:34:30 LIVE got {"t":"hello","name":"VoidTester","server":"localhost:25565","mc":"1.21.11","mod":"0.0.0-test+mc1.21.11"}
+23:34:30 LIVE got {"t":"look","look":{"scarf":{"on":true,"style":"tattered","color":"#120e1f","trim":"#c026d3","glow":85},"horns":{"on":true,"style":"swept","color":"#1a1524","tip":"#c026d3","glow":80},"wings":{"on":true,"style":"fallen","color":"#2e2442","glow":80},"emotes":{"color":"#9333ea","accent":"#c026d3","glo
+23:34:31 LIVE got {"t":"ping"}
+23:34:33 LIVE sent emotes 1
+23:34:36 LIVE sent emotes 2
+23:34:39 LIVE sent emotes 3
+23:34:42 LIVE sent emotes 4
+23:34:45 LIVE sent emotes 5
+23:34:48 LIVE sent emotes 6
+23:34:51 LIVE sent emotes 7
+23:34:54 LIVE sent emotes 8
+23:34:56 LIVE got {"t":"ping"}
+23:34:57 LIVE sent emotes 9
+23:34:59 GET /v1/cosmetics?uuids=ec561538f3fd461daff5086b22154bce&names=alex
+23:35:00 LIVE sent emotes 10
+23:35:03 LIVE sent emotes 11
+23:35:06 LIVE sent emotes 12
+23:35:09 LIVE sent emotes 13
+23:35:12 LIVE sent emotes 14
+23:35:15 LIVE sent emotes 15
+23:35:18 LIVE sent emotes 16
+23:35:21 LIVE got {"t":"ping"}
+23:35:21 LIVE sent emotes 17
+23:35:24 LIVE sent emotes 18
+23:35:27 LIVE sent emotes 19
