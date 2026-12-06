@@ -143,25 +143,29 @@ public final class Cosmetics {
     private static final Map<String, Long> NAME_NEXT = new ConcurrentHashMap<>();  // names asked about: when to ask again
     private static final Set<String> WANTED_NAMES = ConcurrentHashMap.newKeySet();
 
-    /** The UUID a player's cosmetics, walk and emotes are kept under. No allocation once a player is known. */
+    private static Object matchedIn = null; // the world BY_SERVER_ID was worked out for
+
+    /**
+     * The UUID a player's cosmetics, walk and emotes are kept under. No allocation once a player is known.
+     * A server whose UUID for you isn't your real one (offline mode, or a login plugin that hands out
+     * other UUIDs) can't be trusted with anyone's: there, names decide. Elsewhere a real (version 4)
+     * UUID is used as it is.
+     */
     public static UUID who(Player p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mine != null && p == mc.player) return mine;
         UUID id = p.getUUID();
-        if (id.version() == 4) {
-            // a real account; but if it's us on a server that renamed us, still us
-            return mine != null && p == Minecraft.getInstance().player ? mine : id;
-        }
+        if (mc.level != matchedIn) { BY_SERVER_ID.clear(); matchedIn = mc.level; }
+        boolean renamed = mine != null && mc.player != null && !mc.player.getUUID().equals(mine);
+        if (id.version() == 4 && !renamed) return id;
         UUID known = BY_SERVER_ID.get(id);
         if (known != null) return known;
-        UUID real;
-        if (mine != null && p == Minecraft.getInstance().player) real = mine;
-        else {
-            String name = p.getScoreboardName().toLowerCase(java.util.Locale.ROOT);
-            real = NAMES.get(name);
-            if (real == null) {
-                Long next = NAME_NEXT.get(name);
-                if (next == null || System.currentTimeMillis() >= next) WANTED_NAMES.add(name);
-                real = id; // the service also knows players by their offline-mode UUID
-            }
+        String name = p.getScoreboardName().toLowerCase(java.util.Locale.ROOT);
+        UUID real = NAMES.get(name);
+        if (real == null) {
+            Long next = NAME_NEXT.get(name);
+            if (next == null || System.currentTimeMillis() >= next) WANTED_NAMES.add(name);
+            real = id; // until the name is known: the service also answers for offline-mode UUIDs
         }
         BY_SERVER_ID.put(id, real);
         return real;
