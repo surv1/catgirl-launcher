@@ -23,7 +23,6 @@ final class Motion {
     /** The tail joints worked out by the last tail() call (radians; the player's own arrays, not copies). */
     static float[] lastPitch = new float[Fur.SEGS], lastYaw = new float[Fur.SEGS];
     private Motion() {}
-    private static final boolean DEBUG = Boolean.getBoolean("voidscar.debugTail");
 
     /** target: walk amount × drag; t: the entity's age in ticks (frame time); bodyYaw in degrees. */
     static float drag(int entity, float target, float t, float bodyYaw) {
@@ -79,7 +78,6 @@ final class Motion {
         float vert = (y - s.lastY) / dt;            // blocks a second, + = up
         s.tailT = t; s.lastY = y;
         float v = Math.max(-1F, Math.min(1F, vert / 8F)), turn = s.sway;
-        if (DEBUG && (int) (t / 20) != (int) ((t - dt * 20) / 20)) VoidscarCosmetics.LOG.info("[Voidscar] tail {} sway={} vert={} speed={} p0={} y={}", entity, s.sway, vert, speed, s.pitch[0], java.util.Arrays.toString(s.yawJ));
         int steps = Math.max(1, (int) Math.ceil(dt * 120F));
         float h = dt / steps;
         for (int n = 0; n < steps; n++) {
