@@ -122,6 +122,34 @@ module.exports = async function run() {
   assert.strictEqual((await call('GET', '/api/ban-status?uuid=nope')).status, 400);
   assert.deepStrictEqual((await call('GET', `/api/ban-status?uuid=${'b'.repeat(32)}`)).data, { banned: false, reason: '', expiresAt: null });
 
+  // the website's skin lookup (Mojang sends no CORS headers, so the site asks us)
+  const realFetch = globalThis.fetch;
+  const png = Buffer.from('89504e470d0a1a0a', 'hex');
+  globalThis.fetch = async (u) => {
+    u = String(u);
+    const j = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (u.endsWith('/users/profiles/minecraft/Jerrix')) return j(200, { id: '6'.repeat(32), name: 'Jerrix' });
+    if (u.endsWith('/users/profiles/minecraft/Nobody')) return new Response(null, { status: 404 });
+    if (u.endsWith(`/session/minecraft/profile/${'6'.repeat(32)}`)) return j(200, { properties: [{ name: 'textures', value: btoa(JSON.stringify({ textures: { SKIN: { url: 'http://textures.minecraft.net/texture/abc123', metadata: { model: 'slim' } } } })) }] });
+    if (u === 'https://textures.minecraft.net/texture/abc123') return new Response(png, { headers: { 'content-type': 'image/png' } });
+    if (u === 'https://s.namemc.com/i/5d5eb6d84b57ea29.png') return new Response(png, { headers: { 'content-type': 'image/png' } });
+    return new Response(null, { status: 404 });
+  };
+  try {
+    let s = await call('GET', '/api/skin?q=Jerrix');
+    assert.strictEqual(s.status, 200);
+    assert.strictEqual(s.headers.get('x-skin-model'), 'slim');
+    assert.strictEqual(s.headers.get('access-control-allow-origin'), '*');
+    assert.ok(/x-skin-model/.test(s.headers.get('access-control-expose-headers')));
+    s = await call('GET', `/api/skin?q=${encodeURIComponent('https://namemc.com/profile/Jerrix.1')}`);
+    assert.strictEqual(s.status, 200);
+    s = await call('GET', `/api/skin?q=${encodeURIComponent('namemc.com/skin/5d5eb6d84b57ea29')}`);
+    assert.strictEqual(s.status, 200);
+    assert.strictEqual(s.headers.get('x-skin-model'), null);
+    assert.strictEqual((await call('GET', '/api/skin?q=Nobody')).status, 404);
+    assert.strictEqual((await call('GET', `/api/skin?q=${encodeURIComponent('<script>')}`)).status, 400);
+  } finally { globalThis.fetch = realFetch; }
+
   // unban
   r = await call('POST', '/api/admin/unban', { token, body: { uuid } });
   assert.ok(r.data.wasBanned);

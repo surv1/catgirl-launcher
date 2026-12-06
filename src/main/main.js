@@ -397,6 +397,7 @@ function registerIpc() {
     const acc = await auth.getLaunchAccount();
     const buf = historyId ? skins.historyBuffer(historyId) : skins.fromDataUrl(dataUrl);
     await skins.wear(acc, buf, { variant, name, source });
+    sendSkin(acc.uuid, { dataUrl: skins.toDataUrl(buf), variant: variant === 'slim' ? 'slim' : 'classic', at: Date.now() }); // Home, the studio and the Wardrobe all show it now
     return skins.history(acc.uuid);
   });
   handle('skins:remove', async (id) => { let acc = null; try { acc = await auth.getLaunchAccount(); } catch {} skins.removeFromHistory(id, acc?.uuid || ''); return true; });
@@ -408,8 +409,9 @@ function registerIpc() {
   handle('admin:status', () => ({ signedIn: admin.signedIn() }));
   handle('cosmetics:get', async () => {
     const acc = await auth.getLaunchAccount();
+    // the skin you wear now, from the cache straight away (a newer one from Mojang follows by event)
     let skin = null;
-    try { const cur = await skins.currentSkin(acc.mcToken); if (cur) skin = { dataUrl: skins.toDataUrl(cur.buf), variant: cur.variant }; } catch {}
+    try { const cur = await skins.accountSkin(acc.uuid, { onFresh: (fresh) => sendSkin(acc.uuid, fresh) }); if (cur?.dataUrl) skin = { dataUrl: cur.dataUrl, variant: cur.variant }; } catch {}
     const cur = cosmetics.get(acc.uuid);
     return { account: { uuid: acc.uuid, name: acc.name }, ...cur, capePicture: cosmetics.capePictureDataUrl(cur.items.cloak.custom), skin, online: !!config.cosmeticsApi };
   });
@@ -439,12 +441,26 @@ function registerIpc() {
   handle('outfits:remove', async (id) => outfits.remove((await auth.getLaunchAccount()).uuid, id));
   handle('cosmetics:saveCapePicture', ({ png, frames, delay }) => cosmetics.saveCapePicture(png, frames, delay));
   handle('skins:fromUrl', (url) => skins.fromUrl(url));
+  handle('skins:lookup', (text) => skins.lookup(text));
+  handle('skins:browse', (q, after) => skins.browse({ q, after }));
+  handle('skins:texture', (hash) => skins.texture(hash));
+  // Your skin, or another signed-in account's (for its avatar): from the cache at once, then Mojang.
+  handle('skins:account', async (uuid) => {
+    let id = uuid;
+    if (!id) { const acc = await auth.getLaunchAccount(); id = acc.uuid; }
+    const got = await skins.accountSkin(id, { onFresh: (fresh) => sendSkin(id, fresh) });
+    return { uuid: id, ...got };
+  });
   handle('skins:fromPlayer', (name) => skins.fromPlayer(name));
   handle('skins:pickFile', async () => {
     const parent = BrowserWindow.getFocusedWindow() || win;
     const r = await dialog.showOpenDialog(parent, { title: 'Choose a skin file', properties: ['openFile'], filters: [{ name: 'Skin (PNG)', extensions: ['png'] }] });
     return r.canceled ? null : skins.fromFile(r.filePaths[0]);
   });
+}
+
+function sendSkin(uuid, skin) {
+  for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('skins:account', { uuid, ...skin }); } catch { /* closing */ } }
 }
 
 function openWardrobe({ fromGame }) {

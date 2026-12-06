@@ -56,6 +56,12 @@ contextBridge.exposeInMainWorld('voidscar', {
     fromUrl: (url) => call('skins:fromUrl', url),
     fromPlayer: (name) => call('skins:fromPlayer', name),
     pickFile: () => call('skins:pickFile'),
+    // the signed-in player's own skin (cached; onAccount fires when Mojang has a newer one)
+    account: (uuid) => call('skins:account', uuid),
+    onAccount: on('skins:account'),
+    lookup: (text) => call('skins:lookup', text),
+    browse: (q, after) => call('skins:browse', q, after),
+    texture: (hash) => call('skins:texture', hash),
   },
   admin: {
     login: (password) => call('admin:login', password),

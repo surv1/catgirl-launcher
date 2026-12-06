@@ -325,6 +325,43 @@ async function getMany(env, uuids) {
   return result;
 }
 
+/**
+ * A player's skin for the website's try-on, which can't ask Mojang itself (Mojang sends no CORS
+ * headers): a username, a UUID, or a NameMC player or skin link → the 64×64 PNG, with its arm shape
+ * in X-Skin-Model. Kept at the edge for 5 minutes.
+ */
+const MOJANG_UA = { 'User-Agent': 'Voidscar (catgirlclient.lol)' };
+export function parseSkinQuery(text) {
+  const t = String(text || '').trim();
+  let m = /^(?:https?:\/\/)?(?:[a-z]+\.)?namemc\.com\/profile\/([A-Za-z0-9_]{2,16})(?:\.\d+)?\/?$/i.exec(t);
+  if (m) return { name: m[1] };
+  m = /^(?:https?:\/\/)?(?:[a-z]+\.)?namemc\.com\/skin\/([0-9a-f]{16})\/?$/i.exec(t);
+  if (m) return { namemc: m[1].toLowerCase() };
+  const id = t.replace(/-/g, '').toLowerCase();
+  if (/^[0-9a-f]{32}$/.test(id)) return { uuid: id };
+  if (/^[A-Za-z0-9_]{2,16}$/.test(t)) return { name: t };
+  return null;
+}
+export async function skinFor(query) {
+  if (query.namemc) {
+    const r = await fetch(`https://s.namemc.com/i/${query.namemc}.png`, { headers: MOJANG_UA });
+    return r.ok ? { png: await r.arrayBuffer(), model: null } : null;
+  }
+  let uuid = query.uuid;
+  if (!uuid) {
+    const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(query.name)}`, { headers: MOJANG_UA });
+    if (!r.ok) return null;
+    uuid = (await r.json()).id;
+  }
+  const p = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid}`, { headers: MOJANG_UA });
+  if (!p.ok) return null;
+  const prop = ((await p.json()).properties || []).find((x) => x.name === 'textures');
+  const skin = prop ? JSON.parse(atob(prop.value)).textures?.SKIN : null;
+  if (!skin?.url || !/^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]+$/.test(skin.url)) return null;
+  const t = await fetch(skin.url.replace(/^http:/, 'https:'));
+  return t.ok ? { png: await t.arrayBuffer(), model: skin.metadata?.model === 'slim' ? 'slim' : 'classic' } : null;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -345,6 +382,21 @@ export default {
         const ban = await banCheck(env, uuid);
         const res = json({ banned: !!ban.banned, reason: ban.banned ? ban.reason || '' : '', expiresAt: ban.banned && ban.until ? ban.until : null });
         res.headers.set('cache-control', 'public, max-age=10');
+        ctx.waitUntil(cache.put(key, res.clone()));
+        return res;
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/skin') {
+        const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-skin-model' };
+        const query = parseSkinQuery(url.searchParams.get('q'));
+        if (!query) return json({ error: 'Type a Minecraft username, a UUID, or a NameMC link.' }, 400, cors);
+        const cache = caches.default;
+        const key = new Request(`${url.origin}/api/skin?q=${encodeURIComponent(JSON.stringify(query))}`);
+        const hit = await cache.match(key);
+        if (hit) return hit;
+        const got = await skinFor(query).catch(() => null);
+        if (!got) return json({ error: 'No skin found for that player.' }, 404, { ...cors, 'cache-control': 'public, max-age=60' });
+        const res = new Response(got.png, { headers: { ...cors, 'content-type': 'image/png', 'cache-control': 'public, max-age=300', ...(got.model ? { 'x-skin-model': got.model } : {}) } });
         ctx.waitUntil(cache.put(key, res.clone()));
         return res;
       }

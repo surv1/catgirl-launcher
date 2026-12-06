@@ -172,14 +172,41 @@ itemsEl.addEventListener('click', (e) => {
   if (st || c) ensureRunning();
 });
 const skinMsg = $('#skinMsg');
-$('#skinForm').addEventListener('submit', async (e) => {
+const SKIN_API = 'https://api.catgirlclient.lol/api/skin?q=';
+const LAST_SKIN = 'voidscar.trySkin';
+// Your own skin, straight from Mojang through our service (it also takes a NameMC player or skin
+// link). If that can't be reached, a plain username still works through mc-heads.net.
+async function findSkin(text) {
+  try {
+    const r = await fetch(SKIN_API + encodeURIComponent(text));
+    if (r.status === 404 || r.status === 400) return { error: (await r.json().catch(() => ({}))).error || 'No skin found.' };
+    if (r.ok) {
+      const url = URL.createObjectURL(await r.blob());
+      const img = await loadImg(url); URL.revokeObjectURL(url);
+      return { img, model: r.headers.get('x-skin-model') };
+    }
+  } catch { /* fall back below */ }
+  if (!/^[A-Za-z0-9_]{2,16}$/.test(text)) return { error: "Couldn't load that link right now. Try a username." };
+  try { return { img: await loadImg(`https://mc-heads.net/skin/${encodeURIComponent(text)}`, true), model: null }; } catch { return { error: 'No skin found.' }; }
+}
+async function trySkin(text, quiet = false) {
+  const label = /namemc\.com/i.test(text) ? 'that skin' : `${text}'s skin`;
+  if (!quiet) skinMsg.textContent = `Looking for ${label}…`;
+  const got = await findSkin(text);
+  if (got.error) { if (!quiet) skinMsg.textContent = `${got.error} Check the spelling and try again.`; return; }
+  studio.setSkin(got.img, got.model || (slim(got.img) ? 'slim' : 'classic'));
+  skinMsg.textContent = `Showing ${label}.`;
+  try { localStorage.setItem(LAST_SKIN, text); } catch { /* private window */ }
+  ensureRunning();
+}
+$('#skinForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const name = $('#skinName').value.trim();
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { skinMsg.textContent = 'Usernames are 3 to 16 letters, numbers or underscores.'; return; }
-  skinMsg.textContent = `Looking for ${name}'s skin…`;
-  try { useSkin(await loadImg(`https://mc-heads.net/skin/${encodeURIComponent(name)}`, true)); skinMsg.textContent = `Showing ${name}'s skin.`; ensureRunning(); }
-  catch { skinMsg.textContent = `No skin found for ${name}. Check the spelling and try again.`; }
+  const text = $('#skinName').value.trim();
+  if (!text) { skinMsg.textContent = 'Type your Minecraft username, or paste a NameMC link.'; return; }
+  trySkin(text);
 });
+// came back: you again, not the sample skin
+try { const last = localStorage.getItem(LAST_SKIN); if (last) { $('#skinName').value = last; trySkin(last, true); } } catch { /* storage off */ }
 
 /* --- tabs (arrow keys move between them, as tabs should) */
 const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];

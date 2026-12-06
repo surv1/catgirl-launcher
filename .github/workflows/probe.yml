@@ -1,8 +1,12 @@
 name: Probe
+# Dev checks against live services the sandbox can't reach. Files a probe writes to probe-out/ are
+# pushed to the "ci-probe" branch.
 on:
   workflow_dispatch:
     inputs:
       script: { description: 'tools/probe script', required: true, default: 'skins.mjs' }
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -11,3 +15,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node "tools/probe/${{ inputs.script }}"
+      - name: Publish files
+        if: always()
+        run: |
+          [ -d probe-out ] || exit 0
+          cd probe-out
+          git init -q -b ci-probe && git add -A
+          git -c user.name=probe -c user.email=probe@localhost commit -qm "probe ${{ inputs.script }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-probe:ci-probe

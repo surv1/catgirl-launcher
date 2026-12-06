@@ -1,0 +1,35 @@
+{
+  "rule": "No AI-generated images, AI-upscaled textures or synthetic AI backgrounds anywhere: launcher, website, mods or showcase cards. Every picture is one of: drawn in code by us (a tools/ script, SVG or procedural texture), a real in-game Minecraft screenshot, a real photograph (credit it here), a player's own Minecraft skin, or a test fixture. Add each new picture below with where it came from; npm test fails on any picture that isn't listed.",
+  "kinds": {
+    "code": "Drawn in code by us: the script that makes it is named, or the picture is plain shapes and gradients",
+    "screenshot": "A real in-game Minecraft screenshot (the CI runs in tools/ingame, or taken by hand in the game)",
+    "photo": "A real photograph; give the photographer or source and the licence",
+    "skin": "A real player's Minecraft skin, used with their permission",
+    "fixture": "A small test file"
+  },
+  "files": [
+    { "path": "build/icon.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "src/renderer/assets/icon.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "src/renderer/assets/logo.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "mod/src/main/resources/assets/voidscar/icon.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "docs/logo.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "docs/favicon.png", "kind": "code", "source": "tools/brand/draw_brand.py" },
+    { "path": "docs/og.png", "kind": "code", "source": "The brand emblem on a drawn gradient with a drawn rift line and set text (one-off script, not kept)" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/icon.png", "kind": "code", "source": "The brand emblem (tools/brand/draw_brand.py)" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/textures/gui/emblem.png", "kind": "code", "source": "The brand emblem (tools/brand/draw_brand.py)" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/textures/gui/wordmark.png", "kind": "code", "source": "The Voidscar wordmark set in the bundled font" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/textures/gui/glass/*", "kind": "code", "source": "Anti-aliased circles, rings and rounded rectangles for the in-game glass UI (procedural)" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/textures/entity/grain.png", "kind": "code", "source": "Procedural noise for cosmetic surfaces" },
+    { "path": "cosmetics-mod/src/main/resources/assets/voidscar_cosmetics/textures/entity/fur.png", "kind": "code", "source": "tools/build-fur.py" },
+    { "path": "src/renderer/studio/fur.png", "kind": "code", "source": "tools/build-fur.py" },
+    { "path": "docs/fur.png", "kind": "code", "source": "tools/build-fur.py" },
+    { "path": "mod/src/main/resources/assets/voidscar/textures/gui/ui/*", "kind": "code", "source": "tools/build-ui.py" },
+    { "path": "mod/src/main/resources/assets/voidscar/textures/gui/icons/*", "kind": "code", "source": "tools/build-icons.py (Lucide icons, ISC licence)" },
+    { "path": "mod/src/main/resources/assets/voidscar/textures/gui/sprites/hud/*", "kind": "code", "source": "Nine-slice glass panels for the HUD (procedural)" },
+    { "path": "docs/shots/*", "kind": "screenshot", "source": "CI runs of tools/ingame (ingame-shots workflow)" },
+    { "path": "src/renderer/assets/voidscar-crystal.jpg", "kind": "photo", "source": "Mineral macro photograph supplied by Jerrix (add the photographer and licence here)" },
+    { "path": "docs/voidscar-crystal.jpg", "kind": "photo", "source": "Same photograph as src/renderer/assets/voidscar-crystal.jpg" },
+    { "path": "docs/img/skin.png", "kind": "skin", "source": "Jerrix's own Minecraft skin" },
+    { "path": "test/fixtures/*", "kind": "fixture", "source": "Tiny skins and a GIF for the tests" }
+  ]
+}
