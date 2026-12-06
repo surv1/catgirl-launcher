@@ -59,7 +59,9 @@ final class Moderation {
         if (!CHECKING.compareAndSet(false, true)) return;
         lastCheck = now;
         java.util.UUID me;
-        try { me = Minecraft.getInstance().getUser().getProfileId(); } catch (Exception e) { me = Cosmetics.mine(); }
+        // you, as the launcher signed you in (the game's own session can be an offline one on a cracked setup)
+        me = Cosmetics.mine();
+        if (me == null) { try { me = Minecraft.getInstance().getUser().getProfileId(); } catch (Exception e) { me = null; } }
         if (me == null) { CHECKING.set(false); return; }
         String api = Cosmetics.api() == null || Cosmetics.api().isEmpty() ? DEFAULT_API : Cosmetics.api();
         java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder(java.net.URI.create(api + "/api/ban-status?uuid=" + me.toString().replace("-", "")))

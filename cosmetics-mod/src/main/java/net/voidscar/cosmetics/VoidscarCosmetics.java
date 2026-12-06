@@ -66,7 +66,7 @@ public final class VoidscarCosmetics implements ClientModInitializer {
             while (wheelKey.consumeClick()) {
                 if (mc.screen == null && mc.player != null) {
                     int key = KeyBindingHelper.getBoundKeyOf(wheelKey).getValue();
-                    Cosmetics.Look me = Cosmetics.forUuid(mc.player.getUUID());
+                    Cosmetics.Look me = Cosmetics.forUuid(Cosmetics.who(mc.player));
                     mc.setScreen(new EmoteWheelScreen(key, me != null ? me.emotes().color() : 0xFF9333EA));
                 }
             }

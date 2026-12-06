@@ -8,7 +8,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node test/rules.test.js && node test/media.test.js && node test/v3.test.js && node test/discord.test.js && node test/shared.test.js && node test/skins.test.js && node test/wardrobe.test.js && node test/cosmetics.test.js && node test/gif.test.js && node test/modsync.test.js && node test/skinfind.test.js && node test/outfits.test.js && node test/settings.test.js && node test/jvm.test.js && node test/guard.test.js && node test/oldkeys.test.js && node test/live.test.js && node test/gametheme.test.js && node test/admin.test.js && node tools/build-schema.js --check && node tools/sync-site-studio.js --check",
+    "test": "node test/rules.test.js && node test/media.test.js && node test/v3.test.js && node test/discord.test.js && node test/shared.test.js && node test/skins.test.js && node test/wardrobe.test.js && node test/cosmetics.test.js && node test/gif.test.js && node test/modsync.test.js && node test/skinfind.test.js && node test/outfits.test.js && node test/settings.test.js && node test/jvm.test.js && node test/guard.test.js && node test/oldkeys.test.js && node test/live.test.js && node test/offline.test.js && node test/gametheme.test.js && node test/admin.test.js && node tools/build-schema.js --check && node tools/sync-site-studio.js --check",
     "dist": "electron-builder --publish never",
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --publish never",
