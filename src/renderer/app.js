@@ -149,7 +149,7 @@ window.voidscar.launch.onBanned(({ name, reason, expiresAt }) => {
     <div class="ban-row"><span>${expiresAt ? 'Ends' : 'Length'}</span><b>${expiresAt ? esc(new Date(expiresAt).toLocaleString()) : 'Permanent'}</b></div>
     ${expiresAt ? '<div class="ban-row"><span>Time left</span><b id="banLeft"></b></div>' : ''}
     <p class="ban-note">If you think this is a mistake, contact Voidscar staff.</p>
-    <div class="actions"><button class="btn" id="banOk">OK</button></div>
+    <div class="actions"><button class="primary" id="banOk">OK</button></div>
   </div>`);
   $('#banOk').addEventListener('click', closeModal);
   clearInterval(banTimer);
