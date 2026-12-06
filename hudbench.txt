@@ -1,0 +1,4 @@
+[00:50:36] [Render thread/INFO]: [Voidscar] hudbench frames=93 us_per_frame=41.2 bytes_per_frame=6194 fps=19
+[00:50:41] [Render thread/INFO]: [Voidscar] hudbench frames=214 us_per_frame=56.2 bytes_per_frame=6332 fps=42
+[00:50:46] [Render thread/INFO]: [Voidscar] hudbench frames=220 us_per_frame=23.8 bytes_per_frame=6129 fps=43
+[00:50:51] [Render thread/INFO]: [Voidscar] hudbench frames=84 us_per_frame=32.3 bytes_per_frame=6064 fps=11

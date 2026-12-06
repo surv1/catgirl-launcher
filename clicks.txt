@@ -1,0 +1,8 @@
+click chip:fps:label at 191 132
+click chip:cps:right at 200 191
+click row:ping at 320 236
+click row:ping at 320 236
+click chip:fps:label at 191 132
+click chip:cps:right at 200 191
+click menu:edit at 161 297
+click menu:reset at 247 297
