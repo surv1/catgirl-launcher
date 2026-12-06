@@ -79,19 +79,21 @@ final class Hud {
     }
 
     // ---------------------------------------------------------------- pieces
-    // one nine-slice sprite per piece (face, hairline and top highlight baked in, anti-aliased corners)
-    static final Identifier GLASS = Identifier.fromNamespaceAndPath("voidscar", "hud/glass");
-    // flat colour from the same atlas as the glass, so a whole HUD's backgrounds stay one batch
-    // (a plain fill() uses another pipeline and splits the batch every time)
-    static final Identifier SOLID = Identifier.fromNamespaceAndPath("voidscar", "hud/solid");
+    // the glass behind each piece (face, hairline and top highlight baked in, anti-aliased corners)
+    static final Identifier BG = Identifier.fromNamespaceAndPath("voidscar", "textures/gui/ui/hud.png"); // 64x64: 48 texels of glass, 16 of white
+    // (the accent line comes from a white patch of the same texture, so the HUD's quads stay one batch;
+    // a plain fill() would use another pipeline and split it)
 
     private static void pair(GuiGraphics g, Module m, Draw.Label value, Draw.Label unit, int color) {
         boolean bg = m.bool("bg");
         int w = value.width() + (unit == null ? 0 : unit.width()) + PAD * 2;
         m.w = w; m.h = H;
         if (bg) {
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, GLASS, 0, 0, w, H);
-            g.blitSprite(RenderPipelines.GUI_TEXTURED, SOLID, 1, 4, 1, H - 8, Draw.alpha(Draw.ACCENT, 0xC0)); // amethyst hairline
+            // three quads: 4px caps from a 48x64 texture (4 texels a pixel), the middle stretched
+            g.blit(RenderPipelines.GUI_TEXTURED, BG, 0, 0, 0F, 0F, 4, H, 16, 64, 64, 64);
+            g.blit(RenderPipelines.GUI_TEXTURED, BG, 4, 0, 16F, 0F, w - 8, H, 16, 64, 64, 64);
+            g.blit(RenderPipelines.GUI_TEXTURED, BG, w - 4, 0, 32F, 0F, 4, H, 16, 64, 64, 64);
+            g.blit(RenderPipelines.GUI_TEXTURED, BG, 1, 4, 52F, 24F, 1, H - 8, 8, 16, 64, 64, Draw.alpha(Draw.ACCENT, 0xC0)); // amethyst hairline
         }
         value.draw(g, PAD, 4, color);
         if (unit != null) unit.draw(g, PAD + value.width(), 4, Draw.SUB);

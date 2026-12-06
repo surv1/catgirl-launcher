@@ -15,6 +15,7 @@ Writes mod/src/main/resources/assets/voidscar/textures/gui/ui/*.png (+ .mcmeta):
   ring     the 1px outline of the same shape
   track    a white capsule, 22 x 12 (the switch)
   knob     a white circle, 8 x 8, with a faint shadow below (the switch's knob)
+  hud      the HUD pieces' glass, 16px tall, radius 4 (three slices)
 """
 import os
 import numpy as np
@@ -116,7 +117,23 @@ def switch():
     save('knob', over(solid(x.shape, (1, 1, 1), circle), solid(x.shape, (0, 0, 0), sh)))
 
 
+def hud():
+    # the HUD pieces' background: 16 GUI px tall, drawn as three slices (4px caps, the middle
+    # stretched), so a whole piece is 3 quads instead of 9
+    W, H, R = 12, 16, 4
+    x, y = canvas(W, H)
+    d = rrect_sdf(x, y, W, H, R)
+    face = solid(x.shape, (12 / 255, 10 / 255, 22 / 255), 0.72 * cover(d))
+    hair = solid(x.shape, (1, 1, 1), 0.07 * ((d <= 0) & (d > -1)).astype(np.float64))
+    top = ((y >= 1) & (y < 2) & (d <= -0.5)).astype(np.float64)
+    spec = solid(x.shape, (1, 1, 1), 0.12 * top)
+    glass = over(spec, over(hair, face))
+    # plus a 4px white block on the right (tinted for the accent line), so a piece stays one texture
+    white = solid((glass.shape[0], 4 * T * SS), (1, 1, 1), 1.0)
+    save('hud', np.concatenate([glass, white], axis=1))
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    card(); shadow(); rounds(); switch()
+    card(); shadow(); rounds(); switch(); hud()
     print('wrote', sorted(f for f in os.listdir(OUT) if f.endswith('.png')))

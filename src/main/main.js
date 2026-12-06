@@ -104,6 +104,15 @@ function setupUpdates() {
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   setTimeout(check, 3000);
   setInterval(check, 4 * 60 * 60 * 1000);
+  // A downloaded update installs by itself: when you quit, or, if the launcher stays open (in the
+  // tray or minimised) and you've been away from the PC for 10 minutes with no game running, it
+  // restarts into the new version on its own. Never while you're playing or using the launcher.
+  setInterval(() => {
+    if (updateState.state !== 'ready' || launcher.runningIds().length) return;
+    const away = require('electron').powerMonitor.getSystemIdleTime() >= 600;
+    const inUse = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused();
+    if (away && !inUse) autoUpdater.quitAndInstall(true, true);
+  }, 60 * 1000);
 }
 
 

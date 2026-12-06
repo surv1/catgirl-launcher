@@ -132,6 +132,8 @@ const ITEMS = [
   { id: 'cloak', name: 'Rift Cloak', colors: [['color', 'Cloth'], ['trim', 'Rift']], styles: [['rift', 'Rift seam'], ['sigil', 'Sigil'], ['scar', 'Scar'], ['plain', 'Plain']] },
   { id: 'horns', name: 'Void Horns', colors: [['color', 'Horn'], ['tip', 'Glow']], styles: [['swept', 'Swept'], ['ram', 'Ram']] },
   { id: 'crown', name: 'Floating Crown', colors: [['color', 'Colour']], styles: [['crown', 'Crown'], ['halo', 'Halo']] },
+  { id: 'headwear', name: 'Headwear', colors: [['color', 'Colour'], ['second', 'Detail']], styles: [['cat-ears', 'Cat Ears'], ['top-hat', 'Top Hat'], ['headphones', 'Headphones']] },
+  { id: 'back', name: 'On your back', colors: [['color', 'Colour'], ['second', 'Detail']], styles: [['backpack', 'Backpack'], ['fox-tail', 'Fox Tail']] },
 ];
 const items = {
   horns: { on: false, color: '#1a1524', style: 'ram', tip: '#c026d3', glow: 80 },
@@ -140,6 +142,8 @@ const items = {
   crown: { on: false, color: '#c4b5fd', style: 'halo', glow: 70 },
   wings: { on: false, color: '#2e2442', style: 'fallen', glow: 75 },
   aura: { on: false, color: '#a855f7', style: 'runes', accent: '#c084fc', glow: 80 },
+  headwear: { on: false, color: '#2a2236', style: 'cat-ears', second: '#f9a8d4', glow: 80 },
+  back: { on: false, color: '#ea7a2c', style: 'fox-tail', second: '#fdf4e7', glow: 70 },
 };
 const PRESETS = ['#9333ea', '#c026d3', '#f43f5e', '#a855f7', '#22d3ee', '#f8fafc', '#12101a', '#5b0f1f'];
 studio.setItems(items);
