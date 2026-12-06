@@ -40,6 +40,7 @@ public final class VoidscarCosmetics implements ClientModInitializer {
     public void onInitializeClient() {
         Anim.load();
         Accessories.load();
+        Fur.load();
         Theme.init();
         Moderation.init();
         Bench.init();

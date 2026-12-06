@@ -22,7 +22,9 @@ const cosmetics = require('../src/main/cosmetics');
     wings: { on: false, color: '#2e2442', style: 'seraph', glow: 70 },
     aura: { on: true, color: '#9333ea', style: 'sparks', accent: '#f43f5e', glow: 25 },
     visor: { on: false, color: '#0d0a16', style: 'rift', lens: '#c026d3', glow: 70 },
-    headwear: { on: false, color: '#2a2236', style: 'cat-ears', second: '#f9a8d4', glow: 70 },
+    ears: { on: false, color: '#e8833a', style: 'fox', inner: '#f6c9b3', glow: 70 },
+    tail: { on: false, color: '#e8833a', style: 'fluffy', tip: '#fdf4e7', glow: 70 },
+    headwear: { on: false, color: '#2a2236', style: 'top-hat', second: '#f9a8d4', glow: 70 },
     back: { on: false, color: '#3b2f4f', style: 'backpack', second: '#a855f7', glow: 70 },
     walk: { style: 'default', color: '#9333ea', accent: '#c026d3', glow: 60 },
     emotes: { color: '#9333ea', accent: '#c026d3', glow: 75, wheel: ['wave', 'crimson-salute', 'backflip', 'void-rift-summon', 'shadow-meditation', 'breakdance', 'sit', 'facepalm'] },
@@ -47,10 +49,18 @@ const cosmetics = require('../src/main/cosmetics');
   const preScarf = cosmetics.normalize({ cloak: { on: true, style: 'scarf', color: '#222222', trim: '#ff0000' }, aura: { on: true, style: 'orbit' } });
   assert.deepStrictEqual([preScarf.cloak.on, preScarf.scarf.on, preScarf.scarf.style, preScarf.scarf.color, preScarf.scarf.trim], [false, true, 'void', '#222222', '#ff0000']);
   assert.strictEqual(preScarf.aura.style, 'runes');
-  // old saves: the cat cosmetics are gone, but your own cape picture moves onto the cloak
-  const oldSave = cosmetics.normalize({ ears: { on: true }, cape: { on: true, custom: { sha: 'a'.repeat(64), frames: 2, delay: 50 } } });
-  assert.strictEqual(oldSave.ears, undefined);
+  // very old saves: ears come back as fur ears, and your own cape picture moves onto the cloak
+  const oldSave = cosmetics.normalize({ ears: { on: true, style: 'cat' }, cape: { on: true, custom: { sha: 'a'.repeat(64), frames: 2, delay: 50 } } });
+  assert.deepStrictEqual([oldSave.ears.on, oldSave.ears.style], [true, 'fox']);
   assert.deepStrictEqual(oldSave.cloak.custom, { sha: 'a'.repeat(64), frames: 2, delay: 50 });
+  // the simple Cat Ears and Fox Tail accessories became fur Ears and a Tail, colours kept (launcher and service alike)
+  for (const fix of [cosmetics.normalize, worker.clean]) {
+    const m = fix({ headwear: { on: true, style: 'cat-ears', color: '#111111', second: '#FF00AA' }, back: { on: true, style: 'fox-tail', color: '#ea7a2c', second: '#fdf4e7' } });
+    assert.deepStrictEqual(m.ears, { on: true, color: '#111111', style: 'fox', inner: '#ff00aa', glow: 70 });
+    assert.deepStrictEqual(m.tail, { on: true, color: '#ea7a2c', style: 'fluffy', tip: '#fdf4e7', glow: 70 });
+    assert.deepStrictEqual([m.headwear.on, m.back.on], [false, false]);
+  }
+  assert.deepStrictEqual(worker.clean({ tail: { on: true, style: 'nine', color: '#F2D7A8', tip: '#FFFFFF' } }).tail, { on: true, color: '#f2d7a8', style: 'nine', tip: '#ffffff', glow: 70 });
   assert.deepStrictEqual(worker.clean({ aura: { on: true, style: 'runes', accent: '#FFFFFF', glow: '40' } }), { aura: { on: true, color: '#9333ea', style: 'runes', accent: '#ffffff', glow: 40 } });
   assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'skull', trim: '#FFD34D' } }), { cloak: { on: true, color: '#12101a', style: 'rift', trim: '#ffd34d', glow: 70 } });
   // a skin link passes only if it's Mojang's own skin server
@@ -59,7 +69,7 @@ const cosmetics = require('../src/main/cosmetics');
   assert.strictEqual(worker.clean({ skin: { url: 'https://textures.minecraft.net/texture/../x' } }).skin, undefined);
   assert.deepStrictEqual(worker.clean({ scarf: { on: true, style: 'tattered' } }), { scarf: { on: true, color: '#171226', style: 'tattered', trim: '#a855f7', glow: 70 } });
   assert.deepStrictEqual(worker.clean({ cloak: { on: true, style: 'scarf' } }).scarf.on, true, 'old launchers\' scarf');
-  assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, ears: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3', glow: 70 } });
+  assert.deepStrictEqual(worker.clean({ horns: { on: true, color: '#00FF00' }, hat: { on: true }, evil: { on: true }, crown: 'x' }), { horns: { on: true, color: '#00ff00', style: 'swept', tip: '#c026d3', glow: 70 } });
   const nonce = await worker.makeNonce(SECRET);
   assert.ok(await worker.checkNonce(SECRET, nonce));
   assert.ok(!(await worker.checkNonce('other-secret', nonce)), 'nonce signed with another secret');

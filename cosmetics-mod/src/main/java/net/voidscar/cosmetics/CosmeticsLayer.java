@@ -30,6 +30,8 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     private static final Quaternionf Q = new Quaternionf(); // reused for every rotation (render thread only)
     private static final RenderType TYPE = RenderTypes.entityCutoutNoCull(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "textures/entity/grain.png"));
     private static final int FULL_BRIGHT = 0xF000F0;
+    /** Ears and tails: tinted fur with cut-out tufts, double-sided. */
+    private static final RenderType FUR = RenderTypes.entityCutoutNoCull(Identifier.fromNamespaceAndPath("voidscar_cosmetics", "textures/entity/fur.png"));
 
     public CosmeticsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
@@ -98,6 +100,28 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             }
             poses.popPose();
         }
+        // ears and tails, in their own fur texture
+        Cosmetics.Part ears = look.ears(), tail = look.tail();
+        float speed = Math.min(1F, s.walkAnimationSpeed * 1.4F);
+        if (ears.on() && model.head.visible && ears.style() < Fur.EARS.length) {
+            poses.pushPose();
+            model.root().translateAndRotate(poses);
+            model.head.translateAndRotate(poses);
+            Job e = Job.get(Job.FUR_HEAD, look, light, overlay, t, seed);
+            e.walk = speed; e.crouch = s.isCrouching;
+            out.submitCustomGeometry(poses, FUR, e);
+            poses.popPose();
+        }
+        if (tail.on() && model.body.visible && tail.style() < Fur.TAILS.length) {
+            Motion.tail(s.id, walk, (float) s.y, s.isCrouching, t);
+            poses.pushPose();
+            model.root().translateAndRotate(poses);
+            model.body.translateAndRotate(poses);
+            Job tj = Job.get(Job.FUR_BODY, look, light, overlay, t, seed);
+            tj.pitch = Motion.lastPitch; tj.yaw = Motion.lastYaw; tj.far = far;
+            out.submitCustomGeometry(poses, FUR, tj);
+            poses.popPose();
+        }
         if (aura.on() && s.distanceToCameraSq <= Particles.RANGE * Particles.RANGE) {
             Job a = Job.get(Job.AURA, look, light, overlay, t, seed);
             a.far = far; a.cull = cull;
@@ -111,12 +135,13 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
      * once the game has drawn it (the same frame), so no objects are made per frame.
      */
     private static final class Job implements SubmitNodeCollector.CustomGeometryRenderer {
-        static final int HEAD = 0, BODY = 1, AURA = 2, PICTURE = 3;
+        static final int HEAD = 0, BODY = 1, AURA = 2, PICTURE = 3, FUR_HEAD = 4, FUR_BODY = 5;
         private static final java.util.ArrayDeque<Job> FREE = new java.util.ArrayDeque<>();
         int kind, light, overlay, seed, frame, frames;
         boolean far, cull;
         float t, walk, sway, swingDeg, sideDeg, bend, ct;
-        boolean picture;
+        boolean picture, crouch;
+        float[] pitch, yaw;
         Cosmetics.Look look;
 
         static Job get(int kind, Cosmetics.Look look, int light, int overlay, float t, int seed) {
@@ -136,7 +161,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             CULL = cull;
             try { draw(pose, vc); }
             finally {
-                look = null;
+                look = null; pitch = null; yaw = null;
                 LOD = 1;
                 CULL = false;
                 if (FREE.size() < 512) FREE.push(this);
@@ -179,6 +204,14 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     Cosmetics.Part aura = l.aura();
                     aura(Mesh.get(0, pose, vc, FULL_BRIGHT, overlay), Mesh.get(1, pose, vc, light, overlay),
                         aura.color(), aura.second(), aura.glow(), aura.style(), t + (seed % 100));
+                }
+                case FUR_HEAD -> {
+                    Cosmetics.Part e = l.ears();
+                    Fur.ears(Mesh.get(0, pose, vc, light, overlay), Fur.EARS[e.style()], e.color(), e.second(), t, walk, crouch, seed);
+                }
+                case FUR_BODY -> {
+                    Cosmetics.Part tl = l.tail();
+                    Fur.tail(Mesh.get(0, pose, vc, light, overlay), Fur.TAILS[tl.style()], tl.color(), tl.second(), pitch, yaw, far);
                 }
                 case PICTURE -> capePicture(Mesh.get(0, pose, vc, light, overlay), swingDeg, sideDeg, frame, frames, bend, ct, 0xFFE0E0E0);
                 default -> { }
@@ -593,10 +626,9 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
     /** f < 1 darkens, f > 1 mixes towards white. */
     static int shade(int argb, float f) {
-        int[] c = {(argb >> 16) & 255, (argb >> 8) & 255, argb & 255};
-        for (int i = 0; i < 3; i++) c[i] = Math.round(f >= 1 ? c[i] + (255 - c[i]) * (f - 1) : c[i] * f);
-        return (argb & 0xFF000000) | (c[0] << 16) | (c[1] << 8) | c[2];
+        return (argb & 0xFF000000) | (sh((argb >> 16) & 255, f) << 16) | (sh((argb >> 8) & 255, f) << 8) | sh(argb & 255, f);
     }
+    private static int sh(int c, float f) { return Math.max(0, Math.min(255, Math.round(f >= 1 ? c + (255 - c) * (f - 1) : c * f))); }
 
     // ------------------------------------------------------------------ geometry helper
     /** Writes coloured quads in model pixels. Normals always face away from the shape's middle. */

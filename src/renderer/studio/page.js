@@ -413,6 +413,7 @@ function renderCustomise() {
   colourRow(q('.cz-colors[data-key="color"]'), slot, 'color');
   q('#czSecondField').classList.toggle('hidden', !meta.second);
   if (meta.second) { q('#czSecondLabel').textContent = meta.second[1]; colourRow(q('.cz-colors[data-key="second"]'), slot, meta.second[0]); }
+  q('.cz-glow').classList.toggle('hidden', slot === 'ears' || slot === 'tail'); // fur doesn't glow
   q('#czGlow').value = it.glow ?? 70;
   q('#czGlowVal').textContent = `${it.glow ?? 70}%`;
   q('#cosSave').disabled = st.saving || !st.loaded;

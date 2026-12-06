@@ -339,6 +339,383 @@
    }
   },
   {
+   "id": "ears",
+   "label": "Ears",
+   "tab": "head",
+   "bone": "head",
+   "color": "#e8833a",
+   "second": [
+    "inner",
+    "Inner ear",
+    "#f6c9b3"
+   ],
+   "styles": [
+    {
+     "id": "fox",
+     "name": "Fox Ears",
+     "about": "Tall and pointed, with soft cheek fluff",
+     "colors": {
+      "color": "#e8833a",
+      "second": "#f6c9b3"
+     },
+     "fur": {
+      "x": 2.55,
+      "y": -8.1,
+      "z": 0.3,
+      "tilt": 14,
+      "layers": [
+       [
+        3.6,
+        1,
+        1.3
+       ],
+       [
+        3.1,
+        1,
+        1.2
+       ],
+       [
+        2.5,
+        0.9,
+        1.1
+       ],
+       [
+        1.9,
+        0.9,
+        1
+       ],
+       [
+        1.2,
+        0.8,
+        0.9
+       ],
+       [
+        0.6,
+        0.7,
+        0.8
+       ]
+      ],
+      "inner": [
+       2.2,
+       2.8,
+       0.3
+      ],
+      "tuft": [
+       1.4,
+       1.4,
+       "fur"
+      ],
+      "cheek": 2.2
+     }
+    },
+    {
+     "id": "lynx",
+     "name": "Lynx Ears",
+     "about": "Tufted tips and a cheek ruff",
+     "colors": {
+      "color": "#b8956a",
+      "second": "#f3e6d4"
+     },
+     "fur": {
+      "x": 2.6,
+      "y": -8.1,
+      "z": 0.3,
+      "tilt": 10,
+      "layers": [
+       [
+        3.2,
+        1,
+        1.2
+       ],
+       [
+        2.8,
+        1,
+        1.1
+       ],
+       [
+        2.3,
+        1,
+        1
+       ],
+       [
+        1.8,
+        0.9,
+        0.9
+       ],
+       [
+        1.2,
+        0.9,
+        0.8
+       ],
+       [
+        0.6,
+        0.7,
+        0.7
+       ]
+      ],
+      "inner": [
+       2,
+       3,
+       0.3
+      ],
+      "tuft": [
+       3.2,
+       1.3,
+       "dark"
+      ],
+      "cheek": 2.8
+     }
+    },
+    {
+     "id": "wolf",
+     "name": "Wolf Ears",
+     "about": "Broad, upright and alert",
+     "colors": {
+      "color": "#6b6f7a",
+      "second": "#d9d4cf"
+     },
+     "fur": {
+      "x": 2.4,
+      "y": -8.1,
+      "z": 0.4,
+      "tilt": 8,
+      "layers": [
+       [
+        4,
+        1.1,
+        1.6
+       ],
+       [
+        3.5,
+        1,
+        1.5
+       ],
+       [
+        2.8,
+        1,
+        1.3
+       ],
+       [
+        2,
+        0.9,
+        1.1
+       ],
+       [
+        1.1,
+        0.8,
+        0.9
+       ]
+      ],
+      "inner": [
+       2.4,
+       2.6,
+       0.3
+      ],
+      "tuft": [
+       1,
+       1.2,
+       "fur"
+      ],
+      "cheek": 0
+     }
+    }
+   ],
+   "presets": {
+    "color": [
+     "#e8833a",
+     "#b8956a",
+     "#6b6f7a",
+     "#f8fafc",
+     "#1f1a2b",
+     "#9333ea"
+    ],
+    "second": [
+     "#f6c9b3",
+     "#f3e6d4",
+     "#d9d4cf",
+     "#f9a8d4",
+     "#c026d3",
+     "#1f1a2b"
+    ]
+   }
+  },
+  {
+   "id": "tail",
+   "label": "Tail",
+   "tab": "wings",
+   "bone": "body",
+   "color": "#e8833a",
+   "second": [
+    "tip",
+    "Tip",
+    "#fdf4e7"
+   ],
+   "styles": [
+    {
+     "id": "fluffy",
+     "name": "Fluffy Tail",
+     "about": "Big, soft and full of bounce",
+     "colors": {
+      "color": "#e8833a",
+      "second": "#fdf4e7"
+     },
+     "fur": {
+      "count": 1,
+      "spread": 0,
+      "scale": 1,
+      "lift": -58,
+      "curl": 8,
+      "fluff": 1.3,
+      "tip": 5,
+      "lengths": [
+       2,
+       2.3,
+       2.5,
+       2.6,
+       2.5,
+       2.3,
+       2
+      ],
+      "widths": [
+       2.2,
+       3,
+       3.7,
+       4.1,
+       4.2,
+       3.8,
+       3
+      ]
+     }
+    },
+    {
+     "id": "sleek",
+     "name": "Sleek Tail",
+     "about": "Long and thin, curling at the end",
+     "colors": {
+      "color": "#2a2236",
+      "second": "#2a2236"
+     },
+     "fur": {
+      "count": 1,
+      "spread": 0,
+      "scale": 1,
+      "lift": -72,
+      "curl": 12,
+      "fluff": 0,
+      "tip": 6,
+      "lengths": [
+       2.4,
+       2.4,
+       2.4,
+       2.3,
+       2.2,
+       2.1,
+       2
+      ],
+      "widths": [
+       1.7,
+       1.6,
+       1.5,
+       1.4,
+       1.3,
+       1.2,
+       1
+      ]
+     }
+    },
+    {
+     "id": "twin",
+     "name": "Twin Tail",
+     "about": "Two fluffy tails, one each side",
+     "colors": {
+      "color": "#f8fafc",
+      "second": "#c4b5fd"
+     },
+     "fur": {
+      "count": 2,
+      "spread": 50,
+      "scale": 0.85,
+      "lift": -50,
+      "curl": 8,
+      "fluff": 1.3,
+      "tip": 5,
+      "lengths": [
+       2,
+       2.3,
+       2.5,
+       2.6,
+       2.5,
+       2.3,
+       2
+      ],
+      "widths": [
+       2.1,
+       2.9,
+       3.5,
+       3.9,
+       3.9,
+       3.5,
+       2.8
+      ]
+     }
+    },
+    {
+     "id": "nine",
+     "name": "Nine-Tail",
+     "about": "A fan of nine, like a kitsune",
+     "colors": {
+      "color": "#f2d7a8",
+      "second": "#fdf4e7"
+     },
+     "fur": {
+      "count": 9,
+      "spread": 150,
+      "scale": 0.6,
+      "lift": 38,
+      "curl": 7,
+      "fluff": 1.3,
+      "tip": 5,
+      "lengths": [
+       2,
+       2.3,
+       2.5,
+       2.6,
+       2.5,
+       2.3,
+       2
+      ],
+      "widths": [
+       2.1,
+       2.9,
+       3.5,
+       3.9,
+       3.9,
+       3.5,
+       2.8
+      ]
+     }
+    }
+   ],
+   "presets": {
+    "color": [
+     "#e8833a",
+     "#f8fafc",
+     "#2a2236",
+     "#f2d7a8",
+     "#6b6f7a",
+     "#9333ea"
+    ],
+    "second": [
+     "#fdf4e7",
+     "#1f1a2b",
+     "#c4b5fd",
+     "#f43f5e",
+     "#f6c9b3",
+     "#22d3ee"
+    ]
+   }
+  },
+  {
    "id": "headwear",
    "label": "Headwear",
    "tab": "head",
@@ -350,241 +727,6 @@
     "#f9a8d4"
    ],
    "styles": [
-    {
-     "id": "cat-ears",
-     "name": "Cat Ears",
-     "about": "Soft ears with a pink inside",
-     "colors": {
-      "color": "#2a2236",
-      "second": "#f9a8d4"
-     },
-     "mesh": {
-      "cubes": [
-       {
-        "from": [
-         -4.1,
-         -9.5,
-         -0.7
-        ],
-        "to": [
-         -1.1,
-         -8.4,
-         0.7
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": -14,
-         "origin": [
-          -2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         -3.8,
-         -10.6,
-         -0.65
-        ],
-        "to": [
-         -1.4,
-         -9.5,
-         0.65
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": -14,
-         "origin": [
-          -2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         -3.4,
-         -11.6,
-         -0.6
-        ],
-        "to": [
-         -1.8,
-         -10.6,
-         0.6
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": -14,
-         "origin": [
-          -2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         -3,
-         -12.4,
-         -0.55
-        ],
-        "to": [
-         -2.2,
-         -11.6,
-         0.55
-        ],
-        "color": "primary",
-        "shade": 1.1,
-        "rotate": {
-         "axis": "z",
-         "angle": -14,
-         "origin": [
-          -2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         -3.3,
-         -10.9,
-         -0.85
-        ],
-        "to": [
-         -1.9,
-         -8.6,
-         -0.65
-        ],
-        "color": "second",
-        "rotate": {
-         "axis": "z",
-         "angle": -14,
-         "origin": [
-          -2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         1.1,
-         -9.5,
-         -0.7
-        ],
-        "to": [
-         4.1,
-         -8.4,
-         0.7
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": 14,
-         "origin": [
-          2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         1.4,
-         -10.6,
-         -0.65
-        ],
-        "to": [
-         3.8,
-         -9.5,
-         0.65
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": 14,
-         "origin": [
-          2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         1.8,
-         -11.6,
-         -0.6
-        ],
-        "to": [
-         3.4,
-         -10.6,
-         0.6
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "z",
-         "angle": 14,
-         "origin": [
-          2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         2.2,
-         -12.4,
-         -0.55
-        ],
-        "to": [
-         3,
-         -11.6,
-         0.55
-        ],
-        "color": "primary",
-        "shade": 1.1,
-        "rotate": {
-         "axis": "z",
-         "angle": 14,
-         "origin": [
-          2.6,
-          -8.5,
-          0
-         ]
-        }
-       },
-       {
-        "from": [
-         1.9,
-         -10.9,
-         -0.85
-        ],
-        "to": [
-         3.3,
-         -8.6,
-         -0.65
-        ],
-        "color": "second",
-        "rotate": {
-         "axis": "z",
-         "angle": 14,
-         "origin": [
-          2.6,
-          -8.5,
-          0
-         ]
-        }
-       }
-      ]
-     }
-    },
     {
      "id": "top-hat",
      "name": "Top Hat",
@@ -928,118 +1070,6 @@
         "shade": 0.7
        }
       ]
-     }
-    },
-    {
-     "id": "fox-tail",
-     "name": "Fox Tail",
-     "about": "Bushy, with a pale tip, and it sways",
-     "colors": {
-      "color": "#ea7a2c",
-      "second": "#fdf4e7"
-     },
-     "mesh": {
-      "cubes": [
-       {
-        "from": [
-         -1,
-         9.6,
-         2
-        ],
-        "to": [
-         1,
-         11.6,
-         4.2
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "x",
-         "angle": 14,
-         "origin": [
-          0,
-          10.5,
-          2
-         ]
-        }
-       },
-       {
-        "from": [
-         -1.6,
-         9.2,
-         4
-        ],
-        "to": [
-         1.6,
-         12.6,
-         8.2
-        ],
-        "color": "primary",
-        "rotate": {
-         "axis": "x",
-         "angle": 14,
-         "origin": [
-          0,
-          10.5,
-          2
-         ]
-        }
-       },
-       {
-        "from": [
-         -1.9,
-         9,
-         8
-        ],
-        "to": [
-         1.9,
-         13,
-         12
-        ],
-        "color": "primary",
-        "shade": 1.06,
-        "rotate": {
-         "axis": "x",
-         "angle": 14,
-         "origin": [
-          0,
-          10.5,
-          2
-         ]
-        }
-       },
-       {
-        "from": [
-         -1.5,
-         9.4,
-         11.9
-        ],
-        "to": [
-         1.5,
-         12.6,
-         14.6
-        ],
-        "color": "second",
-        "rotate": {
-         "axis": "x",
-         "angle": 14,
-         "origin": [
-          0,
-          10.5,
-          2
-         ]
-        }
-       }
-      ],
-      "sway": {
-       "axis": "y",
-       "degrees": 9,
-       "speed": 0.07,
-       "origin": [
-        0,
-        10.5,
-        2
-       ]
-      }
      }
     }
    ],

@@ -154,7 +154,20 @@ const REST = { head: [0, 0, 0], body: [0, 0, 0], rightArm: [-5, 2, 0], leftArm: 
 /* ======================================================================= voxel builder
    Collects shaded triangles (solid), glowing triangles, and soft glow "halos" for one bone. */
 class Vox {
-  constructor() { this.p = new Pose(); this.bend = null; this.solid = []; this.glow = []; this.halos = []; this.pic = []; }
+  constructor() { this.p = new Pose(); this.bend = null; this.solid = []; this.glow = []; this.halos = []; this.pic = []; this.fur = []; }
+  /** A fur quad (fur.png): a→(u0,v0) b→(u1,v0) c→(u1,v1) d→(u0,v1); lit like the game's texQuad (normal from b-a × d-a, facing away from inside). */
+  furQuad(color, a, b, c, d, u0, v0, u1, v1, inside) {
+    const W = [a, b, c, d].map((q) => this.P(q)), I = this.P(inside);
+    const ux = W[1][0] - W[0][0], uy = W[1][1] - W[0][1], uz = W[1][2] - W[0][2], vx = W[3][0] - W[0][0], vy = W[3][1] - W[0][1], vz = W[3][2] - W[0][2];
+    let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const len = Math.hypot(...n);
+    if (len < 1e-7) return;
+    n = n.map((v) => v / len);
+    const m = [(W[0][0] + W[2][0]) / 2 - I[0], (W[0][1] + W[2][1]) / 2 - I[1], (W[0][2] + W[2][2]) / 2 - I[2]];
+    if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] < 0) n = n.map((v) => -v);
+    const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    this.fur.push({ color, W: [W[0], W[1], W[2]], n, uv: [uv[0], uv[1], uv[2]] }, { color, W: [W[0], W[2], W[3]], n, uv: [uv[0], uv[2], uv[3]] });
+  }
   P(q) { return this.p.apply(this.bend ? this.bend(q) : q); }
   // a triangle: local points (for the grain), world points, colour, which list
   tri(list, color, L, W, inside) {
@@ -241,6 +254,128 @@ function accessory(V, it, mesh, t) {
   V.p = base;
 }
 const meshOf = (id, style) => SCHEMA_ITEMS[id]?.styles.find((s) => s.id === style)?.mesh;
+const furOf = (id, style) => SCHEMA_ITEMS[id]?.styles.find((s) => s.id === style)?.fur;
+
+/* ---- Ears and tails: fur (fur.png, tinted), voxel shells, cut-out tufts and spring physics.
+   CosmeticsLayer.java (furBox, tuft, ears, tail) and Motion.java (the chain) do exactly the same. */
+const FUR_SEGS = 7;
+const mixc = (a, b, t) => {
+  t = Math.max(0, Math.min(1, t));
+  const ch = (s) => Math.round(((a >> s) & 255) + ((((b >> s) & 255) - ((a >> s) & 255)) * t));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+/** A fur box. axis 'y': root at y1 (the base) to tip at y0 (up); axis 'z': root at z0 to tip at z1 (back). v0..v1 down the fur. */
+function furBox(V, color, x0, y0, z0, x1, y1, z1, axis, v0, v1) {
+  const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+  // about 2 texels a pixel across each face, each face from its own place in the fur (no seams that line up)
+  const U = (k, w) => { const span = Math.min(0.5, Math.max(0.03, (w * 2) / 64)); const u0 = Math.min(0.5 - span, (k * 7 % 23) / 64); return [u0, u0 + span]; };
+  const wx = x1 - x0, wy = y1 - y0, wz = z1 - z0;
+  if (axis === 'y') { // sides run along y: a/b at the root (y1), c/d at the tip (y0)
+    let [a, b] = U(0, wx); V.furQuad(color, [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], a, v0, b, v1, c);
+    [a, b] = U(1, wx); V.furQuad(color, [x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x1, y0, z1], a, v0, b, v1, c);
+    [a, b] = U(2, wz); V.furQuad(color, [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], a, v0, b, v1, c);
+    [a, b] = U(3, wz); V.furQuad(color, [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0], a, v0, b, v1, c);
+    [a, b] = U(4, wx); V.furQuad(color, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], a, v1, b, v1, c);
+    V.furQuad(color, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], a, v0, b, v0, c);
+  } else {            // sides run along z: a/b at the root (z0), c/d at the tip (z1)
+    let [a, b] = U(0, wx); V.furQuad(color, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], a, v0, b, v1, c);
+    [a, b] = U(1, wx); V.furQuad(color, [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], a, v0, b, v1, c);
+    [a, b] = U(2, wy); V.furQuad(color, [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], a, v0, b, v1, c);
+    [a, b] = U(3, wy); V.furQuad(color, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], a, v0, b, v1, c);
+    [a, b] = U(4, wx); V.furQuad(color, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], a, v1, b, v1, c);
+    V.furQuad(color, [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], a, v0, b, v0, c);
+  }
+}
+/** Two crossed tuft planes along the local axis ('y' up from 0 to -len, 'z' back from 0 to len), width w. */
+function tuft(V, color, axis, len, w) {
+  const h = w / 2;
+  if (axis === 'y') {
+    V.furQuad(color, [-h, 0, 0], [h, 0, 0], [h, -len, 0], [-h, -len, 0], 0.5, 0, 1, 1, [0, 0, -1]);
+    V.furQuad(color, [0, 0, -h], [0, 0, h], [0, -len, h], [0, -len, -h], 0.5, 0, 1, 1, [-1, 0, 0]);
+  } else {
+    V.furQuad(color, [-h, 0, 0], [h, 0, 0], [h, 0, len], [-h, 0, len], 0.5, 0, 1, 1, [0, 1, 0]);
+    V.furQuad(color, [0, -h, 0], [0, h, 0], [0, h, len], [0, -h, len], 0.5, 0, 1, 1, [-1, 0, 0]);
+  }
+}
+
+/** The spring chain behind every tail: seven joints that lag, lift, bank and bounce (see Motion.java). */
+class TailChain {
+  constructor() { this.pitch = new Float64Array(FUR_SEGS); this.yaw = new Float64Array(FUR_SEGS); this.vp = new Float64Array(FUR_SEGS); this.vy = new Float64Array(FUR_SEGS); }
+  /** speed: walk amount × drag (0..1.8); turn: -1.3..1.3; vert: blocks/s (+ up); t: ticks; dt: seconds. */
+  step(speed, turn, vert, crouch, t, dt) {
+    dt = Math.min(0.1, dt);
+    const steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
+    const v = Math.max(-1, Math.min(1, vert / 8));
+    for (let n = 0; n < steps; n++) {
+      let prevErrP = 0, prevErrY = 0;
+      for (let i = 0; i < FUR_SEGS; i++) {
+        const f = (i + 1) / FUR_SEGS;
+        let tp = Math.sin(t * 0.05 - i * 0.4) * 0.03 + (i === 0 ? 0.5 * speed - 0.4 * v + (crouch ? -0.25 : 0) : -0.06 * speed) + (i < 2 ? 0.25 * Math.max(0, -v) : 0);
+        let ty = Math.sin(t * 0.08 - i * 0.55) * (0.05 + 0.04 * f) - turn * 0.6 * f;
+        tp += 0.5 * prevErrP; ty += 0.5 * prevErrY;   // each joint carries some of its parent's lag: the whip
+        const k = 140 - 90 * f, d = 2 * Math.sqrt(k) * 0.55;
+        this.vp[i] += (k * (tp - this.pitch[i]) - d * this.vp[i]) * h;
+        this.vy[i] += (k * (ty - this.yaw[i]) - d * this.vy[i]) * h;
+        this.pitch[i] = Math.max(-1.2, Math.min(1.2, this.pitch[i] + this.vp[i] * h));
+        this.yaw[i] = Math.max(-1.2, Math.min(1.2, this.yaw[i] + this.vy[i] * h));
+        prevErrP = this.pitch[i] - tp; prevErrY = this.yaw[i] - ty;
+      }
+    }
+  }
+}
+
+function furEars(V, it, f, t, speed, crouch, seed) {
+  const fur = hex(it.color), inner = hex(it.inner), dark = shade(fur, 0.35);
+  const tuftCol = f.tuft[2] === 'dark' ? dark : f.tuft[2] === 'inner' ? inner : shade(fur, 1.12);
+  let total = 0; for (const L of f.layers) total += L[1];
+  for (const s of [-1, 1]) {
+    // a flick every 3.7 s (left) or 5.3 s (right): never in step
+    const P = s < 0 ? 3.7 : 5.3, x = ((t / 20 + (seed % 97) * 0.37) % P + P) % P;
+    const flick = 0.35 * Math.exp(-x * 12) * Math.sin(x * 38);
+    const back = 0.42 * Math.min(1, speed), droop = crouch ? 0.35 : 0;
+    const saved = V.p.copy();
+    V.p.translate(s * f.x, f.y, f.z).rotate(rz(s * ((f.tilt * Math.PI) / 180 + droop + flick * 0.3))).rotate(rx(-(back + flick)));
+    let y = 0, d0 = f.layers[0][2];
+    f.layers.forEach(([w, hgt, d], i) => {
+      furBox(V, fur, -w / 2, y - hgt, -d / 2, w / 2, y, d / 2, 'y', i / f.layers.length, (i + 1) / f.layers.length);
+      y -= hgt;
+    });
+    // the inner ear, set into the front of the shell
+    const [iw, ih, iy] = f.inner;
+    furBox(V, shade(inner, 0.9), -iw / 2, -iy - ih, -d0 / 2 - 0.06, iw / 2, -iy, -d0 / 2 + 0.3, 'y', 0.1, 0.8);
+    // the tuft at the tip
+    V.p.translate(0, -total + 0.2, 0);
+    tuft(V, tuftCol, 'y', f.tuft[0], f.tuft[1]);
+    V.p = saved;
+    // cheek fluff
+    if (f.cheek > 0) {
+      const sc = V.p.copy();
+      V.p.translate(s * 4.4, -1.4, -1.0).rotate(rz(s * 2.0)).rotate(ry(s * 0.35));
+      tuft(V, shade(mixc(fur, inner, 0.5), 1.05), 'y', f.cheek, f.cheek * 0.9);
+      V.p = sc;
+    }
+  }
+}
+
+function furTail(V, it, f, chain) {
+  const fur = hex(it.color), tip = hex(it.tip), sc = f.scale ?? 1;
+  for (let n = 0; n < f.count; n++) {
+    const fan = f.count > 1 ? ((n / (f.count - 1)) - 0.5) * f.spread : 0;
+    const saved = V.p.copy();
+    // fanned around the spine (a kitsune's tails spread like a hand of cards), then lifted or dropped
+    V.p.translate(0, 10.6, 2.0).rotate(rz((fan * Math.PI) / 180)).rotate(rx((f.lift * Math.PI) / 180));
+    for (let i = 0; i < FUR_SEGS; i++) {
+      const L = f.lengths[i] * sc, w = f.widths[i] * sc, h = w / 2;
+      const col = mixc(fur, tip, (i - f.tip + 1) / (FUR_SEGS - f.tip));
+      V.p.rotate(rx(((i ? f.curl : 0) * Math.PI) / 180 + chain.pitch[i] * (n % 2 ? 0.92 : 1))).rotate(ry(chain.yaw[i] * (1 + 0.08 * (n % 3))));
+      furBox(V, col, -h, -h, 0, h, h, L, 'z', i / FUR_SEGS, (i + 1) / FUR_SEGS);
+      if (f.fluff > 0) tuft(V, col, 'z', L * 1.15, w * f.fluff);
+      V.p.translate(0, 0, L * 0.94);
+    }
+    tuft(V, tip, 'z', 2.4 * sc, f.widths[FUR_SEGS - 1] * sc * Math.max(1.3, f.fluff * 1.2));
+    V.p = saved;
+  }
+}
 
 function horns(V, it, t) {
   const ram = it.style === 'ram', n = ram ? 9 : 7, g = it.glow / 100;
@@ -727,6 +862,11 @@ export class Studio {
     this.grain = grainTexture();
     this.solidMat = mcMaterial({ vertexColors: true, map: this.grain, side: THREE.DoubleSide });
     this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
+    // ears and tails: the game's fur.png, sharp pixels, cut-out tufts
+    const furTex = new THREE.TextureLoader().load(new URL('./fur.png', import.meta.url).href, () => { if (!this.running) this.render?.(); });
+    furTex.magFilter = furTex.minFilter = THREE.NearestFilter; furTex.generateMipmaps = false; rawTexture(furTex);
+    this.furMat = mcMaterial({ vertexColors: true, map: furTex, side: THREE.DoubleSide, alphaCut: 0.5 });
+    this.tailChain = new TailChain(); this.lastRigY = null;
     this.layers = {};
     for (const b of ['head', 'body', 'root']) {
       const parent = b === 'root' ? this.root : this.bones[b];
@@ -734,7 +874,9 @@ export class Studio {
       const halos = spriteCloud(false); halos.renderOrder = 5;
       solid.frustumCulled = glow.frustumCulled = false;
       parent.add(solid, glow, halos);
-      this.layers[b] = { solid, glow, halos };
+      const fur = new THREE.Mesh(new THREE.BufferGeometry(), this.furMat);
+      fur.frustumCulled = false; parent.add(fur);
+      this.layers[b] = { solid, glow, halos, fur };
     }
     this.picMesh = new THREE.Mesh(new THREE.BufferGeometry(), mcMaterial({ side: THREE.DoubleSide }));
     this.picMesh.frustumCulled = false; this.picMesh.visible = false; this.bones.body.add(this.picMesh);
@@ -1015,10 +1157,23 @@ export class Studio {
     if (it.scarf?.on) scarf(V.body, it.scarf, t, w);
     if (it.wings?.on) wings(V.body, it.wings, t, w);
     if (it.aura?.on) aura(V.root, dust, it.aura, t);
+    // ears and tails, with the same spring physics as the game
+    const dt = this.frameDt || 0;
+    if (it.tail?.on || it.ears?.on) {
+      const rigY = this.rig.position.y, vert = this.lastRigY === null || !dt ? 0 : -(rigY - this.lastRigY) / dt / 16;
+      this.lastRigY = rigY;
+      const turn = dt ? Math.max(-1.3, Math.min(1.3, -(this.yawVel / dt) / 3.5)) : 0;
+      if (it.tail?.on && !dt) { this.tailChain = new TailChain(); for (let i = 0; i < 60; i++) this.tailChain.step(w, 0, 0, false, t, 1 / 30); } // a still: the tail at rest
+      else if (it.tail?.on) this.tailChain.step(w, this.dragging?.() ? turn : turn * 0.6, vert, false, t, dt);
+      const ears = furOf('ears', it.ears?.style), tail = furOf('tail', it.tail?.style);
+      if (it.ears?.on && ears) furEars(V.head, it.ears, ears, t, this.walk, false, 0);
+      if (it.tail?.on && tail) furTail(V.body, it.tail, tail, this.tailChain);
+    }
     for (const [b, v] of Object.entries(V)) {
       const L = this.layers[b];
       this.upload(L.solid.geometry, v.solid, true);
       this.upload(L.glow.geometry, v.glow);
+      this.upload(L.fur.geometry, v.fur, true);
       fillCloud(L.halos, this.lite ? [] : v.halos.map((h) => ({ color: h.color, at: h.at, size: 2 + h.size * 3.2, alpha: 0.32 })), 0xffffff);
     }
     for (const q of this.parts) {
@@ -1069,6 +1224,7 @@ export class Studio {
   render(t = (performance.now() - this.t0) / 50, dt = 1 / 60) {
     this.step(dt);
     this.turntable.rotation.y = this.yaw;
+    this.frameDt = dt;
     this.pose(t, dt);
     this.build(t);
     const ty = this.cam.target, d = this.cam.dist;
@@ -1121,4 +1277,6 @@ export const THUMB_FOCUS = {
   aura: { target: 0.95, dist: 5.6, yaw: 0.4 },
   headwear: { target: 1.95, dist: 2.7, yaw: 0.55 },
   back: { target: 1.2, dist: 4.2, yaw: Math.PI - 0.7 },
+  ears: { target: 1.95, dist: 2.9, yaw: 0.5 },
+  tail: { target: 0.85, dist: 4.4, yaw: Math.PI - 1.0 },
 };

@@ -41,9 +41,9 @@ public final class Cosmetics {
      * walk's index in the schema; color/second are the trail colours) and their emote colours.
      */
     public record Look(Part horns, Part cloak, CapePicture capePicture, Part scarf, Part crown, Part wings, Part aura, Part visor, Part walk, Part emotes,
-                       Part headwear, Part back) {
-        boolean any() { return horns.on || cloak.on || scarf.on || crown.on || wings.on || aura.on || visor.on || walk.on || headwear.on || back.on; }
-        Look withoutPicture() { return new Look(horns, cloak, null, scarf, crown, wings, aura, visor, walk, emotes, headwear, back); }
+                       Part headwear, Part back, Part ears, Part tail) {
+        boolean any() { return horns.on || cloak.on || scarf.on || crown.on || wings.on || aura.on || visor.on || walk.on || headwear.on || back.on || ears.on || tail.on; }
+        Look withoutPicture() { return new Look(horns, cloak, null, scarf, crown, wings, aura, visor, walk, emotes, headwear, back, ears, tail); }
     }
 
     static final String[] HORN_STYLES = {"swept", "ram"};
@@ -148,7 +148,7 @@ public final class Cosmetics {
         Cached old = CACHE.get(id);
         // the live message has no cape picture; keep the one we know about
         if (l != null && old != null && old.look != null && l.cloak().on() && l.capePicture() == null && old.look.capePicture() != null)
-            l = new Look(l.horns(), l.cloak(), old.look.capePicture(), l.scarf(), l.crown(), l.wings(), l.aura(), l.visor(), l.walk(), l.emotes(), l.headwear(), l.back());
+            l = new Look(l.horns(), l.cloak(), old.look.capePicture(), l.scarf(), l.crown(), l.wings(), l.aura(), l.visor(), l.walk(), l.emotes(), l.headwear(), l.back(), l.ears(), l.tail());
         long now = System.currentTimeMillis();
         CACHE.put(id, new Cached(l != null && l.any() ? l : null, now, now + REFRESH_MS));
     }
@@ -244,12 +244,25 @@ public final class Cosmetics {
         JsonObject cloak = obj(o, "cloak");
         Part walk = walkPart(obj(o, "walk"));
         JsonObject em = obj(o, "emotes");
+        // the old simple Cat Ears and Fox Tail accessories are now the fur Ears and Tail
+        JsonObject hw = obj(o, "headwear"), bk = obj(o, "back"), ears = obj(o, "ears"), tail = obj(o, "tail");
+        if (ears == null && hw != null && "cat-ears".equals(str(hw, "style"))) { ears = migrated(hw, "fox", "inner"); hw = null; }
+        if (tail == null && bk != null && "fox-tail".equals(str(bk, "style"))) { tail = migrated(bk, "fluffy", "tip"); bk = null; }
         Part emotes = new Part(true, color(em, "color", 0x9333EA), color(em, "accent", 0xC026D3), 0, glowOf(em, 75) / 100F);
         return new Look(part(obj(o, "horns"), HORN_STYLES, 0x1A1524, "tip", 0xC026D3), part(cloak, CLOAK_STYLES, 0x12101A, "trim", 0x9333EA), picture(cloak),
             part(obj(o, "scarf"), SCARF_STYLES, 0x171226, "trim", 0xA855F7), part(obj(o, "crown"), CROWN_STYLES, 0xC4B5FD, "", 0xC4B5FD),
             part(obj(o, "wings"), WING_STYLES, 0x2E2442, "", 0x2E2442), part(obj(o, "aura"), AURA_STYLES, 0x9333EA, "accent", 0xF43F5E),
             part(obj(o, "visor"), VISOR_STYLES, 0x0D0A16, "lens", 0xC026D3), walk, emotes,
-            part(obj(o, "headwear"), Accessories.HEADWEAR_STYLES, 0x2A2236, "second", 0xF9A8D4), part(obj(o, "back"), Accessories.BACK_STYLES, 0x3B2F4F, "second", 0xA855F7));
+            part(hw, Accessories.HEADWEAR_STYLES, 0x2A2236, "second", 0xF9A8D4), part(bk, Accessories.BACK_STYLES, 0x3B2F4F, "second", 0xA855F7),
+            part(ears, Fur.EAR_STYLES, 0xE8833A, "inner", 0xF6C9B3), part(tail, Fur.TAIL_STYLES, 0xE8833A, "tip", 0xFDF4E7));
+    }
+
+    /** An old accessory's settings as an ears or tail item (its second colour becomes the inner ear or the tip). */
+    private static JsonObject migrated(JsonObject old, String style, String secondKey) {
+        JsonObject n = old.deepCopy();
+        n.addProperty("style", style);
+        if (old.has("second")) n.add(secondKey, old.get("second"));
+        return n;
     }
 
     private static Part walkPart(JsonObject w) {
