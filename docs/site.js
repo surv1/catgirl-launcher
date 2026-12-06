@@ -132,8 +132,11 @@ const ITEMS = [
   { id: 'cloak', name: 'Rift Cloak', colors: [['color', 'Cloth'], ['trim', 'Rift']], styles: [['rift', 'Rift seam'], ['sigil', 'Sigil'], ['scar', 'Scar'], ['plain', 'Plain']] },
   { id: 'horns', name: 'Void Horns', colors: [['color', 'Horn'], ['tip', 'Glow']], styles: [['swept', 'Swept'], ['ram', 'Ram']] },
   { id: 'crown', name: 'Floating Crown', colors: [['color', 'Colour']], styles: [['crown', 'Crown'], ['halo', 'Halo']] },
-  { id: 'headwear', name: 'Headwear', colors: [['color', 'Colour'], ['second', 'Detail']], styles: [['cat-ears', 'Cat Ears'], ['top-hat', 'Top Hat'], ['headphones', 'Headphones']] },
-  { id: 'back', name: 'On your back', colors: [['color', 'Colour'], ['second', 'Detail']], styles: [['backpack', 'Backpack'], ['fox-tail', 'Fox Tail']] },
+  { id: 'ears', name: 'Ears', colors: [['color', 'Fur'], ['inner', 'Inner ear']], styles: [['fox', 'Fox'], ['lynx', 'Lynx'], ['wolf', 'Wolf']], glowless: true,
+    presets: ['#e8833a', '#b8956a', '#6b6f7a', '#f8fafc', '#1f1a2b', '#f6c9b3', '#f9a8d4', '#9333ea'] },
+  { id: 'tail', name: 'Tail', colors: [['color', 'Fur'], ['tip', 'Tip']], styles: [['fluffy', 'Fluffy'], ['sleek', 'Sleek'], ['twin', 'Twin'], ['nine', 'Nine-Tail']], glowless: true,
+    presets: ['#e8833a', '#f2d7a8', '#f8fafc', '#2a2236', '#6b6f7a', '#fdf4e7', '#c4b5fd', '#9333ea'] },
+  { id: 'headwear', name: 'Headwear', colors: [['color', 'Colour'], ['second', 'Detail']], styles: [['top-hat', 'Top Hat'], ['headphones', 'Headphones']] },
 ];
 const items = {
   horns: { on: false, color: '#1a1524', style: 'ram', tip: '#c026d3', glow: 80 },
@@ -142,8 +145,9 @@ const items = {
   crown: { on: false, color: '#c4b5fd', style: 'halo', glow: 70 },
   wings: { on: false, color: '#2e2442', style: 'fallen', glow: 75 },
   aura: { on: false, color: '#a855f7', style: 'runes', accent: '#c084fc', glow: 80 },
-  headwear: { on: false, color: '#2a2236', style: 'cat-ears', second: '#f9a8d4', glow: 80 },
-  back: { on: false, color: '#ea7a2c', style: 'fox-tail', second: '#fdf4e7', glow: 70 },
+  ears: { on: false, color: '#e8833a', style: 'fox', inner: '#f6c9b3', glow: 70 },
+  tail: { on: false, color: '#e8833a', style: 'fluffy', tip: '#fdf4e7', glow: 70 },
+  headwear: { on: false, color: '#2a2236', style: 'top-hat', second: '#f9a8d4', glow: 80 },
 };
 const PRESETS = ['#9333ea', '#c026d3', '#f43f5e', '#a855f7', '#22d3ee', '#f8fafc', '#12101a', '#5b0f1f'];
 studio.setItems(items);
@@ -154,8 +158,8 @@ itemsEl.innerHTML = ITEMS.map((d) => {
     <header><b>${esc(d.name)}</b><label class="switch"><input type="checkbox" data-on="${d.id}" ${v.on ? 'checked' : ''} aria-label="Wear ${esc(d.name)}" /><i></i></label></header>
     <div class="opts">
       <div class="chips">${d.styles.map(([k, l]) => `<button type="button" data-style="${d.id}" data-v="${k}" class="${v.style === k ? 'on' : ''}" aria-pressed="${v.style === k}">${esc(l)}</button>`).join('')}</div>
-      ${d.colors.map(([key, label]) => `<div class="tone"><span>${esc(label)}</span><div class="dots">${PRESETS.map((c) => `<button type="button" style="background:${c}" data-color="${d.id}.${key}" data-c="${c}" class="${v[key] === c ? 'on' : ''}" aria-label="${esc(label)} ${c}"></button>`).join('')}</div></div>`).join('')}
-      <div class="tone"><span>Glow</span><input type="range" min="0" max="100" step="5" value="${v.glow}" data-glow="${d.id}" aria-label="${esc(d.name)} glow" /></div>
+      ${d.colors.map(([key, label]) => `<div class="tone"><span>${esc(label)}</span><div class="dots">${(d.presets || PRESETS).map((c) => `<button type="button" style="background:${c}" data-color="${d.id}.${key}" data-c="${c}" class="${v[key] === c ? 'on' : ''}" aria-label="${esc(label)} ${c}"></button>`).join('')}</div></div>`).join('')}
+      ${d.glowless ? '' : `<div class="tone"><span>Glow</span><input type="range" min="0" max="100" step="5" value="${v.glow}" data-glow="${d.id}" aria-label="${esc(d.name)} glow" /></div>`}
     </div></div>`;
 }).join('');
 itemsEl.addEventListener('change', (e) => { const on = e.target.closest('[data-on]'); if (on) { items[on.dataset.on].on = on.checked; on.closest('.item').classList.toggle('on', on.checked); ensureRunning(); } });

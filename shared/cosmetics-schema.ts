@@ -64,7 +64,20 @@ export interface Clip {
 
 export interface Colors { primary: Hex; accent: Hex; bloom: number /* 0..100 */ }
 
-export interface Style { id: string; name: string; about: string; colors?: Partial<{ color: Hex; second: Hex }>; mesh?: Mesh }
+export interface Style { id: string; name: string; about: string; colors?: Partial<{ color: Hex; second: Hex }>; mesh?: Mesh; fur?: EarFur | TailFur }
+
+/**
+ * Ears: stacked fur layers on the head (w, h, d in pixels, from the base up), the inner ear
+ * (w, h, how far up it starts), the tuft at the tip (length, width, colour: fur, inner or dark)
+ * and the cheek fluff's length (0 = none). x/y/z: where each ear sits; tilt: how far it leans out.
+ */
+export interface EarFur { x: number; y: number; z: number; tilt: number; layers: readonly (readonly [number, number, number])[]; inner: readonly [number, number, number]; tuft: readonly [number, number, 'fur' | 'inner' | 'dark']; cheek: number }
+/**
+ * Tails: 7 segments (lengths and widths in pixels) from the lower back, count tails fanned over
+ * spread degrees around the back, at lift degrees (negative = down, positive = up), each segment curling curl degrees more;
+ * fluff: how wide the tufts are against the segment (0 = none); tip: the segment the tip colour starts at.
+ */
+export interface TailFur { count: number; spread: number; scale: number; lift: number; curl: number; fluff: number; tip: number; lengths: readonly number[]; widths: readonly number[] }
 
 /** A voxel accessory (shared/accessories/*.json): cubes in model pixels on the item's bone, y down. */
 export interface Mesh {
@@ -200,6 +213,33 @@ export const SCHEMA = /* @data-start */ {
         { id: 'shard', name: 'Shard Visor', about: 'An angled amethyst lens over the eyes', colors: { color: '#1a1524', second: '#a855f7' } },
       ],
       presets: { color: ['#0d0a16', '#1a1524', '#2e2442', '#f8fafc', '#7f1d1d', '#4c1d95'], second: ['#c026d3', '#a855f7', '#f43f5e', '#22d3ee', '#34d399', '#fbbf24'] },
+    },
+    // Ears and tails: fur (fur.png) shells and tufts, with spring physics (CosmeticsLayer.ears/tail, studio furEars/furTail)
+    {
+      id: 'ears', label: 'Ears', tab: 'head', bone: 'head', color: '#e8833a', second: ['inner', 'Inner ear', '#f6c9b3'],
+      styles: [
+        { id: 'fox', name: 'Fox Ears', about: 'Tall and pointed, with soft cheek fluff', colors: { color: '#e8833a', second: '#f6c9b3' },
+          fur: { x: 2.55, y: -8.1, z: 0.3, tilt: 14, layers: [[3.6, 1.0, 1.3], [3.1, 1.0, 1.2], [2.5, 0.9, 1.1], [1.9, 0.9, 1.0], [1.2, 0.8, 0.9], [0.6, 0.7, 0.8]], inner: [2.2, 2.8, 0.3], tuft: [1.4, 1.4, 'fur'], cheek: 2.2 } },
+        { id: 'lynx', name: 'Lynx Ears', about: 'Tufted tips and a cheek ruff', colors: { color: '#b8956a', second: '#f3e6d4' },
+          fur: { x: 2.6, y: -8.1, z: 0.3, tilt: 10, layers: [[3.2, 1.0, 1.2], [2.8, 1.0, 1.1], [2.3, 1.0, 1.0], [1.8, 0.9, 0.9], [1.2, 0.9, 0.8], [0.6, 0.7, 0.7]], inner: [2.0, 3.0, 0.3], tuft: [3.2, 1.3, 'dark'], cheek: 2.8 } },
+        { id: 'wolf', name: 'Wolf Ears', about: 'Broad, upright and alert', colors: { color: '#6b6f7a', second: '#d9d4cf' },
+          fur: { x: 2.4, y: -8.1, z: 0.4, tilt: 8, layers: [[4.0, 1.1, 1.6], [3.5, 1.0, 1.5], [2.8, 1.0, 1.3], [2.0, 0.9, 1.1], [1.1, 0.8, 0.9]], inner: [2.4, 2.6, 0.3], tuft: [1.0, 1.2, 'fur'], cheek: 0 } },
+      ],
+      presets: { color: ['#e8833a', '#b8956a', '#6b6f7a', '#f8fafc', '#1f1a2b', '#9333ea'], second: ['#f6c9b3', '#f3e6d4', '#d9d4cf', '#f9a8d4', '#c026d3', '#1f1a2b'] },
+    },
+    {
+      id: 'tail', label: 'Tail', tab: 'wings', bone: 'body', color: '#e8833a', second: ['tip', 'Tip', '#fdf4e7'],
+      styles: [
+        { id: 'fluffy', name: 'Fluffy Tail', about: 'Big, soft and full of bounce', colors: { color: '#e8833a', second: '#fdf4e7' },
+          fur: { count: 1, spread: 0, scale: 1, lift: -58, curl: 8, fluff: 1.3, tip: 5, lengths: [2.0, 2.3, 2.5, 2.6, 2.5, 2.3, 2.0], widths: [2.2, 3.0, 3.7, 4.1, 4.2, 3.8, 3.0] } },
+        { id: 'sleek', name: 'Sleek Tail', about: 'Long and thin, curling at the end', colors: { color: '#2a2236', second: '#2a2236' },
+          fur: { count: 1, spread: 0, scale: 1, lift: -72, curl: 12, fluff: 0, tip: 6, lengths: [2.4, 2.4, 2.4, 2.3, 2.2, 2.1, 2.0], widths: [1.7, 1.6, 1.5, 1.4, 1.3, 1.2, 1.0] } },
+        { id: 'twin', name: 'Twin Tail', about: 'Two fluffy tails, one each side', colors: { color: '#f8fafc', second: '#c4b5fd' },
+          fur: { count: 2, spread: 50, scale: 0.85, lift: -50, curl: 8, fluff: 1.3, tip: 5, lengths: [2.0, 2.3, 2.5, 2.6, 2.5, 2.3, 2.0], widths: [2.1, 2.9, 3.5, 3.9, 3.9, 3.5, 2.8] } },
+        { id: 'nine', name: 'Nine-Tail', about: 'A fan of nine, like a kitsune', colors: { color: '#f2d7a8', second: '#fdf4e7' },
+          fur: { count: 9, spread: 150, scale: 0.6, lift: 38, curl: 7, fluff: 1.3, tip: 5, lengths: [2.0, 2.3, 2.5, 2.6, 2.5, 2.3, 2.0], widths: [2.1, 2.9, 3.5, 3.9, 3.9, 3.5, 2.8] } },
+      ],
+      presets: { color: ['#e8833a', '#f8fafc', '#2a2236', '#f2d7a8', '#6b6f7a', '#9333ea'], second: ['#fdf4e7', '#1f1a2b', '#c4b5fd', '#f43f5e', '#f6c9b3', '#22d3ee'] },
     },
     // Voxel accessories: their styles are the files in shared/accessories (filled in by tools/build-schema.js)
     {

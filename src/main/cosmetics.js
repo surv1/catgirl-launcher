@@ -22,7 +22,8 @@ const UA = 'VoidscarLauncher (+https://catgirlclient.lol)';
 const hexColor = (c, d) => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c.toLowerCase() : d);
 const glowOf = (g, d) => (Number.isFinite(Number(g)) && g !== null && g !== '' ? Math.max(0, Math.min(100, Math.round(Number(g)))) : d);
 
-// Saves from before scarves and the new effects: the scarf was a cloak style, Runes were "orbit".
+// Saves from before scarves and the new effects: the scarf was a cloak style, Runes were "orbit",
+// and ears and tails were simple accessories.
 function upgrade(src) {
   const o = { ...src };
   if (o.cloak && typeof o.cloak === 'object' && o.cloak.style === 'scarf') {
@@ -30,6 +31,15 @@ function upgrade(src) {
     o.cloak = { ...o.cloak, on: false, style: 'rift' };
   }
   if (o.aura && typeof o.aura === 'object' && o.aura.style === 'orbit') o.aura = { ...o.aura, style: 'runes' };
+  // the old simple Cat Ears and Fox Tail accessories are now the fur Ears and Tail
+  if (!o.ears && o.headwear && typeof o.headwear === 'object' && o.headwear.style === 'cat-ears') {
+    o.ears = { on: !!o.headwear.on, color: o.headwear.color, inner: o.headwear.second, style: 'fox', glow: o.headwear.glow };
+    o.headwear = { ...o.headwear, on: false, style: 'top-hat' };
+  }
+  if (!o.tail && o.back && typeof o.back === 'object' && o.back.style === 'fox-tail') {
+    o.tail = { on: !!o.back.on, color: o.back.color, tip: o.back.second, style: 'fluffy', glow: o.back.glow };
+    o.back = { ...o.back, on: false, style: 'backpack' };
+  }
   return o;
 }
 

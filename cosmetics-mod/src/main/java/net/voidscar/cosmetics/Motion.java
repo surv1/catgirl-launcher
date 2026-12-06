@@ -10,11 +10,18 @@ package net.voidscar.cosmetics;
  * Render thread only; a primitive-keyed map, so looking a player up creates nothing.
  */
 final class Motion {
-    private static final class State { float drag, vel, t, yaw, sway, swayVel; boolean hasYaw; }
+    private static final class State {
+        float drag, vel, t, yaw, sway, swayVel; boolean hasYaw;
+        // the tail's spring chain (allocated once per player); its own clock and height for falls and jumps
+        final float[] pitch = new float[Fur.SEGS], yawJ = new float[Fur.SEGS], vp = new float[Fur.SEGS], vy = new float[Fur.SEGS];
+        float tailT = -1000, lastY;
+    }
     private static final float[] A = new float[6], B = new float[6];
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<State> BY_ENTITY = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
     /** The sideways swing worked out by the last drag() call (-1..1, + = tails swing to the player's right). */
     static float lastSway = 0;
+    /** The tail joints worked out by the last tail() call (radians; the player's own arrays, not copies). */
+    static float[] lastPitch = new float[Fur.SEGS], lastYaw = new float[Fur.SEGS];
     private Motion() {}
 
     /** target: walk amount × drag; t: the entity's age in ticks (frame time); bodyYaw in degrees. */
@@ -52,5 +59,42 @@ final class Motion {
         s.t = t;
         lastSway = s.sway;
         return s.drag;
+    }
+
+    /**
+     * Steps a player's tail chain (call after drag() for the same player, so lastSway is theirs).
+     * speed: walk × drag (0..1.8); y: the player's height in blocks; crouch: sneaking. Seven damped
+     * springs, stiff at the root and loose at the tip, each carrying half its parent's lag, so the
+     * tail sways when idle, lifts and trails when running, swings out on turns and bounces on landing.
+     * The launcher's studio (TailChain) runs the same numbers.
+     */
+    static void tail(int entity, float speed, float y, boolean crouch, float t) {
+        State s = BY_ENTITY.get(entity);
+        if (s == null) return;
+        lastPitch = s.pitch; lastYaw = s.yawJ;
+        if (t < s.tailT || t - s.tailT > 40) { s.tailT = t; s.lastY = y; return; }
+        float dt = Math.min(0.1F, (t - s.tailT) / 20F);
+        if (dt <= 0) return;
+        float vert = (y - s.lastY) / dt;            // blocks a second, + = up
+        s.tailT = t; s.lastY = y;
+        float v = Math.max(-1F, Math.min(1F, vert / 8F)), turn = s.sway;
+        int steps = Math.max(1, (int) Math.ceil(dt * 120F));
+        float h = dt / steps;
+        for (int n = 0; n < steps; n++) {
+            float prevP = 0, prevY = 0;
+            for (int i = 0; i < Fur.SEGS; i++) {
+                float f = (i + 1F) / Fur.SEGS;
+                float tp = (float) Math.sin(t * 0.05F - i * 0.4F) * 0.03F + (i == 0 ? 0.5F * speed - 0.4F * v + (crouch ? -0.25F : 0F) : -0.06F * speed)
+                    + (i < 2 ? 0.25F * Math.max(0F, -v) : 0F);
+                float ty = (float) Math.sin(t * 0.08F - i * 0.55F) * (0.05F + 0.04F * f) - turn * 0.6F * f;
+                tp += 0.5F * prevP; ty += 0.5F * prevY;
+                float k = 140F - 90F * f, d = 2F * (float) Math.sqrt(k) * 0.55F;
+                s.vp[i] += (k * (tp - s.pitch[i]) - d * s.vp[i]) * h;
+                s.vy[i] += (k * (ty - s.yawJ[i]) - d * s.vy[i]) * h;
+                s.pitch[i] = Math.max(-1.2F, Math.min(1.2F, s.pitch[i] + s.vp[i] * h));
+                s.yawJ[i] = Math.max(-1.2F, Math.min(1.2F, s.yawJ[i] + s.vy[i] * h));
+                prevP = s.pitch[i] - tp; prevY = s.yawJ[i] - ty;
+            }
+        }
     }
 }

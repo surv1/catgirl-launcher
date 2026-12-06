@@ -79,6 +79,15 @@ export function clean(input) {
     input.cloak = { ...input.cloak, on: false, style: 'rift' };
   }
   if (input.aura && typeof input.aura === 'object' && input.aura.style === 'orbit') input.aura = { ...input.aura, style: 'runes' };
+  // the old simple Cat Ears and Fox Tail accessories are now the fur Ears and Tail
+  if (!input.ears && input.headwear && typeof input.headwear === 'object' && input.headwear.style === 'cat-ears') {
+    input.ears = { on: !!input.headwear.on, color: input.headwear.color, inner: input.headwear.second, style: 'fox', glow: input.headwear.glow };
+    input.headwear = { ...input.headwear, on: false, style: 'top-hat' };
+  }
+  if (!input.tail && input.back && typeof input.back === 'object' && input.back.style === 'fox-tail') {
+    input.tail = { on: !!input.back.on, color: input.back.color, tip: input.back.second, style: 'fluffy', glow: input.back.glow };
+    input.back = { ...input.back, on: false, style: 'backpack' };
+  }
   for (const [k, def] of Object.entries(ITEMS)) {
     const v = input && typeof input === 'object' ? input[k] : null;
     if (!v || typeof v !== 'object') continue;
