@@ -142,8 +142,13 @@ final class Live {
         try { m = JsonParser.parseString(text).getAsJsonObject(); } catch (Exception e) { return; }
         String t = Cosmetics.str(m, "t");
         UUID u = Cosmetics.parseUuid(Cosmetics.str(m, "u"));
+        // every message says whose name that is, so players on a cracked server can be matched up
+        if (u != null) Cosmetics.learn(Cosmetics.str(m, "n"), u);
         switch (t) {
             case "peers" -> { // the look cache is thread-safe
+                JsonObject names = Cosmetics.obj(m, "names");
+                if (names != null) for (Map.Entry<String, JsonElement> e : names.entrySet())
+                    if (e.getValue().isJsonPrimitive()) Cosmetics.learn(e.getValue().getAsString(), Cosmetics.parseUuid(e.getKey()));
                 JsonObject looks = Cosmetics.obj(m, "looks");
                 if (looks != null) for (Map.Entry<String, JsonElement> e : looks.entrySet()) Cosmetics.fromLive(Cosmetics.parseUuid(e.getKey()), e.getValue());
             }

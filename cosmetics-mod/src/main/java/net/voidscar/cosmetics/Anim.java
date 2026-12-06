@@ -228,7 +228,7 @@ public final class Anim {
         boolean behindToo = !mc.options.getCameraType().isFirstPerson();
         Particles.newTick();
         for (Player pl : mc.level.players()) {
-            UUID id = pl.getUUID();
+            UUID id = Cosmetics.who(pl); // the real UUID, also on cracked servers
             double dx = pl.getX() - cam.x, dy = pl.getY() + 1 - cam.y, dz = pl.getZ() - cam.z, d2 = dx * dx + dy * dy + dz * dz;
             // particles only within 24 blocks, and only in front of the camera (always within 4 blocks)
             boolean close = d2 <= Particles.RANGE * Particles.RANGE

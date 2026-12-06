@@ -45,7 +45,17 @@ const assert = require('assert');
   await room.webSocketMessage(b, JSON.stringify({ t: 'ping' }));
   assert.strictEqual(b.got.at(-1).t, 'pong');
   await room.webSocketClose(a);
-  assert.deepStrictEqual(b.got.at(-1), { t: 'leave', u: a.u });
+  assert.deepStrictEqual(b.got.at(-1), { t: 'leave', u: a.u, n: '' });
   ok('ping and leave');
+  // cracked servers know players only by name: every message carries it
+  const c = new Sock('c'.repeat(32)), d = new Sock('d'.repeat(32));
+  c.att.name = 'Jerrix';
+  const room2 = new w.LiveRoom({ getWebSockets: () => [c, d] });
+  await room2.webSocketMessage(c, JSON.stringify({ t: 'emote', id: 'wave' }));
+  await room2.webSocketMessage(c, JSON.stringify({ t: 'look', look: { scarf: { on: true } } }));
+  await room2.webSocketMessage(c, JSON.stringify({ t: 'stop' }));
+  await room2.webSocketClose(c);
+  assert.deepStrictEqual(d.got.map((m) => [m.t, m.u, m.n]), [['emote', c.u, 'Jerrix'], ['look', c.u, 'Jerrix'], ['stop', c.u, 'Jerrix'], ['leave', c.u, 'Jerrix']]);
+  ok('emote, look, stop and leave messages carry the player\'s name');
   console.log(`\n${passed} tests passed`);
 })().catch((e) => { console.error(e); process.exit(1); });

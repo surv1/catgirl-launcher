@@ -120,6 +120,14 @@ module.exports = async function run() {
   assert.strictEqual(r.data.reason, 'Offensive cape');
   assert.ok(r.data.expiresAt > Date.now() + 23 * 3600_000);
   assert.strictEqual((await call('GET', '/api/ban-status?uuid=nope')).status, 400);
+  // on a cracked server the same player is a name and an offline-mode UUID: still banned
+  const ident = await import('../cosmetics-worker/identity.js');
+  await env.COSMETICS.put('n:banme', uuid);
+  await env.COSMETICS.put(`a:${ident.offlineUuid('BanMe')}`, uuid);
+  assert.strictEqual((await call('GET', '/api/ban-status?name=BanMe')).data.banned, true, 'by name, any case');
+  assert.strictEqual((await call('GET', `/api/ban-status?uuid=${ident.offlineUuid('BanMe')}`)).data.reason, 'Offensive cape', 'by offline-mode UUID');
+  assert.strictEqual((await call('GET', `/api/ban-status?uuid=${ident.offlineUuid('SomeoneElse')}`)).data.banned, false);
+  assert.strictEqual((await call('GET', '/api/ban-status?name=bad%20name')).status, 400);
   assert.deepStrictEqual((await call('GET', `/api/ban-status?uuid=${'b'.repeat(32)}`)).data, { banned: false, reason: '', expiresAt: null });
 
   // the website's skin lookup (Mojang sends no CORS headers, so the site asks us)

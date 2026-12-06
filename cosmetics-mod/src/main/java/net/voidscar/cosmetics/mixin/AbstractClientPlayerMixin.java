@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AbstractClientPlayerMixin {
     @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
     private void voidscarCosmetics$skin(CallbackInfoReturnable<PlayerSkin> cir) {
-        PlayerSkin s = Skins.forPlayer(((AbstractClientPlayer) (Object) this).getUUID(), cir.getReturnValue());
+        PlayerSkin s = Skins.forPlayer(net.voidscar.cosmetics.Cosmetics.who((AbstractClientPlayer) (Object) this), cir.getReturnValue());
         if (s != null) cir.setReturnValue(s);
     }
 }

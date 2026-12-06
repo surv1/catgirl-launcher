@@ -4,6 +4,8 @@
 // GET  /v1/cape/<sha256>.png                → a custom cape picture (public, cached forever)
 // POST /v1/admin/remove-cape { uuid }       → takes down someone's cape picture (needs ADMIN_TOKEN)
 // GET  /v1/cosmetics?uuids=<uuid>,<uuid>…  → { "<uuid>": { horns, cloak, scarf, crown, wings, aura, visor, walk, emotes } }   (public, cached)
+//      An offline-mode UUID (cracked servers) is answered under that UUID for the player it belongs to.
+//      &names=<name>,<name>… also looks players up by name: { …, names: { "<lower name>": "<uuid>" } }
 // POST /v1/challenge                        → { nonce }   (one-time code, valid 2 minutes)
 // PUT  /v1/me  { uuid, nonce, cert, sig, cosmetics, capeImage? } → saves your cosmetics
 // POST /v1/live/token { uuid, nonce, cert, sig } → { token, expires }  (for the live connection, 24 h)
@@ -32,6 +34,7 @@ const MOJANG_CERT_KEYS = [
 
 // What can be worn, walk styles and emotes: shared/cosmetics-schema.ts (copied here as schema.js).
 import { SCHEMA } from './schema.js';
+import { nameOf, realUuid, isName, isOfflineUuid, offlineUuid } from './identity.js';
 // The moderator API and its Durable Object (see admin.js).
 import { AdminHub, adminRoute, tell, banCheck, ipHash } from './admin.js';
 export { AdminHub };
@@ -214,6 +217,8 @@ export class LiveRoom {
     if (url.pathname === '/internal/kick' || url.pathname === '/internal/reset') return this.moderate(url.pathname.slice(10), await request.json().catch(() => ({})));
     const uuid = request.headers.get('x-voidscar-uuid');
     if (!uuid) return new Response('no', { status: 400 });
+    // their name as Mojang has it (a cracked server knows them only by that)
+    const name = request.headers.get('x-voidscar-name') || '';
     // one connection per player: a newer one replaces the old
     for (const ws of this.state.getWebSockets(uuid)) { try { ws.close(4000, 'replaced'); } catch { /* gone */ } }
     const [client, server] = Object.values(new WebSocketPair());
@@ -228,21 +233,28 @@ export class LiveRoom {
     }
     const cid = crypto.randomUUID().slice(0, 16);
     const room = request.headers.get('x-voidscar-room') || '';
-    server.serializeAttachment({ uuid, look: null, emotes: [], cid, room, locked: request.headers.get('x-voidscar-locked') === '1', seenAt: Date.now() });
-    const looks = {};
+    server.serializeAttachment({ uuid, name, look: null, emotes: [], cid, room, locked: request.headers.get('x-voidscar-locked') === '1', seenAt: Date.now() });
+    // everyone already here: their looks and names (names: so a cracked server's players can be matched)
+    const looks = {}, names = {};
     for (const ws of this.state.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.uuid !== uuid && a.look) looks[a.uuid] = a.look;
+      if (!a || a.uuid === uuid) continue;
+      if (a.look) looks[a.uuid] = a.look;
+      if (a.name) names[a.uuid] = a.name;
     }
-    server.send(JSON.stringify({ t: 'peers', looks }));
-    await tell(this.env, 'seen', { uuid, online: true, connected: true, room, cid, via: 'game', ip: request.headers.get('x-voidscar-ip-hash') || '' });
+    server.send(JSON.stringify({ t: 'peers', looks, names }));
+    // and they hear about the newcomer by name too
+    if (name) this.broadcast(server, { t: 'join', u: uuid, n: name });
+    await tell(this.env, 'seen', { uuid, online: true, connected: true, room, cid, via: 'game', ...(name ? { name } : {}), ip: request.headers.get('x-voidscar-ip-hash') || '' });
     return new Response(null, { status: 101, webSocket: client });
   }
 
   /** A moderator kicked/banned (close with a code the mod obeys) or reset someone's cosmetics. */
   async moderate(action, b) {
     const uuid = String(b.uuid || '');
+    let name = '';
     for (const ws of this.state.getWebSockets(uuid)) {
+      name = ws.deserializeAttachment()?.name || name;
       if (action === 'kick') {
         // the mod disconnects the player from their server and shows this (KICK) or saves it (BAN)
         const ban = Number(b.code) === 4003;
@@ -256,7 +268,7 @@ export class LiveRoom {
         ws.serializeAttachment(a);
       }
     }
-    this.broadcast(null, action === 'kick' ? { t: 'leave', u: uuid } : { t: 'reset', u: uuid });
+    this.broadcast(null, { t: action === 'kick' ? 'leave' : 'reset', u: uuid, n: name });
     return new Response('{"ok":true}', { headers: { 'content-type': 'application/json' } });
   }
 
@@ -282,13 +294,13 @@ export class LiveRoom {
     if (m.t === 'hello') {
       a.seenAt = now;
       ws.serializeAttachment(a);
-      return tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid, name: m.name, mc: m.mc, mod: m.mod, server: m.server });
+      return tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid, name: a.name || m.name, mc: m.mc, mod: m.mod, server: m.server });
     }
     if (m.t === 'look') {
       if (a.locked) return; // a moderator reset and locked their cosmetics
       a.look = clean(m.look);
       ws.serializeAttachment(a);
-      this.broadcast(ws, { t: 'look', u: a.uuid, look: a.look });
+      this.broadcast(ws, { t: 'look', u: a.uuid, n: a.name || '', look: a.look });
       return tell(this.env, 'seen', { uuid: a.uuid, online: true, room: a.room, cid: a.cid, look: a.look });
     }
     if (m.t === 'emote' && EMOTE_IDS.has(m.id)) {
@@ -296,15 +308,15 @@ export class LiveRoom {
       if (a.emotes.length >= SCHEMA.live.maxEmotesPerMinute) return;
       a.emotes.push(now);
       ws.serializeAttachment(a);
-      return this.broadcast(ws, { t: 'emote', u: a.uuid, id: m.id, at: now });
+      return this.broadcast(ws, { t: 'emote', u: a.uuid, n: a.name || '', id: m.id, at: now });
     }
-    if (m.t === 'stop') return this.broadcast(ws, { t: 'stop', u: a.uuid });
+    if (m.t === 'stop') return this.broadcast(ws, { t: 'stop', u: a.uuid, n: a.name || '' });
   }
 
   async webSocketClose(ws) {
     const a = ws.deserializeAttachment();
     if (a?.uuid) {
-      this.broadcast(ws, { t: 'leave', u: a.uuid });
+      this.broadcast(ws, { t: 'leave', u: a.uuid, n: a.name || '' });
       if (a.cid) await tell(this.env, 'left', { uuid: a.uuid, cid: a.cid });
     }
   }
@@ -316,12 +328,31 @@ function bannedText(ban) {
   return `Your Voidscar cosmetics access is suspended${until}. Reason: ${ban.reason || 'not given'}`;
 }
 
-async function getMany(env, uuids) {
+/**
+ * Looks for these UUIDs (an offline-mode UUID is followed to its player's look, answered under the
+ * UUID asked about) and, by name, for these names (answered under the real UUID, plus names → uuid).
+ */
+async function getMany(env, uuids, names = []) {
   const result = {};
-  await Promise.all(uuids.map(async (u) => {
+  const lookOf = async (u) => {
     const v = await env.COSMETICS.get(`c:${u}`, 'json');
-    if (v && !v.banned) result[u] = v; // banned players' cosmetics aren't shown
+    return v && !v.banned ? v : null; // banned players' cosmetics aren't shown
+  };
+  await Promise.all(uuids.map(async (u) => {
+    const real = isOfflineUuid(u) ? await realUuid(env, { uuid: u }) : u;
+    const v = real && (await lookOf(real));
+    if (v) result[u] = v;
   }));
+  if (names.length) {
+    result.names = {};
+    await Promise.all(names.map(async (n) => {
+      const real = await realUuid(env, { name: n });
+      if (!real) return;
+      result.names[n] = real;
+      const v = result[real] || (await lookOf(real));
+      if (v) result[real] = v;
+    }));
+  }
   return result;
 }
 
@@ -372,14 +403,17 @@ export default {
       // the game at startup, on the title screen and before joining a server or opening a world.
       // { banned, reason, expiresAt } (expiresAt: ms since 1970, or null for a permanent ban). Kept at
       // the edge for 10 seconds per player; a new ban reaches a running game at once over the live link.
+      // Also ?uuid=<offline-mode UUID> or ?name=<name>: the player they belong to (cracked servers).
       if (request.method === 'GET' && url.pathname === '/api/ban-status') {
-        const uuid = normUuid(url.searchParams.get('uuid') || '');
-        if (!/^[0-9a-f]{32}$/.test(uuid)) return json({ error: 'uuid must be a Minecraft UUID' }, 400);
+        const asked = normUuid(url.searchParams.get('uuid') || '');
+        const byName = url.searchParams.get('name') || '';
+        if (asked ? !/^[0-9a-f]{32}$/.test(asked) : !isName(byName)) return json({ error: 'uuid must be a Minecraft UUID (or name a Minecraft username)' }, 400);
         const cache = caches.default;
-        const key = new Request(`${url.origin}/api/ban-status?uuid=${uuid}`);
+        const key = new Request(`${url.origin}/api/ban-status?${asked ? `uuid=${asked}` : `name=${byName.toLowerCase()}`}`);
         const hit = await cache.match(key);
         if (hit) return hit;
-        const ban = await banCheck(env, uuid);
+        const uuid = await realUuid(env, asked ? { uuid: asked } : { name: byName });
+        const ban = uuid ? await banCheck(env, uuid) : { banned: false };
         const res = json({ banned: !!ban.banned, reason: ban.banned ? ban.reason || '' : '', expiresAt: ban.banned && ban.until ? ban.until : null });
         res.headers.set('cache-control', 'public, max-age=10');
         ctx.waitUntil(cache.put(key, res.clone()));
@@ -403,12 +437,13 @@ export default {
 
       if (request.method === 'GET' && url.pathname === '/v1/cosmetics') {
         const uuids = [...new Set((url.searchParams.get('uuids') || '').split(',').map(normUuid).filter((u) => /^[0-9a-f]{32}$/.test(u)))].slice(0, MAX_UUIDS);
-        if (!uuids.length) return json({});
+        const names = [...new Set((url.searchParams.get('names') || '').split(',').filter(isName).map((n) => n.toLowerCase()))].slice(0, MAX_UUIDS);
+        if (!uuids.length && !names.length) return json({});
         const cache = caches.default;
-        const key = new Request(`${url.origin}/v1/cosmetics?uuids=${uuids.sort().join(',')}`);
+        const key = new Request(`${url.origin}/v1/cosmetics?uuids=${uuids.sort().join(',')}&names=${names.sort().join(',')}`);
         const hit = await cache.match(key);
         if (hit) return hit;
-        const res = json(await getMany(env, uuids), 200, { 'cache-control': 'public, max-age=30' });
+        const res = json(await getMany(env, uuids, names), 200, { 'cache-control': 'public, max-age=30' });
         ctx.waitUntil(cache.put(key, res.clone()));
         return res;
       }
@@ -423,8 +458,10 @@ export default {
         if (p.error) return json({ error: p.error }, p.status);
         const ban = await banCheck(env, p.uuid);
         if (ban.banned) return json({ error: bannedText(ban), banned: true, reason: ban.reason || '', until: ban.until || 0 }, 403);
-        ctx.waitUntil(tell(env, 'seen', { uuid: p.uuid, via: 'launcher', name: body?.name, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
-        return json(await makeLiveToken(env.NONCE_SECRET, p.uuid));
+        // their name and offline-mode UUID point at them from now on (for cracked servers)
+        const name = await nameOf(env, p.uuid);
+        ctx.waitUntil(tell(env, 'seen', { uuid: p.uuid, via: 'launcher', name: name || body?.name, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
+        return json({ ...(await makeLiveToken(env.NONCE_SECRET, p.uuid)), ...(name ? { name, offlineUuid: offlineUuid(name) } : {}) });
       }
 
       if (url.pathname === SCHEMA.live.path) {
@@ -435,6 +472,7 @@ export default {
         const room = /^[0-9a-f]{16}$/.test(url.searchParams.get('room') || '') ? url.searchParams.get('room') : 'lobby';
         const headers = new Headers(request.headers);
         headers.set('x-voidscar-uuid', uuid);
+        headers.set('x-voidscar-name', await nameOf(env, uuid));
         headers.set('x-voidscar-room', room);
         headers.set('x-voidscar-ip-hash', await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')));
         const ban = await banCheck(env, uuid);
@@ -466,6 +504,7 @@ export default {
           Object.assign(cosmetics.cloak, { image: sha, frames: img.frames, delay: img.delay });
         }
         await env.COSMETICS.put(`c:${uuid}`, JSON.stringify(cosmetics));
+        ctx.waitUntil(nameOf(env, uuid)); // findable by name and offline-mode UUID too
         ctx.waitUntil(tell(env, 'seen', { uuid, via: 'launcher', name: body.name, look: cosmetics, ip: await ipHash(env.NONCE_SECRET, request.headers.get('cf-connecting-ip')) }));
         return json({ ok: true, uuid, cosmetics });
       }

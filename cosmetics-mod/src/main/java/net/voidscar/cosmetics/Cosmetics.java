@@ -106,7 +106,10 @@ public final class Cosmetics {
         // all file reading, JSON and web requests happen on the background thread
         Io.every(2000, () -> { if (reloadIfChanged()) LOOK_CHANGED.set(true); });
         Io.every(1000, Cosmetics::fetchSome);
-        Io.every(5 * 60 * 1000, () -> CACHE.entrySet().removeIf(e -> System.currentTimeMillis() - e.getValue().at > 4 * REFRESH_MS));
+        Io.every(5 * 60 * 1000, () -> {
+            CACHE.entrySet().removeIf(e -> System.currentTimeMillis() - e.getValue().at > 4 * REFRESH_MS);
+            BY_SERVER_ID.clear(); // players who left; everyone else is matched again (and asked about if still unknown)
+        });
     }
 
     /** Called every client tick: only passes on a change the background thread already read. */
@@ -124,7 +127,55 @@ public final class Cosmetics {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return null;
         Entity e = mc.level.getEntity(entityId);
-        return e instanceof Player ? e.getUUID() : null;
+        return e instanceof Player p ? who(p) : null;
+    }
+
+    // ------------------------------------------------------------------ who is who (cracked servers)
+    /*
+     * An offline-mode (cracked) server gives every player a made-up UUID, version 3 of
+     * "OfflinePlayer:<name>", not their real one. Cosmetics, walk styles and emotes are all kept under
+     * the real UUID, so for such a player we go by name: the live connection tells us each Voidscar
+     * player's name, and the service answers name lookups. You are always your own real UUID (from
+     * the launcher), whatever the server calls you.
+     */
+    private static final Map<String, UUID> NAMES = new ConcurrentHashMap<>();      // lower-case name → real UUID
+    private static final Map<UUID, UUID> BY_SERVER_ID = new ConcurrentHashMap<>(); // the server's UUID → the one we use
+    private static final Map<String, Long> NAME_NEXT = new ConcurrentHashMap<>();  // names asked about: when to ask again
+    private static final Set<String> WANTED_NAMES = ConcurrentHashMap.newKeySet();
+
+    private static Object matchedIn = null; // the world BY_SERVER_ID was worked out for
+
+    /**
+     * The UUID a player's cosmetics, walk and emotes are kept under. No allocation once a player is known.
+     * A server whose UUID for you isn't your real one (offline mode, or a login plugin that hands out
+     * other UUIDs) can't be trusted with anyone's: there, names decide. Elsewhere a real (version 4)
+     * UUID is used as it is.
+     */
+    public static UUID who(Player p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mine != null && p == mc.player) return mine;
+        UUID id = p.getUUID();
+        if (mc.level != matchedIn) { BY_SERVER_ID.clear(); matchedIn = mc.level; }
+        boolean renamed = mine != null && mc.player != null && !mc.player.getUUID().equals(mine);
+        if (id.version() == 4 && !renamed) return id;
+        UUID known = BY_SERVER_ID.get(id);
+        if (known != null) return known;
+        String name = p.getScoreboardName().toLowerCase(java.util.Locale.ROOT);
+        UUID real = NAMES.get(name);
+        if (real == null) {
+            Long next = NAME_NEXT.get(name);
+            if (next == null || System.currentTimeMillis() >= next) WANTED_NAMES.add(name);
+            real = id; // until the name is known: the service also answers for offline-mode UUIDs
+        }
+        BY_SERVER_ID.put(id, real);
+        return real;
+    }
+
+    /** Someone's name (from the live connection or the service): their offline-mode players are them. */
+    static void learn(String name, UUID real) {
+        if (name == null || real == null || name.isEmpty() || name.length() > 16) return;
+        UUID old = NAMES.put(name.toLowerCase(java.util.Locale.ROOT), real);
+        if (!real.equals(old)) BY_SERVER_ID.clear(); // worked out again on the next frame
     }
 
     static Look forUuid(UUID id) {
@@ -206,13 +257,18 @@ public final class Cosmetics {
 
     // ------------------------------------------------------------------ everyone else
     private static void fetchSome() {
-        if (api.isEmpty() || WANTED.isEmpty() || !BUSY.compareAndSet(false, true)) return;
+        if (api.isEmpty() || (WANTED.isEmpty() && WANTED_NAMES.isEmpty()) || !BUSY.compareAndSet(false, true)) return;
         List<UUID> batch = new ArrayList<>();
         for (UUID u : WANTED) { if (batch.size() >= BATCH) break; batch.add(u); }
         batch.forEach(WANTED::remove);
+        List<String> names = new ArrayList<>();
+        for (String n : WANTED_NAMES) { if (names.size() >= BATCH) break; names.add(n); }
+        names.forEach(WANTED_NAMES::remove);
         StringBuilder q = new StringBuilder();
         for (UUID u : batch) { if (q.length() > 0) q.append(','); q.append(u.toString().replace("-", "")); }
         long now = System.currentTimeMillis();
+        for (String n : names) NAME_NEXT.put(n, now + RETRY_MS);
+        if (!names.isEmpty()) q.append("&names=").append(String.join(",", names)); // names are [a-z0-9_]
         for (UUID u : batch) { // until the answer comes (or if it fails), don't ask again for a minute
             Cached old = CACHE.get(u);
             CACHE.put(u, new Cached(old == null ? null : old.look, old == null ? 0 : old.at, now + RETRY_MS));
@@ -228,6 +284,17 @@ public final class Cosmetics {
                     Look l = parseLook(o.get(u.toString().replace("-", "")));
                     boolean has = l != null && l.any();
                     CACHE.put(u, new Cached(has ? l : null, at, at + (has ? REFRESH_MS : NEGATIVE_REFRESH_MS)));
+                }
+                // players found by name: their looks come under their real UUID
+                JsonObject found = obj(o, "names");
+                for (String n : names) {
+                    UUID real = found == null ? null : parseUuid(str(found, n));
+                    NAME_NEXT.put(n, at + (real == null ? NEGATIVE_REFRESH_MS : REFRESH_MS));
+                    if (real == null) continue;
+                    Look l = parseLook(o.get(real.toString().replace("-", "")));
+                    boolean has = l != null && l.any();
+                    if (!real.equals(mine)) CACHE.put(real, new Cached(has ? l : null, at, at + (has ? REFRESH_MS : NEGATIVE_REFRESH_MS)));
+                    learn(n, real);
                 }
             } catch (Exception ignored) {
                 // a bad answer: try again in a minute
